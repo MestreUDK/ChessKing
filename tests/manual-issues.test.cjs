@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'),E=require('../engine.js');
+const make=()=>({players:Array.from({length:6},(_,i)=>({id:'p'+i,name:i<2?'Ana':'P'+i,seed:i+1,elo:1500,active:true})),rounds:[],limit:3,firstWhite:true,byePoints:1,tie:'bh',k:20});
+const t=make();t.players[5].nextBye=.5;
+const {available}=E.nextRoster(t);
+const valid=[{white:'p0',black:'p1'},{white:'p2',black:'p3'},{white:'p4',black:null,byePoints:1}];
+assert(E.manualIssues(available,valid).valid);assert.equal(E.manualRound(t,valid).games.at(-1).byeKind,'requested');
+const bad=[{white:'p0',black:'p0'},{white:'p2',black:'p0'},{white:'p2',black:null,byePoints:1}];
+const issues=E.manualIssues(available,bad);assert.deepEqual(issues.missing,['p1','p3','p4']);assert.deepEqual(issues.duplicates.map(d=>[d.id,d.where.map(x=>x.location)]),[['p0',['Mesa 1 · Brancas','Mesa 1 · Pretas','Mesa 2 · Pretas']],['p2',['Mesa 2 · Brancas','Folga de emparceiramento']]]);assert(!issues.valid);assert.throws(()=>E.manualRound(t,bad),err=>assert.deepEqual(err.pairingIssues,issues)===undefined);assert.equal(t.rounds.length,0);
+const unavailable=[{white:'p0',black:'p5'},...valid.slice(1)];assert.deepEqual(E.manualIssues(available,unavailable).unexpected.map(x=>x.id),['p5']);assert.throws(()=>E.manualRound(t,unavailable),/exatamente uma vez/);
+const existing=E.manualRound(t,valid);t.rounds.push(existing);E.consumeRequests(t,existing);assert.throws(()=>E.manualRound(t,bad,existing),err=>err.pairingIssues.missing.length===3);assert.equal(t.rounds[0],existing);assert(E.manualRound(t,valid,existing).manual);
+const even=make();const invalidBye=[{white:'p0',black:'p1'},{white:'p2',black:'p3'},{white:'p4',black:null,byePoints:1},{white:'p5',black:null,byePoints:1}];assert(E.manualIssues(E.nextRoster(even).available,invalidBye).valid);assert.throws(()=>E.manualRound(even,invalidBye),/Folga/);
+console.log('OK: múltiplos duplicados/ausentes, homônimos, locais, folgas solicitadas, indisponíveis, edição e validações preservadas.');
