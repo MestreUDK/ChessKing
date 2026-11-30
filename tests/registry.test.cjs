@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict'),R=require('../registry.js'),E=require('../engine.js');
+const a={id:'a',name:'Ana',club:'A',baseElo:1200,archived:false},b={id:'b',name:'Bruno',club:'B',baseElo:1200,archived:false};
+const players=[{id:'1',registryId:'a',name:'Ana',club:'A',elo:1200,seed:1,active:true},{id:'2',registryId:'b',name:'Bruno',club:'B',elo:1200,seed:2,active:true}];
+const t={id:'t',name:'Torneio',format:'swiss',players,rounds:[{no:1,games:[{white:'1',black:'2',result:'1-0'}]}],limit:1,k:20,tie:'bh',firstWhite:true,byePoints:1};
+const db=R.normalize({events:[t],registry:[a,b]});let s=R.summaries(db);assert.equal(s.get('a').rating,1210);assert.equal(s.get('b').rating,1190);assert.equal(s.get('a').wins,1);assert.equal(s.get('a').events,1);assert.equal(s.get('a').history[0].position,1);
+const copy=structuredClone(t);copy.id='copy';copy.ratingSource='t';db.events.push(copy);s=R.summaries(db);assert.equal(s.get('a').rating,1210);assert.equal(s.get('a').history.length,2);assert.equal(s.get('a').history[1].counted,false);
+db.events.pop();t.rounds[0].games[0].result='½-½';assert.equal(R.summaries(db).get('a').rating,1200);t.rounds[0].games[0].result=null;assert.equal(R.summaries(db).get('a').events,0);t.rounds[0].games[0].result='1F-0F';assert.equal(R.summaries(db).get('a').played,0);assert.equal(R.summaries(db).get('a').rating,1200);
+t.rounds[0].games[0].result='1-0';players[1].elo=null;assert.equal(R.summaries(db).get('a').rating,1200);players[1].elo=1200;b.baseElo=null;assert.equal(R.summaries(db).get('b').rating,null);b.baseElo=1200;
+assert.throws(()=>R.assertLink(t,'a'));R.assertLink(t,'a',players[0]);assert.throws(()=>R.validate({...a,baseElo:0}));assert.deepEqual(R.normalize({events:[]}).registry,[]);delete players[0].registryId;assert.equal(R.summaries(db).get('a').events,0);
+console.log('OK: Elo local, histórico, correções, cópias, W.O., Elo ausente, vínculo e migração.');
