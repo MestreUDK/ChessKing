@@ -2,9 +2,27 @@
 
 https://mestreudk.github.io/ChessKing/
 
-**Versão 1.4.0 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 1.5.0 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 Organizador de torneios escolares, amistosos e de clubes, com sistema suíço, todos contra todos e eliminatórias. Funciona em celular e computador, sem backend, sem dependências externas e sem conta.
+
+## Novidades da versão 1.5.0
+
+- Aba **Premiações**: grupos personalizados por categoria informada, escola, turma/clube, faixa etária inclusiva ou todos os participantes. O grupo geral começa com três prêmios. Cada grupo pode ter 0–200 premiados e ser reordenado; até 100 grupos. As posições são a classificação geral filtrada, sem recalcular desempates dentro do grupo. Em caso de empate absoluto, o organizador deve aplicar o regulamento antes de homologar a premiação; a ordem de exibição do motor não é um desempate oficial. Jogadores inativos aparecem mas não são premiados.
+- Categoria, escola e idade na data de referência do evento são opcionais, editáveis na ficha de inscrição ou em lote pela aba Premiações. Inscrição em lote aceita `Nome;Elo;Turma;Categoria;Escola;Idade`, inclusive o formato antigo de três campos. A idade é específica do torneio, não inferida de uma data de nascimento. Valores ausentes não satisfazem filtros específicos. O cadastro permanente continua independente; esses novos dados são preenchidos por torneio.
+- Premiação acumulável ou exclusiva (uma por jogador, seguindo a ordem configurada dos grupos); quando exclusiva, o próximo elegível recebe o prêmio sem mudar a posição no grupo. Relatórios com colunas opcionais, CSV e impressão/PDF pelo navegador. Indicação de prévia durante a competição.
+- Em Ajustes, formato e cor inicial podem ser alterados antes da primeira rodada, com recalculação do calendário. O formato, a cor inicial e a lista dos formatos fixos ficam bloqueados após o início. A duração do Round Robin é determinada pelo calendário; a dos eliminatórios depende da chave. As opções já existentes de mudança de regras após o início têm avisos de confirmação: em torneios oficiais, respeite o regulamento previamente divulgado.
+- Round Robin e turno/returno permitem corrigir resultados de rodadas anteriores, sem apagar as rodadas seguintes nem trocar os confrontos. Não é permitido limpar um resultado histórico, apenas substituí-lo por outro resultado válido. Suíço e eliminatórias continuam exigindo desfazer etapas posteriores antes de corrigir resultados históricos, pois os resultados podem influenciar os confrontos seguintes. Inscrições tardias continuam exclusivas do suíço; nos demais formatos registre ausências por W.O. Esta é uma decisão conservadora de implementação, não uma proibição universal da FIDE.
+- Backup JSON v6 com grupos, dados dos inscritos e opções do relatório, importação v1–v6. Chave local preservada. Cache PWA v1.5.0. Nenhum backend ou sincronização em nuvem foi adicionado.
+- Referências: [regras suíças FIDE (2026)](https://handbook.fide.com/chapter/GeneralHandlingRulesForSwissTournaments202602), [regulamento de competições](https://handbook.fide.com/chapter/C05GeneralRegulations), [desempates FIDE](https://handbook.fide.com/chapter/TieBreakRegulations032026). O motor permanece simplificado e não homologado.
+
+### Atualização incremental v1.4.0 → v1.5.0
+
+Substitua `index.html`, `app.js`, `style.css`, `sw.js`, `README.md` e adicione `categories.js` e `tests/categories.test.cjs` na raiz do repositório, mantendo os outros arquivos. Exporte um backup antes da atualização.
+
+### Verificação v1.5.0
+
+Testes Node anteriores aprovados (243 rodadas suíças, 2.058 rodadas de turno/returno, 428 etapas eliminatórias, ranking permanente); novo teste `node tests/categories.test.cjs` para filtros, premiação exclusiva, posição, validação e compatibilidade. Chromium 390 px com armazenamento simulado: cadastro em lote, categorias, configurações de relatório, troca de formato antes do início, correção de resultado histórico Round Robin, bloqueios, CSV e backup/importação v6. Instalação real da PWA e cache offline não revalidados.
 
 ## Novidades da versão 1.4.0
 
@@ -85,7 +103,7 @@ Referências: [Regras suíças básicas FIDE](https://handbook.fide.com/chapter/
 
 `index.html` (interface), `style.css` (layout), `engine.js` (motor), `app.js` (gerenciamento), `registry.js` (cadastro permanente e Elo local), `manifest.webmanifest` e `sw.js` (PWA), ícones e `tests/engine.test.cjs` (testes locais com Node.js).
 
-Executar testes: `node tests/engine.test.cjs` `node tests/formats.test.cjs` e `node tests/registry.test.cjs`.
+Executar testes: `node tests/engine.test.cjs` `node tests/formats.test.cjs` `node tests/registry.test.cjs` e `node tests/categories.test.cjs`.
 
 ## Verificação histórica da versão 1.1.0
 
@@ -104,7 +122,7 @@ O ChessKing é uma ferramenta de organização e arbitragem de torneios, não um
 | 1.2.0 | Emparceiramento manual, inscrições tardias e folgas |
 | 1.3.0 | Concluída — turno, returno e eliminatórias simples/dupla |
 | 1.4.0 | Concluída — cadastro permanente, histórico e Elo local entre torneios |
-| 1.5.0 | Categorias, premiações e relatórios personalizados |
+| 1.5.0 | Concluída — categorias, premiações e relatórios personalizados |
 | 1.6.0 | Gestão de arbitragem: registro de alterações, conferência de rodadas e relatórios de ocorrências |
 | 1.7.0 | TRF e interoperabilidade com outros gerenciadores |
 | 2.0.0 | Motor suíço avançado, maior aderência às regras FIDE e validação comparativa |
