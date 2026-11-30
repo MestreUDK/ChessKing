@@ -157,17 +157,27 @@ function scheduled(t){const f=format(t),no=t.rounds.length+1,p=roster(t);if(p.le
 function nextRound(t){return fixed(t)?scheduled(t):pair(t);}
 function standings(t){const rows=rank(t);if(!knockout(t))return rows;const {m,champion}=elimination(t);return rows.sort((a,b)=>Number(b.id===champion)-Number(a.id===champion)||Number(m.has(b.id))-Number(m.has(a.id))||((m.get(b.id)?.out?0:1)-(m.get(a.id)?.out?0:1))||(m.get(b.id)?.out||0)-(m.get(a.id)?.out||0));}
 function status(t,p){if(!knockout(t))return '';const {m,champion}=elimination(t),x=m.get(p.id);return !x?'Fora da chave':p.id===champion?'Campeão':x.out?(champion&&x.out===t.rounds.at(-1)?.no?'Vice-campeão':'Eliminado · R'+x.out):!t.rounds.length?'Inscrito':x.losses?'Repescagem':'Na disputa';}
+// Count assignments by stable player ID; requested absences are not in available.
+function manualIssues(available,games){
+ const expected=new Set(available),slots=new Map();
+ const add=(id,location,index,field)=>{if(!slots.has(id))slots.set(id,[]);slots.get(id).push({location,index,field});};
+ games.forEach((g,i)=>{if(g.black){add(g.white,'Mesa '+(i+1)+' · Brancas',i,'white');add(g.black,'Mesa '+(i+1)+' · Pretas',i,'black');}else add(g.white,'Folga de emparceiramento',i,'white');});
+ const missing=[...expected].filter(id=>!slots.has(id));
+ const duplicates=[...slots].filter(([id,where])=>where.length>1).map(([id,where])=>({id,where}));
+ const unexpected=[...slots].filter(([id])=>!expected.has(id)).map(([id,where])=>({id,where}));
+ return {missing,duplicates,unexpected,valid:!missing.length&&!duplicates.length&&!unexpected.length};
+}
 // Build a complete, validated manual round; requested absences remain separate.
 function manualRound(t,games,existing=null){
  let available,requested,no,previous;
  if(existing){if(existing!==t.rounds.at(-1)||existing.games.some(g=>g.black&&g.result))throw Error('Limpe os resultados das mesas antes de alterar os confrontos.');no=existing.no;previous=t.rounds.slice(0,-1);requested=existing.games.filter(g=>!g.black&&g.byeKind==='requested').map(g=>({...g}));available=existing.games.filter(g=>g.black||g.byeKind!=='requested').flatMap(g=>g.black?[g.white,g.black]:[g.white]);}
  else{({available,requested}=nextRoster(t));no=t.rounds.length+1;previous=t.rounds;}
- const expected=new Set(available),seen=new Set(),m=stats(t,previous),warnings=['Emparceiramento manual: confira as regras e preferências de cor.'];let allocated=0;
- function take(id){if(!expected.has(id)||seen.has(id))throw Error('Cada jogador disponível deve aparecer exatamente uma vez. Confira os nomes repetidos ou ausentes.');seen.add(id);}
- const clean=games.map(g=>{take(g.white);if(g.black){take(g.black);if(m.get(g.white).playedOpponents.includes(g.black))throw Error('Confronto repetido: '+m.get(g.white).name+' × '+m.get(g.black).name+'.');if(colorCost(m.get(g.white),'W')>=5000||colorCost(m.get(g.black),'B')>=5000){if(!warnings.includes('Há uma preferência forte de cor não atendida.'))warnings.push('Há uma preferência forte de cor não atendida.');}return {white:g.white,black:g.black,result:null};}if(++allocated>1||!validBye(g.byePoints))throw Error('Folga de emparceiramento inválida.');const p=m.get(g.white);if(p.allocatedByes||p.fullFree)warnings.push('Atenção: '+p.name+' já recebeu folga de emparceiramento ou vitória sem jogar. Exceção manual.');return {white:g.white,black:null,result:'BYE',byePoints:g.byePoints,byeKind:'manual'};});
- if(seen.size!==expected.size||allocated!==available.length%2)throw Error('Inclua todos os jogadores disponíveis e exatamente uma folga se o número for ímpar.');
+ const issues=manualIssues(available,games);if(!issues.valid){const error=Error('Cada jogador disponível deve aparecer exatamente uma vez. Confira os nomes repetidos ou ausentes.');error.pairingIssues=issues;throw error;}
+ const m=stats(t,previous),warnings=['Emparceiramento manual: confira as regras e preferências de cor.'];let allocated=0;
+ const clean=games.map(g=>{if(g.black){if(m.get(g.white).playedOpponents.includes(g.black))throw Error('Confronto repetido: '+m.get(g.white).name+' × '+m.get(g.black).name+'.');if(colorCost(m.get(g.white),'W')>=5000||colorCost(m.get(g.black),'B')>=5000){if(!warnings.includes('Há uma preferência forte de cor não atendida.'))warnings.push('Há uma preferência forte de cor não atendida.');}return {white:g.white,black:g.black,result:null};}if(++allocated>1||!validBye(g.byePoints))throw Error('Folga de emparceiramento inválida.');const p=m.get(g.white);if(p.allocatedByes||p.fullFree)warnings.push('Atenção: '+p.name+' já recebeu folga de emparceiramento ou vitória sem jogar. Exceção manual.');return {white:g.white,black:null,result:'BYE',byePoints:g.byePoints,byeKind:'manual'};});
+ if(allocated!==available.length%2)throw Error('Inclua todos os jogadores disponíveis e exatamente uma folga se o número for ímpar.');
  return {no,games:[...clean.filter(g=>g.black),...clean.filter(g=>!g.black),...requested],warnings,manual:true};
 }
 function consumeRequests(t,rd){for(const g of rd.games)if(g.byeKind==='requested'){const p=t.players.find(p=>p.id===g.white);if(p)delete p.nextBye;}}
 function restoreRequests(t,rd){for(const g of rd.games)if(g.byeKind==='requested'){const p=t.players.find(p=>p.id===g.white);if(p&&p.active!==false&&!validBye(p.nextBye))p.nextBye=g.byePoints;}}
-return {RESULTS,CRITERIA,PRESETS,preference,incompatible,matching,validOrder,tieOrder,played,suggest,stats,rank,pair,nextRoster,manualRound,validBye,consumeRequests,restoreRequests,FORMATS,format,fixed,knockout,planned,winner,gameDone,roundDone,elimination,finished,nextRound,standings,status};});
+return {RESULTS,CRITERIA,PRESETS,preference,incompatible,matching,validOrder,tieOrder,played,suggest,stats,rank,pair,nextRoster,manualIssues,manualRound,validBye,consumeRequests,restoreRequests,FORMATS,format,fixed,knockout,planned,winner,gameDone,roundDone,elimination,finished,nextRound,standings,status};});

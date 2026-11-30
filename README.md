@@ -2,9 +2,16 @@
 
 https://mestreudk.github.io/ChessKing/
 
-**Versão 2.0.0 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 2.0.1 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 Organizador de torneios escolares, amistosos e de clubes, com sistema suíço, todos contra todos e eliminatórias. Funciona em celular e computador, sem backend, sem dependências externas e sem conta.
+
+## Correção v2.0.1 — Diagnóstico do emparceiramento manual
+
+- Lista em tempo real de jogadores duplicados, ausentes e eventualmente indisponíveis, com contagem e localização por mesa/cor ou folga de emparceiramento. Campos duplicados destacados; jogadores homônimos são distinguidos pela inscrição e validados por ID.
+- Folgas solicitadas não são tratadas como jogadores ausentes. A validação do motor continua obrigatória ao salvar; regras de confrontos repetidos, cores e folgas são preservadas. Nenhuma mudança nos dados armazenados ou formato de backup.
+- Verificação: oito arquivos de testes Node aprovados e Chromium com largura de 390 px e armazenamento simulado, incluindo geração e edição manual, folga, duplicados, bloqueio de gravação e correção em tempo real. Instalação PWA e cache real não revalidados.
+- Atualização incremental; cache PWA v2.0.1.
 
 ## Versão 2.0.0 — Consolidação do primeiro roadmap
 
