@@ -1,5 +1,7 @@
 # ♞ ChessKing — Gerenciador de Torneios de Xadrez
 
+https://mestreudk.github.io/ChessKing/
+
 **Versão 1.0.0 · PWA estática · Vinícius Oliveira Moraes © 2026**
 
 Organizador de torneios escolares, amistosos e de clubes, inspirado no sistema suíço. Funciona em celular e computador, sem backend, sem dependências externas e sem conta.
