@@ -21,7 +21,7 @@ const played=r=>['1-0','0-1','½-½'].includes(r);
 const suggest=n=>Math.max(1,Math.min(n-1+(n%2),Math.ceil(Math.log2(Math.max(2,n)))));
 function stats(t, rounds=t.rounds){
  const map=new Map(t.players.map(p=>[p.id,{...p,points:0,wins:0,draws:0,losses:0,byes:0,allocatedByes:0,fullFree:0,whites:0,blacks:0,colors:[],opponents:[],cells:[],bh:0,bh1:0,bh2:0,bhm:0,sb:0,ps:0,bw:0,aro:null,de:null,delta:0}]));
- for(const rd of rounds){for(const g of rd.games){let a=map.get(g.white),b=map.get(g.black);if(!a)continue;const res=RESULTS[g.result];if(!b){if(g.result==='BYE'){a.points+=g.byePoints??1;a.byes++;if(g.byeKind!=='requested')a.allocatedByes++;if((g.byePoints??1)===1)a.fullFree++;}a.cells.push({round:rd.no,opp:null,color:'',result:g.result,points:g.byePoints??1,byeKind:g.byeKind||'automatic'});continue;}
+ for(const rd of rounds){for(const g of rd.games){let a=map.get(g.white),b=map.get(g.black);if(!a)continue;const res=RESULTS[g.result];if(!b){if(g.result==='BYE'){a.points+=g.byePoints??1;a.byes++;if(!['requested','schedule','advance'].includes(g.byeKind))a.allocatedByes++;if((g.byePoints??1)===1)a.fullFree++;}a.cells.push({round:rd.no,opp:null,color:'',result:g.result,points:g.byePoints??1,byeKind:g.byeKind||'automatic'});continue;}
  a.opponents.push(b.id);b.opponents.push(a.id);a.cells.push({round:rd.no,opp:b.id,color:'B',result:g.result,points:res?.[0]});b.cells.push({round:rd.no,opp:a.id,color:'P',result:g.result,points:res?.[1]});
  if(!res)continue;a.points+=res[0];b.points+=res[1];if(res[0]===1)a.wins++;if(res[1]===1)b.wins++;if(res[0]===.5){a.draws++;b.draws++;}if(res[0]===0)a.losses++;if(res[1]===0)b.losses++;
  if(played(g.result)){if(res[1]===1)b.bw++;a.whites++;b.blacks++;a.colors.push('W');b.colors.push('B');if(a.elo!=null&&b.elo!=null){const e=1/(1+10**((b.elo-a.elo)/400));a.delta+=(t.k||20)*(res[0]-e);b.delta+=(t.k||20)*(res[1]-(1-e));}}else{if(res[0]===1)a.fullFree++;if(res[1]===1)b.fullFree++;}
@@ -64,6 +64,29 @@ function pair(t){const prev=t.rounds,{available,requested}=nextRoster(t);const m
  if(!answer)throw Error(bounded?'Limite de busca atingido. Revise as rodadas ou reduza o número previsto. Nenhum confronto repetido foi criado.':'Não foi possível emparceirar sem repetir confrontos. Revise as rodadas ou encerre o torneio.');
  const warnings=answer.games.some(g=>g.cost>=5000)?['Não foi possível respeitar todas as preferências de cor nesta busca. Confira os confrontos.']:[];const games=answer.games.map(({white,black,result})=>({white,black,result}));if(answer.bye)games.push({white:answer.bye.id,black:null,result:'BYE',byePoints:t.byePoints,byeKind:'automatic'});return {no,games:[...games,...requested],warnings};
 }
+
+const FORMATS={swiss:'Sistema suíço',rr:'Todos contra todos — turno único',rr2:'Todos contra todos — turno e returno',ko:'Eliminatória simples',deko:'Eliminatória dupla'};
+const format=t=>t.format||'swiss';
+const knockout=t=>['ko','deko'].includes(format(t));
+const fixed=t=>format(t)!=='swiss';
+const roster=t=>t.players.filter(p=>p.active!==false).sort(seedSort);
+function planned(t){const n=roster(t).length;if(n<2)return 1;switch(format(t)){case'rr':case'rr2':return (n-1+n%2)*(format(t)==='rr2'?2:1);case'ko':return Math.ceil(Math.log2(n));case'deko':return 2*n-1;default:return t.limit;}}
+const winner=g=>!g.black?null:['1-0','1F-0F'].includes(g.result)?g.white:['0-1','0F-1F'].includes(g.result)?g.black:g.result==='½-½'&&[g.white,g.black].includes(g.advance)?g.advance:null;
+const gameDone=(r,g)=>!!g.result&&(!r.knockout||!g.black||!!winner(g));
+const roundDone=r=>r.games.every(g=>gameDone(r,g));
+function elimination(t,rounds=t.rounds){const lives=format(t)==='deko'?2:1;const m=new Map(roster(t).map(p=>[p.id,{losses:0,out:0}]));for(const r of rounds)for(const g of r.games){const w=winner(g);if(!w||!g.black)continue;const l=m.get(w===g.white?g.black:g.white);if(l&&++l.losses===lives)l.out=r.no;}const remaining=[...m].filter(([,v])=>v.losses<lives).map(([id])=>id);return {m,remaining,champion:rounds.length&&rounds.every(roundDone)&&remaining.length===1?remaining[0]:null};}
+function finished(t){return knockout(t)?!!elimination(t).champion:t.rounds.length>=t.limit&&t.rounds.every(roundDone);}
+function scheduled(t){const f=format(t),no=t.rounds.length+1,p=roster(t);if(p.length<2)throw Error('São necessários pelo menos dois jogadores ativos.');if(t.rounds.some(r=>!roundDone(r)))throw Error('Conclua todos os resultados e desempates antes de gerar outra rodada.');if(finished(t)||no>planned(t))throw Error('Torneio concluído.');
+ if(f==='rr'||f==='rr2'){
+  const ring=p.map(x=>x.id);if(ring.length%2)ring.push(null);const cycle=ring.length-1,idx=(no-1)%cycle,returnLeg=no>cycle;for(let i=0;i<idx;i++)ring.splice(1,0,ring.pop());const games=[];for(let i=0;i<ring.length/2;i++){let a=ring[i],b=ring[ring.length-1-i];if(!a||!b){games.push({white:a||b,black:null,result:'BYE',byePoints:0,byeKind:'schedule'});continue;}if(p.length%2){const ai=p.findIndex(x=>x.id===a),bi=p.findIndex(x=>x.id===b),forward=(bi-ai+p.length)%p.length<=Math.floor(p.length/2);if(forward!==t.firstWhite)[a,b]=[b,a];}else if((i===0?idx%2:i%2)!==(t.firstWhite?0:1))[a,b]=[b,a];if(returnLeg)[a,b]=[b,a];games.push({white:a,black:b,result:null});}return {no,games:games.sort((a,b)=>Number(!a.black)-Number(!b.black)),stage:returnLeg?'Returno':'Turno'};
+ }
+ const {m,remaining}=elimination(t),st=stats(t);const games=[];const add=(ids,stage)=>{let group=ids.map(id=>st.get(id)).sort(seedSort);if(group.length%2){const free=group.slice().sort((a,b)=>a.byes-b.byes||seedSort(a,b))[0];group=group.filter(x=>x!==free);games.push({white:free.id,black:null,result:'BYE',byePoints:0,byeKind:'advance',stage});}while(group.length){const a=group.shift();let j=group.length-1;while(j>0&&a.opponents.includes(group[j].id))j--;if(a.opponents.includes(group[j].id))j=group.length-1;const b=group.splice(j,1)[0],o=orientation(a,b,no,t.firstWhite);games.push({white:o.white,black:o.black,result:null,stage});}};
+ let stage;if(f==='ko'){stage=remaining.length<=2?'Final':remaining.length<=4?'Semifinal':'Eliminatória';add(remaining,stage);}else{const upper=remaining.filter(id=>m.get(id).losses===0),lower=remaining.filter(id=>m.get(id).losses===1);if(upper.length===1&&lower.length===1){stage='Grande final';add(remaining,stage);}else if(!upper.length&&lower.length===2){stage='Final de reinício';add(lower,stage);}else{stage='Chaves de vencedores e repescagem';if(upper.length>=2)add(upper,'Vencedores');if(lower.length>=2)add(lower,'Repescagem');}}
+ if(!games.some(g=>g.black))throw Error('Não há confrontos disponíveis.');return {no,games:games.sort((a,b)=>Number(!a.black)-Number(!b.black)),stage,knockout:true};
+}
+function nextRound(t){return fixed(t)?scheduled(t):pair(t);}
+function standings(t){const rows=rank(t);if(!knockout(t))return rows;const {m,champion}=elimination(t);return rows.sort((a,b)=>Number(b.id===champion)-Number(a.id===champion)||Number(m.has(b.id))-Number(m.has(a.id))||((m.get(b.id)?.out?0:1)-(m.get(a.id)?.out?0:1))||(m.get(b.id)?.out||0)-(m.get(a.id)?.out||0));}
+function status(t,p){if(!knockout(t))return '';const {m,champion}=elimination(t),x=m.get(p.id);return !x?'Fora da chave':p.id===champion?'Campeão':x.out?(champion&&x.out===t.rounds.at(-1)?.no?'Vice-campeão':'Eliminado · R'+x.out):!t.rounds.length?'Inscrito':x.losses?'Repescagem':'Na disputa';}
 // Build a complete, validated manual round; requested absences remain separate.
 function manualRound(t,games,existing=null){
  let available,requested,no,previous;
@@ -77,4 +100,4 @@ function manualRound(t,games,existing=null){
 }
 function consumeRequests(t,rd){for(const g of rd.games)if(g.byeKind==='requested'){const p=t.players.find(p=>p.id===g.white);if(p)delete p.nextBye;}}
 function restoreRequests(t,rd){for(const g of rd.games)if(g.byeKind==='requested'){const p=t.players.find(p=>p.id===g.white);if(p&&p.active!==false&&!validBye(p.nextBye))p.nextBye=g.byePoints;}}
-return {RESULTS,CRITERIA,PRESETS,validOrder,tieOrder,played,suggest,stats,rank,pair,nextRoster,manualRound,validBye,consumeRequests,restoreRequests};});
+return {RESULTS,CRITERIA,PRESETS,validOrder,tieOrder,played,suggest,stats,rank,pair,nextRoster,manualRound,validBye,consumeRequests,restoreRequests,FORMATS,format,fixed,knockout,planned,winner,gameDone,roundDone,elimination,finished,nextRound,standings,status};});

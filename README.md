@@ -2,9 +2,20 @@
 
 https://mestreudk.github.io/ChessKing/
 
-**Versão 1.2.0 · PWA estática · Vinícius Oliveira Moraes © 2026**
+**Versão 1.3.0 · PWA estática · Vinícius Oliveira Moraes © 2026**
 
-Organizador de torneios escolares, amistosos e de clubes, inspirado no sistema suíço. Funciona em celular e computador, sem backend, sem dependências externas e sem conta.
+Organizador de torneios escolares, amistosos e de clubes, com sistema suíço, todos contra todos e eliminatórias. Funciona em celular e computador, sem backend, sem dependências externas e sem conta.
+
+## Novidades da versão 1.3.0
+
+- Na criação do torneio, escolha o sistema: suíço, todos contra todos (turno único), todos contra todos (turno e returno), eliminatória simples ou eliminatória dupla.
+- Todos contra todos: calendário circular determinístico por ordem de Elo/inscrição. Com N jogadores, são N−1 rodadas se N for par ou N rodadas se N for ímpar. No returno, a mesma sequência é repetida com as cores invertidas. A folga do calendário não soma pontos.
+- Eliminatória simples: uma derrota elimina; a próxima etapa é formada pelos classificados, com avanço sem partida quando necessário (zero ponto). O emparceiramento é dinâmico, por ordem inicial, não uma chave gráfica fixa.
+- Eliminatória dupla: os participantes são agrupados por zero ou uma derrota; duas derrotas eliminam. Os grupos são emparceirados separadamente, com avanços quando necessário. Quando resta um jogador de cada grupo, ocorre a grande final; se o invicto perder, há uma final de reinício. É um modelo de chaves dinâmicas, não um modelo específico de chave fixa padronizada.
+- Nas eliminatórias, registre o resultado normal ou W.O. simples. Se a partida empatar, a rodada fica pendente até que o organizador registre o classificado após o desempate definido no regulamento. A partida original continua valendo 0,5 ponto para cada jogador nas estatísticas; o desempate adicional não é computado no Elo. W.O. duplo não é aceito nesses formatos.
+- Classificação das eliminatórias: campeão, vice, demais por ordem de eliminação; os critérios estatísticos ordenam os eliminados na mesma etapa. As posições parciais são informativas. CSV de mesas inclui etapa e classificado; CSV da classificação inclui situação. A folga de avanço não conta como vitória.
+- O sistema é definido na criação. Nos quatro novos formatos, a lista de participantes fica fixa após a primeira rodada; ausências são registradas por W.O. Não há inscrições tardias, folgas solicitadas, edição manual de confrontos ou inversão manual de cores nesses formatos. Essas funções permanecem no suíço. Para mudar o formato, crie outro torneio.
+- Backups JSON v4; importação aceita v1, v2, v3 e v4. Torneios anteriores sem campo `format` continuam suíços. A chave local permanece `chessking-v1`.
 
 ## Novidades da versão 1.2.0
 
@@ -59,7 +70,7 @@ Referências: [Regras suíças básicas FIDE](https://handbook.fide.com/chapter/
 
 `index.html` (interface), `style.css` (layout), `engine.js` (motor), `app.js` (gerenciamento), `manifest.webmanifest` e `sw.js` (PWA), ícones e `tests/engine.test.cjs` (testes locais com Node.js).
 
-Executar testes: `node tests/engine.test.cjs`.
+Executar testes: `node tests/engine.test.cjs` e `node tests/formats.test.cjs`.
 
 ## Verificação histórica da versão 1.1.0
 
@@ -76,11 +87,15 @@ O ChessKing é uma ferramenta de organização e arbitragem de torneios, não um
 | Versão | Planejamento |
 |---|---|
 | 1.2.0 | Emparceiramento manual, inscrições tardias e folgas |
-| 1.3.0 | Round-robin (todos contra todos) e eliminatórias |
+| 1.3.0 | Concluída — turno, returno e eliminatórias simples/dupla |
 | 1.4.0 | Cadastro permanente, histórico e Elo local entre torneios |
 | 1.5.0 | Categorias, premiações e relatórios personalizados |
 | 1.6.0 | Gestão de arbitragem: registro de alterações, conferência de rodadas e relatórios de ocorrências |
 | 1.7.0 | TRF e interoperabilidade com outros gerenciadores |
 | 2.0.0 | Motor suíço avançado, maior aderência às regras FIDE e validação comparativa |
 
-O roadmap é planejamento, não garantia de implementação ou homologação.
+O roadmap é planejamento, não garantia de implementação ou homologação. Funcionalidades diferenciais (painel público, QR Code, certificados, estatísticas avançadas, torneios por equipes, modo telão etc.) ficam reservadas para um novo roadmap após a versão 2.0. Não há cronômetro integrado.
+
+## Verificação da versão 1.3.0
+
+Testes Node: 243 rodadas suíças legadas, critérios de desempate, 2.058 rodadas de turno/returno (todos os pares, cores, folgas e resultados, até 200 participantes) e 428 etapas eliminatórias (uma/duas derrotas, empate com decisão, final de reinício). Teste de interface em Chromium de 390 px com armazenamento simulado: criação dos formatos, conclusão de turno/returno e eliminatórias, classificação, ajustes e exportação/importação v4. A instalação PWA e o cache offline reais não foram revalidados. O motor suíço permanece simplificado; a homologação FIDE não foi realizada.
