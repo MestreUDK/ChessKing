@@ -2,9 +2,18 @@
 
 https://mestreudk.github.io/ChessKing/
 
-**Versão 1.6.0 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 1.6.1 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 Organizador de torneios escolares, amistosos e de clubes, com sistema suíço, todos contra todos e eliminatórias. Funciona em celular e computador, sem backend, sem dependências externas e sem conta.
+
+## Correção v1.6.1 — Conferência simplificada
+
+- Consulta das mesas e resultados sem identificação, preenchimento ou confirmação obrigatória. Fechar a consulta não altera o torneio.
+- Removido o campo de responsável da conferência. O nome opcional dos ajustes de arbitragem é aproveitado automaticamente, se informado; caso contrário, a conferência fica sem responsável identificado. Data, histórico e invalidação continuam funcionando.
+- Observação opcional recolhida; tabela compacta com rolagem e cabeçalho visível. A confirmação ainda exige a marcação do checklist e resultados completos. O bloqueio opcional de avanço permanece inalterado.
+- Backup JSON v7 e chave local preservados; conferências antigas com nome continuam válidas. Cache PWA atualizado para v1.6.1.
+- Verificação da v1.6.1: cinco suítes Node aprovadas; Chromium em 390 px com arquivos injetados e armazenamento simulado confirmou consulta sem gravação, confirmação sem nome e reabertura da janela. Cache offline e instalação PWA não testados.
+- Atualização incremental: substitua `app.js`, `arbitration.js`, `style.css`, `index.html`, `sw.js`, `README.md` e `tests/arbitration.test.cjs`. Preserve os demais arquivos.
 
 ## Novidades da versão 1.6.0
 
