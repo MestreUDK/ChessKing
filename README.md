@@ -2,9 +2,27 @@
 
 https://mestreudk.github.io/ChessKing/
 
-**Versão 1.5.0 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 1.6.0 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 Organizador de torneios escolares, amistosos e de clubes, com sistema suíço, todos contra todos e eliminatórias. Funciona em celular e computador, sem backend, sem dependências externas e sem conta.
+
+## Novidades da versão 1.6.0
+
+- **Cadastro em lote flexível:** marque as colunas desejadas (Nome obrigatório; Elo, Turma/Clube, Categoria, Escola e Idade opcionais, nessa ordem). Atalhos para todos os campos, somente nomes e nome/idade. A prévia mostra o formato, um exemplo e a contagem ou erro por linha. O formato legado continua sendo o padrão. Campos selecionados podem ficar vazios; os não selecionados são omitidos. Ex.: selecione Nome e Idade e cole `Arthur;13` e `Pedro;15` em linhas separadas. Linhas com campos demais ou números inválidos são rejeitadas antes de inserir qualquer jogador.
+- **Central de arbitragem:** nome do responsável local, confirmação de rodada com checklist e observação, consulta de mesas e anulação manual da conferência. Uma rodada só pode ser confirmada quando todos os resultados e decisões eliminatórias estiverem registrados. Alterar um resultado, folga, confronto ou desfazer a rodada invalida sua conferência; uma correção histórica no Round Robin exige nova conferência da rodada afetada.
+- Opção de exigir conferência de todas as rodadas anteriores antes de gerar a próxima (automática ou manual); desativada por padrão para manter a compatibilidade. A conferência não modifica pontos nem bloqueia a classificação final; confira também a última rodada antes da publicação oficial.
+- Ocorrências por tipo (resultado, conduta, ausência/W.O., emparceiramento, recurso, outra), rodada opcional e descrição. É possível encerrar com decisão e reabrir com motivo. O registro não altera automaticamente os resultados. Até 1.000 ocorrências por torneio.
+- Histórico por torneio com data, responsável informado, tipo, rodada e descrição: inscrições, mudanças de participantes, configurações, emparceiramentos, resultados, folgas, rodadas desfeitas, conferências e ocorrências. Registra alterações a partir desta versão, não reconstrói ações anteriores. Até 5.000 registros; ao atingir o limite, os mais antigos são descartados e a contagem é exibida. Exportação CSV completa do histórico retido e CSV das ocorrências. Imprimir/PDF usa os registros exibidos (carregue mais entradas se necessário).
+- Backup JSON v7 inclui a arbitragem e aceita versões v1–v7. A mesma chave de armazenamento foi preservada. Cache PWA v1.6.0 inclui `arbitration.js`. Auditoria local não é inviolável, não tem autenticação nem assinatura digital, e excluir um torneio exclui seus registros; exporte os dados antes de excluir ou limpar o navegador.
+- Motor, critérios de desempate, formatos, ranking Elo e premiações mantidos. Não há homologação FIDE, cronômetro ou novos recursos do roadmap pós-2.0.
+
+### Atualização incremental v1.5.0 → v1.6.0
+
+Substitua `index.html`, `app.js`, `style.css`, `sw.js` e `README.md`; adicione `arbitration.js` e `tests/arbitration.test.cjs`. Preserve os demais arquivos. Exporte um backup antes de atualizar.
+
+### Verificação v1.6.0
+
+`node --test tests/*.test.cjs`: cinco suites aprovadas, incluindo os testes anteriores de 243 rodadas suíças, 2.058 de turno/returno e 428 etapas eliminatórias; testes novos de inscrição flexível, validação, auditoria, conferência, invalidação, ocorrências e backup. Chromium com viewport 390 px e armazenamento simulado: cadastro por idade, bloqueio de avanço, confirmação, correção histórica, ocorrência, CSV e backup/importação v7. Instalação real PWA e cache offline não foram revalidados.
 
 ## Novidades da versão 1.5.0
 
@@ -103,7 +121,7 @@ Referências: [Regras suíças básicas FIDE](https://handbook.fide.com/chapter/
 
 `index.html` (interface), `style.css` (layout), `engine.js` (motor), `app.js` (gerenciamento), `registry.js` (cadastro permanente e Elo local), `manifest.webmanifest` e `sw.js` (PWA), ícones e `tests/engine.test.cjs` (testes locais com Node.js).
 
-Executar testes: `node tests/engine.test.cjs` `node tests/formats.test.cjs` `node tests/registry.test.cjs` e `node tests/categories.test.cjs`.
+Executar testes: `node tests/engine.test.cjs` `node tests/formats.test.cjs` `node tests/registry.test.cjs` e `node tests/categories.test.cjs` e `node tests/arbitration.test.cjs`.
 
 ## Verificação histórica da versão 1.1.0
 
@@ -123,7 +141,7 @@ O ChessKing é uma ferramenta de organização e arbitragem de torneios, não um
 | 1.3.0 | Concluída — turno, returno e eliminatórias simples/dupla |
 | 1.4.0 | Concluída — cadastro permanente, histórico e Elo local entre torneios |
 | 1.5.0 | Concluída — categorias, premiações e relatórios personalizados |
-| 1.6.0 | Gestão de arbitragem: registro de alterações, conferência de rodadas e relatórios de ocorrências |
+| 1.6.0 | Concluída — central de arbitragem, conferência, ocorrências, auditoria e cadastro em lote flexível |
 | 1.7.0 | TRF e interoperabilidade com outros gerenciadores |
 | 2.0.0 | Motor suíço avançado, maior aderência às regras FIDE e validação comparativa |
 
