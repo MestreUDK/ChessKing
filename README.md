@@ -2,9 +2,19 @@
 
 https://mestreudk.github.io/ChessKing/
 
-**Versão 1.6.1 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 1.7.0 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 Organizador de torneios escolares, amistosos e de clubes, com sistema suíço, todos contra todos e eliminatórias. Funciona em celular e computador, sem backend, sem dependências externas e sem conta.
+
+## Novidades da versão 1.7.0 — Interoperabilidade
+
+- Aba **Intercâmbio**: informações opcionais do evento (cidade, federação, datas, árbitro, controle de tempo), exportação TRF16 e exportação dos registros individuais básicos do TRF26, além de CSV de jogadores. Os campos não são exigidos para consultar ou administrar o torneio.
+- Exportação disponível nos cinco formatos, inclusive antes da conclusão do evento, desde que todas as rodadas geradas estejam completas. Registros `001` de largura fixa, UTF-8 e finais CRLF, nomes, numeração inicial, adversários, cores, resultados, W.O., folgas e classificação local. Nomes maiores que 33 caracteres são truncados; pontuação acima de 99,5 é rejeitada por não caber no campo. Numeração de exportação segue Elo inicial e ordem de inscrição, podendo mudar após inscrição tardia. O Elo local só é incluído mediante opção explícita; não representa rating FIDE verificado. Não se inventam IDs FIDE, dados pessoais ou datas de rodadas.
+- TRF26 inclui informações básicas de total de rodadas, cor inicial e tipo customizado do torneio. Não implementa o padrão integral: extensões de equipes, aceleração, critérios oficiais, controle de tempo codificado, dados FIDE individuais e outras extensões não são geradas. Folgas de emparceiramento que valem menos de um ponto são representadas pelo valor (H/Z), sem preservar o tipo. Eliminatórias não conservam a chave nem a decisão de avanço. O TRF não é apropriado como relatório oficial de rating nesta versão.
+- Importação TRF: disponível inclusive antes da criação do primeiro torneio. Prévia dos jogadores e escolha de importar apenas participantes (de qualquer formato individual legível) ou participantes e histórico de um Suíço compatível. Sempre cria um novo torneio suíço, sem substituir existentes nem vincular automaticamente ao cadastro permanente. Importação histórica verifica reciprocidade de confrontos, cores, resultados, repetições e pontos declarados; rejeita rodadas pendentes, jogos sem classificação W/D/L, extensões não interpretadas, pontuação incompatível e formatos não suíços identificados. Nestes casos, pode importar apenas os participantes. O status de disponibilidade futura, desempates externos e identificadores oficiais não são reconstruídos. Confira os ajustes antes de avançar; o motor local não reproduz necessariamente os emparceiramentos externos.
+- CSV da lista de jogadores inclui nome, Elo, turma/clube, categoria, escola e idade. Backup JSON v7 continua sendo o formato sem perda para ChessKing; informações adicionais do evento são preservadas como campo opcional. Chave de armazenamento local preservada. Cache PWA atualizado e `exchange.js` incluído.
+- Referências: [TRF16 — FIDE](https://www.fide.com/FIDE/handbook/C04Annex2_TRF16.pdf); [FIDE Handbook C.02](https://handbook.fide.com/chapter/ChessEquipmentWithElectronicComponenets032026); [transcrição técnica TRF26](https://github.com/echecsjs/trf/blob/main/SPEC.md). O PDF oficial TRF26 não pôde ser carregado durante a consulta. Não foi testada a importação no Swiss-Manager real, nem a instalação/cache offline da PWA. Não há homologação FIDE.
+- Testes: seis suítes Node (`node --test tests/*.cjs`) aprovadas; Chromium 390 px com armazenamento simulado verificou edição de metadados, download TRF26, importação histórica de 19 jogadores como novo torneio e CSV. Atualização incremental: `app.js`, `index.html`, `style.css`, `sw.js`, `README.md`, `exchange.js` e `tests/exchange.test.cjs`.
 
 ## Correção v1.6.1 — Conferência simplificada
 
@@ -151,7 +161,7 @@ O ChessKing é uma ferramenta de organização e arbitragem de torneios, não um
 | 1.4.0 | Concluída — cadastro permanente, histórico e Elo local entre torneios |
 | 1.5.0 | Concluída — categorias, premiações e relatórios personalizados |
 | 1.6.0 | Concluída — central de arbitragem, conferência, ocorrências, auditoria e cadastro em lote flexível |
-| 1.7.0 | TRF e interoperabilidade com outros gerenciadores |
+| 1.7.0 | Concluída — TRF16, base individual TRF26, importação suíça compatível e CSV |
 | 2.0.0 | Motor suíço avançado, maior aderência às regras FIDE e validação comparativa |
 
 O roadmap é planejamento, não garantia de implementação ou homologação. Funcionalidades diferenciais (painel público, QR Code, certificados, estatísticas avançadas, torneios por equipes, modo telão etc.) ficam reservadas para um novo roadmap após a versão 2.0. Não há cronômetro integrado.
