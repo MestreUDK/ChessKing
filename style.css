@@ -6,3 +6,6 @@
 
 /* 1.2: edição manual de mesas */
 .pair-edit{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.pair-edit h3{grid-column:1/-1;margin:0}.pair-edit .field{min-width:0;margin:0}.pair-edit select{width:100%;min-width:0}.pair-edit .field label{display:block}.game>.muted+button{margin-top:8px}@media(max-width:600px){.pair-edit{grid-template-columns:1fr}}
+
+/* 1.4: cadastro permanente e ajuda de formatos */
+.top-actions{flex-wrap:wrap}#registryToggle{white-space:normal}#registryPanel .table-wrap{margin-top:12px}.format-help h3{margin:12px 0 4px}.format-help p{margin:7px 0}.registry-select{display:grid;gap:6px;margin:12px 0;max-height:45vh;overflow:auto}.registry-select label{display:flex;align-items:center;gap:12px;border:1px solid var(--line);padding:10px;border-radius:8px;cursor:pointer}.registry-select input{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--accent)}.registry-select small{display:block;color:var(--muted)}.registry-history article{border:1px solid var(--line);padding:10px;border-radius:8px;margin:8px 0}.registry-history p{margin:5px 0}.registry-history{overflow-wrap:anywhere}@media(max-width:600px){#registryToggle{flex-basis:100%}.registry-select{max-height:40vh}}@media print{#registryToggle{display:none!important}}

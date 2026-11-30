@@ -2,9 +2,24 @@
 
 https://mestreudk.github.io/ChessKing/
 
-**Versão 1.3.0 · PWA estática · Vinícius Oliveira Moraes © 2026**
+**Versão 1.4.0 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 Organizador de torneios escolares, amistosos e de clubes, com sistema suíço, todos contra todos e eliminatórias. Funciona em celular e computador, sem backend, sem dependências externas e sem conta.
+
+## Novidades da versão 1.4.0
+
+- Na criação do torneio, o painel expansível **Como funciona este sistema?** muda automaticamente ao selecionar um dos cinco formatos. Exibe regras, exemplos, duração relativa e finalidade. As opções de quantidade de rodadas aparecem somente no suíço; a cor inicial continua configurável em todos os formatos.
+- Botão **Cadastro permanente**, acessível mesmo sem torneios. Cadastre nome, turma/clube e Elo base opcional; pesquise, edite, arquive ou reative jogadores. Arquivar não altera o histórico e impede novas inscrições diretas pelo cadastro.
+- Na aba Jogadores do torneio, use **Do cadastro permanente** para selecionar vários jogadores de uma vez. O nome, clube e Elo local atual são copiados como dados iniciais da inscrição. Não permite repetir o mesmo cadastro no torneio; continuam valendo os limites e regras de inscrição de cada formato.
+- Use **Vincular/Vínculo** para associar um participante avulso a um cadastro permanente existente ou criar um novo a partir dele. Também é possível desvincular. Não há associação automática por nome, evitando confundir homônimos; os dados históricos da inscrição não mudam.
+- Ranking local, ficha individual, histórico de torneios, posição, pontos, Elo inicial, variação e estatísticas de partidas efetivamente disputadas. CSV do ranking e busca por nome/clube. Torneios em andamento são visíveis na ficha, mas não contam no Elo e estatísticas acumuladas.
+- Elo local = Elo base + soma das variações dos torneios concluídos vinculados, calculadas com o fator K e Elos iniciais positivos de cada torneio. Usa valores não arredondados durante a soma, arredonda e limita a 1–4000 na exibição/inscrição. Não atribui Elo oficial, não inclui W.O., folga, adversário sem Elo ou partida de desempate adicional das eliminatórias. Sem Elo base, o ranking mostra traço. Alterar o Elo base, resultados, fator K ou vínculos recalcula o total; apagar um torneio remove a contribuição (salvo cópia concluída remanescente). As inscrições anteriores conservam seus Elos iniciais. Não é um sistema de rating FIDE, nem recalcula os Elos iniciais retroativamente.
+- Backup JSON v5: backup completo inclui todos os cadastros e torneios, inclusive quando não há torneios; backup individual inclui apenas os cadastros vinculados àquele torneio. Importação aceita v1–v5. Cadastros são mesclados por ID, preservando os existentes; torneios são importados como cópias. Para o ranking, conta somente a primeira cópia concluída de cada identidade original, na ordem de armazenamento. Vincule/corrija a cópia original para refletir a alteração no ranking. Para transferir todo o histórico para outro dispositivo, use o backup completo. A chave local permanece `chessking-v1`.
+- Rodapé: Desenvolvido por Prof.º Vinícius de Moraes. Cache PWA atualizado para v1.4.0.
+
+### Atualização incremental v1.3.0 → v1.4.0
+
+O ZIP de atualização contém apenas `index.html`, `app.js`, `style.css`, `sw.js`, `README.md` (alterados) e `registry.js`, `tests/registry.test.cjs` (novos). Extraia na raiz do repositório existente e preserve todos os demais arquivos, especialmente `engine.js`, manifest, ícones e testes anteriores. Não é uma distribuição independente.
 
 ## Novidades da versão 1.3.0
 
@@ -62,15 +77,15 @@ Pode testar abrindo `index.html` localmente; para PWA/offline, use HTTPS ou um s
 
 O motor é uma implementação independente e simplificada, não é o sistema Dutch oficial nem homologado pela FIDE. A primeira rodada divide a lista de Elo em duas metades; nas seguintes, busca pares sem repetição por pontuação semelhante, preferência de cor e distância na ordem inicial. Usa busca com retrocesso limitada a 90 mil nós. Tenta evitar três cores consecutivas e desequilíbrio maior que dois; se necessário, flexibiliza cores com aviso. Não força revanche se não encontrar solução. A folga prioriza jogadores de menor pontuação/ordem e que não receberam folga de emparceiramento ou um ponto inteiro sem jogar. A sugestão de rodadas é ceil(log2(N)), limitada pela quantidade de oponentes possíveis (uma orientação, não garantia de solução). Suporta até 200 inscritos e 50 rodadas configuradas; emparceiramentos complexos podem exigir menos rodadas.
 
-BH, BH-1, BH-2, BH-M e SB usam apenas adversários de partidas efetivamente jogadas, sem adversários virtuais nem ajustes oficiais de rodadas não jogadas. BH-2 descarta até dois menores valores e BH-M descarta o menor e o maior de adversários distintos (retorna zero se houver menos de três). PS soma os totais acumulados após cada rodada gerada, inclusive folgas e W.O.; em rodadas abertas o valor é provisório. BW conta somente vitórias jogadas com pretas. ARO usa a média arredondada dos Elos iniciais positivos dos adversários jogados e é indisponível se algum Elo estiver ausente. Se algum jogador ainda empatado não tiver ARO completo, o critério é pulado para o grupo. DE compara os pontos em partidas jogadas dentro do grupo ainda empatado; só é aplicado se todos se enfrentaram, caso contrário passa ao próximo critério. Esta é uma regra local conservadora, não a implementação integral do confronto direto FIDE para grupos incompletos; DE não calculado aparece como traço. Vitórias por W.O. entram na contagem local de vitórias; a folga não. Classificação empatada em todos os critérios usa Elo inicial e ordem de inscrição. Δ Elo é estimativa local pelo fator K selecionado, com Elo inicial fixo; não é rating FIDE nem ranking persistente entre torneios. Não calcula variação de rating para partidas sem Elo informado, folgas ou W.O. Para torneios oficiais, use um motor homologado e regras oficiais de desempate.
+BH, BH-1, BH-2, BH-M e SB usam apenas adversários de partidas efetivamente jogadas, sem adversários virtuais nem ajustes oficiais de rodadas não jogadas. BH-2 descarta até dois menores valores e BH-M descarta o menor e o maior de adversários distintos (retorna zero se houver menos de três). PS soma os totais acumulados após cada rodada gerada, inclusive folgas e W.O.; em rodadas abertas o valor é provisório. BW conta somente vitórias jogadas com pretas. ARO usa a média arredondada dos Elos iniciais positivos dos adversários jogados e é indisponível se algum Elo estiver ausente. Se algum jogador ainda empatado não tiver ARO completo, o critério é pulado para o grupo. DE compara os pontos em partidas jogadas dentro do grupo ainda empatado; só é aplicado se todos se enfrentaram, caso contrário passa ao próximo critério. Esta é uma regra local conservadora, não a implementação integral do confronto direto FIDE para grupos incompletos; DE não calculado aparece como traço. Vitórias por W.O. entram na contagem local de vitórias; a folga não. Classificação empatada em todos os critérios usa Elo inicial e ordem de inscrição. Δ Elo da classificação de cada torneio é estimativa local pelo fator K selecionado, com Elo inicial fixo; não é rating FIDE. A partir da v1.4.0 o cadastro permanente calcula um ranking local separado, conforme regras descritas acima. Não calcula variação de rating para partidas sem Elo informado, folgas ou W.O. Para torneios oficiais, use um motor homologado e regras oficiais de desempate.
 
 Referências: [Regras suíças básicas FIDE](https://handbook.fide.com/chapter/C0401202507), [sistema Dutch](https://handbook.fide.com/chapter/C0403202602), [desempates](https://handbook.fide.com/chapter/TieBreakRegulations032026).
 
 ## Arquivos
 
-`index.html` (interface), `style.css` (layout), `engine.js` (motor), `app.js` (gerenciamento), `manifest.webmanifest` e `sw.js` (PWA), ícones e `tests/engine.test.cjs` (testes locais com Node.js).
+`index.html` (interface), `style.css` (layout), `engine.js` (motor), `app.js` (gerenciamento), `registry.js` (cadastro permanente e Elo local), `manifest.webmanifest` e `sw.js` (PWA), ícones e `tests/engine.test.cjs` (testes locais com Node.js).
 
-Executar testes: `node tests/engine.test.cjs` e `node tests/formats.test.cjs`.
+Executar testes: `node tests/engine.test.cjs` `node tests/formats.test.cjs` e `node tests/registry.test.cjs`.
 
 ## Verificação histórica da versão 1.1.0
 
@@ -88,7 +103,7 @@ O ChessKing é uma ferramenta de organização e arbitragem de torneios, não um
 |---|---|
 | 1.2.0 | Emparceiramento manual, inscrições tardias e folgas |
 | 1.3.0 | Concluída — turno, returno e eliminatórias simples/dupla |
-| 1.4.0 | Cadastro permanente, histórico e Elo local entre torneios |
+| 1.4.0 | Concluída — cadastro permanente, histórico e Elo local entre torneios |
 | 1.5.0 | Categorias, premiações e relatórios personalizados |
 | 1.6.0 | Gestão de arbitragem: registro de alterações, conferência de rodadas e relatórios de ocorrências |
 | 1.7.0 | TRF e interoperabilidade com outros gerenciadores |
@@ -99,3 +114,7 @@ O roadmap é planejamento, não garantia de implementação ou homologação. Fu
 ## Verificação da versão 1.3.0
 
 Testes Node: 243 rodadas suíças legadas, critérios de desempate, 2.058 rodadas de turno/returno (todos os pares, cores, folgas e resultados, até 200 participantes) e 428 etapas eliminatórias (uma/duas derrotas, empate com decisão, final de reinício). Teste de interface em Chromium de 390 px com armazenamento simulado: criação dos formatos, conclusão de turno/returno e eliminatórias, classificação, ajustes e exportação/importação v4. A instalação PWA e o cache offline reais não foram revalidados. O motor suíço permanece simplificado; a homologação FIDE não foi realizada.
+
+## Verificação da versão 1.4.0
+
+Testes Node: suíço (243 rodadas), turno/returno (2.058 rodadas), eliminatórias (428 etapas), novo ranking local (Elo, histórico, correções, importações duplicadas, W.O., Elo ausente, vínculos e migração). Chromium com viewport de 390 px, HTML/JS/CSS injetados diretamente e armazenamento simulado: cadastro, ajuda dos cinco formatos, inscrição, lançamento de resultado, ficha e backup/importação sem duplicar Elo. A navegação por arquivo foi bloqueada pelo ambiente; instalação real, atualização de cache e offline PWA não foram validados.
