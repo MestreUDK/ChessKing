@@ -2,9 +2,18 @@
 
 https://mestreudk.github.io/ChessKing/
 
-**Versão 2.0.1 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 2.1.0 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 Organizador de torneios escolares, amistosos e de clubes, com sistema suíço, todos contra todos e eliminatórias. Funciona em celular e computador, sem backend, sem dependências externas e sem conta.
+
+## Versão 2.1.0 — Interface modular e quadro visual
+
+- **Modo Simples (padrão):** Jogadores, Rodadas e Classificação. Ajustes ficam no botão de engrenagem; Tabela cruzada e Quadro visual ficam na Classificação. Inscrições, emparceiramento, lançamento de resultados, critérios de desempate, conferência de rodadas e backups continuam disponíveis.
+- **Modo Avançado:** todos os módulos existentes (cadastro permanente, tabela cruzada, premiações, arbitragem, intercâmbio e ajustes), sem login ou conexão obrigatórios. Toque no seletor de modo para alternar e escolher as abas opcionais do Simples, inclusive o acesso ao cadastro permanente. Restaurar padrão volta ao Simples com três abas. A preferência é local, independente do torneio e do backup; mudar de modo não apaga dados nem muda regras.
+- **Quadro visual:** abra Classificação → Quadro visual (também disponível na Tabela cruzada). Mostra as rodadas geradas, mesas, nomes, cores, resultados, pendências, W.O. e folgas. Nos mata-matas, conecta as aparições reais dos participantes, destaca classificados e identifica repescagem, etapas saltadas e campeão quando definido. Não é uma chave fixa pré-sorteada; não prevê rodadas futuras. Nos demais formatos, mostra colunas por rodada sem sugerir eliminação.
+- Selecione um intervalo de rodadas ou use Anterior/Próximo/Todas. A visualização abre com até quatro rodadas; deslize na horizontal e vertical para explorar. Baixar PNG ou Baixar SVG exporta o intervalo completo selecionado, não apenas a parte visível da tela. SVG é vetorial; a imagem tem fundo claro para legibilidade e compartilhamento. Para quadros grandes, divida o intervalo (até 50 rodadas e 1.800 mesas/folgas por visualização; PNG limitado a 12.000 px por dimensão e 24 milhões de pixels, sujeito à memória do dispositivo). Nenhuma biblioteca externa.
+- **Compatibilidade:** chave `chessking-v1`, JSON v8, motor e regras preservados. A preferência usa `chessking-interface-v1`. Cache PWA v2.1.0 inclui `interface.js`. Não há nuvem, login, cronômetro ou novos módulos das versões seguintes.
+- **Verificação:** oito arquivos de testes anteriores e sete casos novos em `tests/interface.test.cjs` passaram. Chromium 390 px com arquivos injetados e armazenamento simulado: criação de torneio, inscrição em lote, geração de rodada, quadro, downloads SVG/PNG, tabela cruzada, ajustes, alternância de modos, personalização e restauração do padrão, preservação dos dados. O acesso direto ao arquivo local foi bloqueado; instalação e cache offline reais não foram revalidados.
 
 ## Correção v2.0.1 — Diagnóstico do emparceiramento manual
 
@@ -171,6 +180,8 @@ Testes automatizados do motor: 243 rodadas simuladas (2 a 200 jogadores), os dez
 
 O ChessKing é uma ferramenta de organização e arbitragem de torneios, não um aplicativo para jogar xadrez. Não está previsto cronômetro integrado.
 
+### Primeiro roadmap — concluído
+
 | Versão | Planejamento |
 |---|---|
 | 1.2.0 | Emparceiramento manual, inscrições tardias e folgas |
@@ -181,7 +192,34 @@ O ChessKing é uma ferramenta de organização e arbitragem de torneios, não um
 | 1.7.0 | Concluída — TRF16, base individual TRF26, importação suíça compatível e CSV |
 | 2.0.0 | Implementado — motor suíço avançado independente, revisão de desempates e validação algorítmica; homologação e comparação com Swiss-Manager pendentes |
 
-O roadmap é planejamento, não garantia de implementação ou homologação. Funcionalidades diferenciais (painel público, QR Code, certificados, estatísticas avançadas, torneios por equipes, modo telão etc.) ficam reservadas para um novo roadmap após a versão 2.0. Não há cronômetro integrado.
+### Fase atual — estabilização
+
+| Linha | Objetivo |
+|---|---|
+| 2.0.x | Testes práticos, correções de bugs, melhorias de usabilidade e atualização pontual da documentação/manual |
+
+### Segundo roadmap — iniciado na v2.1.0
+
+A aplicação disponibiliza dois modos de interface dentro da mesma aplicação:
+
+- **Modo Simples**: interface padrão, focada em inscrições de participantes, rodadas, classificação, tabela cruzada e exportações essenciais; pensada para o uso mais comum, inclusive offline.
+- **Modo Avançado**: módulos adicionais e recursos mais complexos, como cadastro permanente expandido, premiações, arbitragem, intercâmbio, sincronização em nuvem, painel público e estatísticas avançadas.
+
+A v2.1.0 inclui o **quadro visual do torneio**: uma visão geral gráfica com rodadas, competidores e evolução do evento. Em eliminatórias, ele se comporta como chave; no suíço e no todos contra todos, como panorama visual das rodadas/confrontos.
+
+| Versão | Planejamento |
+|---|---|
+| 2.1.0 | Implementada — seletor de Modo Simples/Modo Avançado, personalização básica da navegação e quadro visual do torneio (chave/panorama de rodadas) |
+| 2.2.0 | Banco de dados em nuvem e sincronização opcional entre dispositivos, preservando o modo local/offline |
+| 2.3.0 | Painel público, QR Code de acesso e modo telão |
+| 2.4.0 | Fichas, relatórios e certificados em PDF |
+| 2.5.0 | Torneios por equipes |
+| 2.6.0 | Eventos com múltiplas categorias independentes |
+| 2.7.0 | Estatísticas avançadas, histórico de confrontos e comparações |
+| 2.8.0 | Administração e arbitragem colaborativa com permissões |
+| 3.0.0 | Consolidação do segundo roadmap, revisão geral de arquitetura, desempenho e documentação |
+
+O roadmap é planejamento, não garantia de implementação ou homologação. A etapa 2.1.0 foi implementada; as demais continuam planejadas. Consulte [ROADMAP-II.md](ROADMAP-II.md).
 
 ## Verificação da versão 1.3.0
 
