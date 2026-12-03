@@ -1,6 +1,6 @@
 # ♞ ChessKing — Segundo Roadmap Oficial
 
-**Estado atual:** v2.8.0 implementada; consolidação planejada. Testes práticos da versão continuam recomendados.
+**Estado atual:** Roadmap II concluído na v3.0.0. A consolidação mantém a aplicação exclusivamente local; a validação prática no dispositivo continua recomendada.
 
 ## Objetivo geral
 
@@ -45,7 +45,7 @@ As abas opcionais, o cadastro permanente e os atalhos podem ser ativados pelo se
 
 Indicado para eventos maiores, torneios formais ou gestão local mais detalhada.
 
-**Módulos existentes e futuros:**
+**Módulos implementados:**
 
 - Cadastro permanente
 - Premiações
@@ -102,7 +102,11 @@ Todos os módulos avançados, inclusive Eventos e o atalho do Modo Telão indivi
 
 Central existente aprimorada para torneios individuais: diagnóstico de inconsistências, avisos e pendências, validação de integridade sem alterar dados, filtros por rodada, tipo, situação e busca, CSV do diagnóstico e dos registros filtrados ou completos. Rodadas conferidas são protegidas até reabertura com motivo na auditoria; correções de resultados já registrados exigem confirmação. O nome do responsável permanece opcional, e o bloqueio de avanço por conferência continua configurável. Não há autenticação nem auditoria inviolável. Proteção disponível também em Rodadas no Simples; o módulo completo permanece no Avançado. JSON v10 inalterado. A gestão coletiva conserva suas verificações anteriores.
 
-## Planejamento por versão
+## Consolidação (v3.0.0)
+
+A versão conserva os formatos e regras competitivas existentes, a chave `chessking-v1`, o backup JSON v10 (importação v1–v10), os modos de interface e a Central de Dados nos Ajustes. A atualização do cache não força a troca do service worker enquanto páginas antigas estão abertas. A aplicação avisa sobre mudanças do armazenamento em outra janela; continua não havendo sincronização nem edição colaborativa. As exportações CSV compartilham a mesma proteção para textos com prefixos interpretáveis como fórmulas. O calendário fixo gera as mesmas mesas e cores com menos operações. Ajustes de layout em telas pequenas e um [guia de utilização](GUIA.md) complementam a consolidação. A homologação FIDE e a conectividade externa não fazem parte desta entrega.
+
+## Histórico por versão
 
 | Versão | Planejamento |
 |---|---|
@@ -115,12 +119,12 @@ Central existente aprimorada para torneios individuais: diagnóstico de inconsis
 | **2.6.0** | Implementada — eventos multicategorias, distribuição de mesas, alertas, consolidado de premiações, backups JSON v10 e Central nos Ajustes |
 | **2.7.0** | Implementada — estatísticas avançadas, perfil, confronto direto, Elo local, grupos e exportações |
 | **2.8.0** | Implementada — diagnóstico, validação de integridade, filtros, CSV e proteção de rodadas conferidas com reabertura motivada |
-| **3.0.0** | Consolidação do Roadmap II e revisão geral da plataforma |
+| **3.0.0** | Implementada — consolidação do Roadmap II: cache por versão/escopo, alerta antecipado de alteração externa, gravação idêntica sem escrita redundante, exportações CSV protegidas, calendário otimizado e guia de utilização |
 
 ## Observações
 
 - A distribuição das funcionalidades por versão é uma proposta inicial e pode ser ajustada.
-- O segundo roadmap foi iniciado na v2.1.0 por decisão do desenvolvedor. Próxima etapa: v3.0.0 — Consolidação. As propostas experimentais v2.2.0/v2.2.1 foram descartadas; a v2.2.2 parte da v2.1.0.
+- O segundo roadmap foi iniciado na v2.1.0 e concluído na v3.0.0. As propostas experimentais v2.2.0/v2.2.1 foram descartadas; a v2.2.2 parte da v2.1.0.
 - Nenhum item deste documento substitui a necessidade de testes práticos em eventos reais.
 - Não implementar recursos que dependam de contas, internet durante o evento, servidor próprio ou sincronização entre dispositivos neste roadmap.
 

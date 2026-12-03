@@ -28,7 +28,7 @@ function plan(db,d,mode,uid){
 }
 // Compare-and-check protects against an already detected change in another tab.
 // localStorage is not a transactional multi-tab database; avoid simultaneous editors.
-function write(storage,key,next,expectedRaw){const raw=JSON.stringify(next);if(storage.getItem(key)!==expectedRaw)throw Error('Os dados locais mudaram em outra janela. Exporte seu backup e recarregue antes de continuar.');storage.setItem(key,raw);return raw;}
+function write(storage,key,next,expectedRaw){const raw=JSON.stringify(next);if(storage.getItem(key)!==expectedRaw)throw Error('Os dados locais mudaram em outra janela. Exporte seu backup e recarregue antes de continuar.');if(raw!==expectedRaw)storage.setItem(key,raw);return raw;}
 function reminder(meta,hasData,now=Date.now()){return hasData&&(!meta.lastFull||meta.changes>=10||now-meta.lastFull>=7*86400000);}
 return {VERSION,MAX_BYTES,bytes,dataKey,validate,parse,envelope,meetingEnvelope,preview,plan,write,reminder};
 });

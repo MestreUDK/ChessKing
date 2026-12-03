@@ -5,6 +5,9 @@ const CORE=['players','rounds','rank'];
 const OPTIONAL={cross:'Tabela cruzada',registry:'Cadastro permanente',awards:'Premiações',arbitration:'Arbitragem',exchange:'Intercâmbio',documents:'Documentos',teams:'Equipes',events:'Eventos multicategorias',display:'Modo Telão',statistics:'Estatísticas'};
 function normalize(p){return {mode:p?.mode==='advanced'?'advanced':'simple',extras:Object.keys(OPTIONAL).filter(k=>Array.isArray(p?.extras)&&p.extras.includes(k))};}
 function visible(p,k){p=normalize(p);return CORE.includes(k)||p.mode==='advanced'||p.extras.includes(k);}
+// Preserve numeric cells; neutralize spreadsheet formula prefixes in text,
+// including whitespace/control characters which some spreadsheet readers ignore.
+function csv(rows){return '\ufeff'+rows.map(r=>r.map(v=>{let s=String(v??'');if(typeof v==='string'&&(/^[\s\u0000-\u001f\u007f]*[=+@\-＝＋＠－]/u.test(s)||/^[\t\r\n]/.test(s)))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}).join(';')).join('\r\n');}
 const xml=s=>String(s??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 function wrap(s,limit=29){const out=[];let line='';for(const word of String(s).trim().split(/\s+/)){const chars=Array.from(word);if(line&&Array.from(line+' '+word).length>limit){out.push(line);line='';}if(chars.length>limit){if(line){out.push(line);line='';}while(chars.length>limit)out.push(chars.splice(0,limit).join(''));line=chars.join('');}else line+=(line?' ':'')+word;}if(line||!out.length)out.push(line);return out;}
 const pts=n=>String(n??0).replace('.',',');
@@ -12,7 +15,7 @@ const labels={'1-0':'1–0','0-1':'0–1','½-½':'½–½','1F-0F':'1–0 (W.O.
 const byes={requested:'Folga solicitada',schedule:'Folga de calendário',advance:'Avanço sem partida',manual:'Folga manual',automatic:'Folga automática'};
 function board(t,E,from=1,to=t.rounds.length){
  const rounds=t.rounds.filter(r=>r.no>=from&&r.no<=to);if(!rounds.length)throw Error('Nenhuma rodada gerada neste intervalo.');
- const names=new Map(t.players.map(p=>[p.id,p.name+(t.players.filter(x=>x.name===p.name).length>1?' (#'+p.seed+')':'')]));const label=id=>names.get(id)||'—';const ko=E.knockout(t),pad=24,col=350,gap=52,boxW=col-gap,top=140;const cards=[],links=[],last=new Map();let maxY=top;
+ const counts=new Map();for(const p of t.players)counts.set(p.name,(counts.get(p.name)||0)+1);const names=new Map(t.players.map(p=>[p.id,p.name+(counts.get(p.name)>1?' (#'+p.seed+')':'')]));const label=id=>names.get(id)||'—';const ko=E.knockout(t),pad=24,col=350,gap=52,boxW=col-gap,top=140;const cards=[],links=[],last=new Map();let maxY=top;
  const heading=wrap(t.name,Math.max(12,Math.floor((rounds.length*col-gap)/22)));const offset=(heading.length-1)*27;
  for(const [i,r] of rounds.entries()){
   let y=top+offset,x=pad+i*col;const stage=r.stage||'';
@@ -40,4 +43,4 @@ function board(t,E,from=1,to=t.rounds.length){
  for(const c of cards){svg+=tx(c.x,top+offset-20,'Rodada '+c.r.no+(c.stage?' · '+(c.stage.length>26?'Etapas da chave':c.stage):''),15,'#17684f',700);for(const a of c.items){svg+=rect(a.x,a.y,a.w,a.h,'#ffffff','#cbdad0');svg+=texts(a.x+12,a.y+22,a.head,13,'#52695d',700,17);for(const p of a.players){svg+=rect(a.x+9,p.y,a.w-18,p.h,p.mark?'#dceee0':'#f0f4f0');svg+=texts(a.x+16,p.y+18,p.lines,14,'#18382d',p.mark?700:400,17);}svg+=texts(a.x+12,a.footY+12,a.foot,13,a.g.result?'#17684f':'#7a562b',700,16);}}
  svg+=texts(pad,maxY+16,footer,13,'#345a46',700,16);svg+=tx(pad,maxY+39+(footer.length-1)*16,'ChessKing · somente rodadas geradas',11,'#52695d');svg+='</svg>';return {svg,width,height,from:rounds[0].no,to:rounds.at(-1).no};
 }
-return {CORE,OPTIONAL,normalize,visible,board};});
+return {CORE,OPTIONAL,normalize,visible,board,csv};});

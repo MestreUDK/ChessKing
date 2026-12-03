@@ -33,3 +33,11 @@
 .team-board{border-top:1px solid var(--line, #82948755);padding:.7rem 0;display:grid;gap:.35rem}.team-board select{max-width:100%;margin-left:.3rem}.team-tabs{margin:1rem 0}#teamPanel ol{padding-left:1.5rem}#teamPanel .game h3{overflow-wrap:anywhere}#teamPanel[hidden]{display:none!important}
 .team-board-summary{margin:1rem 0}.team-board-summary summary{cursor:pointer;font-weight:650}@media print{.team-board-summary{display:block!important}.team-board-summary[open] .table-wrap{display:block!important}}
 #meetingPanel[hidden],.mode-bar button[hidden],.top-actions button[hidden]{display:none!important}#meetingPanel .audit-card h3{overflow-wrap:anywhere}#meetingPanel .profile-metrics{margin:1rem 0}#meetingPanel .notice{overflow-wrap:anywhere}#meetingPanel .table-wrap{margin-top:.7rem}@media print{#meetingPanel .toolbar,#meetingPanel button,#meetingPanel select,#meetingPanel .field{display:none!important}#meetingPanel .audit-card{break-inside:avoid}#meetingPanel .table-wrap{overflow:visible}}
+
+/* v3.0.0: viewport compacto, foco por teclado e respeito ao movimento reduzido. */
+#appUpdate[hidden]{display:none!important}#appUpdate{margin:0 0 12px}
+.top>div,.top-actions,.mode-bar,.section-head>div,.metric{min-width:0;max-width:100%}
+#eventName,.metric strong,.audit-card,.notice{overflow-wrap:anywhere}
+.top-actions select{max-width:min(240px,100%)}
+@media(max-width:380px){main{padding-inline:12px}.panel{padding:12px}.metrics{gap:6px}.metric{padding:9px}.brand small{letter-spacing:1px}.mode-bar{gap:6px}.mode-bar button{min-height:42px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}

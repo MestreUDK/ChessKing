@@ -2,7 +2,7 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 2.8.0 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 3.0.0 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. Funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
 
@@ -129,6 +129,14 @@ Exportação TRF16, registros individuais básicos TRF26 e CSV; importação de 
 
 No Android, o navegador pode oferecer a opção de instalar a PWA ou adicionar à tela inicial. O primeiro acesso e as atualizações exigem conexão; o gerenciamento não depende de internet depois que os recursos foram armazenados.
 
+Para detalhes sobre o funcionamento dos módulos, consulte o [Guia de utilização](GUIA.md).
+
+### Dados e atualização da aplicação
+
+Use uma única janela de edição. As outras janelas podem apresentar ou consultar os dados. Se o armazenamento mudar externamente, a aplicação avisa; exporte eventuais alterações não salvas e recarregue antes de editar. Uma falha de gravação não significa que os dados em memória estão persistidos. Os JSON continuam sendo a forma de recuperar e transferir campeonatos.
+
+A partir da v3.0.0, cada versão da PWA mantém seu próprio cache, isolado pelo endereço da aplicação. Após uma atualização, feche todas as janelas do ChessKing e reabra com internet para permitir a ativação da nova versão. Exporte seus dados antes de atualizar. O navegador pode limpar o armazenamento local e o cache; não trate a instalação da PWA como substituto de um backup.
+
 ## Motor e limitações
 
 O motor suíço independente é inspirado no Dutch 2026: grupos de pontos, preferências de cor, transferências entre grupos e algoritmo de emparelhamento máximo de Edmonds com melhorias locais. Não implementa toda a ordem de candidatos e critérios do Dutch, não é homologado pela FIDE e não garante resultados idênticos ao Swiss-Manager. Até 200 inscritos e 50 rodadas suíças configuradas. O modo manual permanece disponível.
@@ -155,7 +163,7 @@ Referências: [Sistema Dutch](https://handbook.fide.com/chapter/C0403202602) · 
 | 2.0.0 | Motor suíço avançado independente, revisão de desempates e backup v8. |
 | 2.0.1 | Diagnóstico em tempo real de duplicidades e ausências no emparceiramento manual. |
 
-### Segundo roadmap — gerenciamento local
+### Segundo roadmap — gerenciamento local (concluído)
 
 | Versão | Situação | Recursos |
 |---|---|---|
@@ -165,9 +173,9 @@ Referências: [Sistema Dutch](https://handbook.fide.com/chapter/C0403202602) · 
 | 2.4.0 | Concluída | Central de documentos, listas, fichas por mesa, relatórios, certificados e personalização. |
 | 2.5.0 | Concluída | Torneios por equipes (suíço, turno e returno), pontuação coletiva e individual, rotação automática no Telão. |
 | 2.6.0 | Concluída | Eventos multicategorias, distribuição de mesas, alertas, premiações consolidadas, JSON v10 e centralização de backups nos Ajustes. |
-| **2.7.0** | **Implementada** | Central de estatísticas, desempenho por cor, confrontos diretos, evolução do Elo local, grupos e exportações. |
-| **2.8.0** | **Implementada** | Diagnóstico, validação de integridade, filtros de auditoria e ocorrências, proteção e reabertura de rodadas conferidas. |
-| 3.0.0 | Planejada | Consolidação, estabilidade, desempenho e documentação. |
+| 2.7.0 | Concluída | Central de estatísticas, desempenho por cor, confrontos diretos, evolução do Elo local, grupos e exportações. |
+| 2.8.0 | Concluída | Diagnóstico, validação de integridade, filtros de auditoria e ocorrências, proteção e reabertura de rodadas conferidas. |
+| **3.0.0** | **Implementada** | Consolidação: cache PWA por versão e escopo, alertas de divergência entre abas, proteção de CSV, otimização do calendário sem alterar confrontos, interface compacta e guia de utilização. |
 
 As propostas experimentais v2.2.0 e v2.2.1 com integração em nuvem foram descartadas; o desenvolvimento oficial seguiu da v2.1.0 para a v2.2.2.
 
