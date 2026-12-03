@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),A=require('../arbitration'),E=require('../engine'),B=require('../backup');
+const test=require('node:test'),assert=require('node:assert/strict'),A=require('../modules/arbitration/arbitration.js'),E=require('../core/engine.js'),B=require('../modules/backup/backup.js');
 const fixture=(format='swiss')=>({id:'t',name:'Teste',format,limit:format==='rr'?3:3,auto:false,firstWhite:true,byePoints:1,tie:'bh',k:20,players:['Ana','Beto','Caio','Davi'].map((name,i)=>({id:String(i+1),seed:i+1,name,club:'',elo:null,active:true})),rounds:[]});
 function round(t){const r=E.nextRound(t);t.rounds.push(r);return r;}
 function finish(r){for(const g of r.games)if(g.black)g.result='1-0';}

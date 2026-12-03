@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),D=require('../documents.js'),E=require('../engine.js'),U=require('../interface.js');
+const test=require('node:test'),assert=require('node:assert/strict'),D=require('../modules/documents/documents.js'),E=require('../core/engine.js'),U=require('../core/interface.js');
 function fixture(format='swiss'){const t={id:'ev',name:'Copa <script>alert(1)</script>',format,players:Array.from({length:5},(_,i)=>({id:'p'+i,seed:i+1,name:i<2?'Mesmo nome':'Pessoa '+i,elo:1200-i,active:true,club:'Turma A',school:'PRIVADO_ESCOLA',age:12})),rounds:[],firstWhite:true,byePoints:1,tie:'bh',tieModel:'fide2026',k:20,awards:[{id:'g',name:'Geral <teste>',type:'all',top:3}]};t.limit=format==='swiss'?3:E.planned(t);return t;}
 function finish(t){let n=0;while(!E.finished(t)&&n++<20){const r=E.nextRound(t);for(const g of r.games)if(g.black)g.result='1-0';t.rounds.push(r);}assert(E.finished(t));}
 test('documentos no avançado e opcionais no simples',()=>{assert(!U.visible(null,'documents'));assert(U.visible({mode:'advanced'},'documents'));assert(U.visible({extras:['documents']},'documents'));});

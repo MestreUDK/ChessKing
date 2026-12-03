@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),S=require('../statistics.js'),R=require('../registry.js'),U=require('../interface.js');
+const test=require('node:test'),assert=require('node:assert/strict'),S=require('../modules/statistics/statistics.js'),R=require('../modules/players/registry.js'),U=require('../core/interface.js');
 const registry=[{id:'a',name:'Ana',club:'Atual',baseElo:1200,archived:false},{id:'b',name:'Ana',club:'Outro',baseElo:1200,archived:false}];
 function event(id,result='1-0'){return {id,name:'Copa',format:'swiss',limit:1,k:20,tie:'bh',firstWhite:true,byePoints:1,players:[{id:'1',registryId:'a',name:'Ana',club:'Histórico',school:'Escola A',category:'Sub-14',elo:1200,seed:1,active:true},{id:'2',registryId:'b',name:'Ana',club:'Histórico',school:'Escola B',category:'Sub-14',elo:1200,seed:2,active:true}],rounds:[{no:1,games:[{white:'1',black:'2',result}]}]};}
 const get=(m,id)=>m.players.find(p=>p.registryId===id);

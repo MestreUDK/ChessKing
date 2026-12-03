@@ -1,4 +1,4 @@
-const assert=require('node:assert/strict'),E=require('../engine'),X=require('../exchange');
+const assert=require('node:assert/strict'),E=require('../core/engine.js'),X=require('../modules/exchange/exchange.js');
 let state=12345;const rand=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/2**32);
 const make=(n,limit=E.suggest(n))=>({id:'t',name:'Teste',format:'swiss',players:Array.from({length:n},(_,i)=>({id:'p'+i,seed:i+1,name:'P'+i,elo:1800-i,club:'',active:true})),rounds:[],limit,firstWhite:true,byePoints:1,tie:'bh',tieModel:'fide2026',k:20});
 // Compare the graph matching against an independent exhaustive solver (small graphs).

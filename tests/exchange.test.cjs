@@ -1,4 +1,4 @@
-const assert=require('node:assert/strict'),E=require('../engine'),X=require('../exchange');
+const assert=require('node:assert/strict'),E=require('../core/engine.js'),X=require('../modules/exchange/exchange.js');
 let seq=0;const uid=()=>`id${++seq}`;
 const players=Array.from({length:7},(_,i)=>({id:`p${i+1}`,seed:i+1,name:['Álvaro','Bia','César','Dora','Eva','Fábio','Gabi'][i],elo:i===6?null:1500-i*50,club:'',active:true}));
 const t={id:'t',name:'Torneio de teste',format:'swiss',players,rounds:[{no:1,games:[{white:'p1',black:'p2',result:'1-0'},{white:'p3',black:'p4',result:'½-½'},{white:'p5',black:'p6',result:'1F-0F'},{white:'p7',black:null,result:'BYE',byePoints:1,byeKind:'automatic'}]},{no:2,games:[{white:'p2',black:'p3',result:'0F-1F'},{white:'p4',black:'p5',result:'0F-0F'},{white:'p6',black:'p7',result:'0-1'},{white:'p1',black:null,result:'BYE',byePoints:.5,byeKind:'requested'}]}],limit:4,firstWhite:true,byePoints:1,tie:'bh',k:20,exchange:{city:'Breves',federation:'BRA',start:'2026-11-30'}};

@@ -1,4 +1,4 @@
-const assert=require('node:assert/strict'),R=require('../registry.js'),E=require('../engine.js');
+const assert=require('node:assert/strict'),R=require('../modules/players/registry.js'),E=require('../core/engine.js');
 const a={id:'a',name:'Ana',club:'A',baseElo:1200,archived:false},b={id:'b',name:'Bruno',club:'B',baseElo:1200,archived:false};
 const players=[{id:'1',registryId:'a',name:'Ana',club:'A',elo:1200,seed:1,active:true},{id:'2',registryId:'b',name:'Bruno',club:'B',elo:1200,seed:2,active:true}];
 const t={id:'t',name:'Torneio',format:'swiss',players,rounds:[{no:1,games:[{white:'1',black:'2',result:'1-0'}]}],limit:1,k:20,tie:'bh',firstWhite:true,byePoints:1};

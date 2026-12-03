@@ -1,4 +1,4 @@
-const test=require('node:test'),assert=require('node:assert/strict'),B=require('../backup.js'),E=require('../engine.js');
+const test=require('node:test'),assert=require('node:assert/strict'),B=require('../modules/backup/backup.js'),E=require('../core/engine.js');
 const registry=[{id:'r1',name:'Ana',club:'',baseElo:1200,archived:false}];
 function event(id='e1',format='swiss'){let t={id,name:'Copa',format,players:[{id:'a',name:'Ana',elo:1200,club:'',seed:1,active:true,registryId:'r1'},{id:'b',name:'Bruno',elo:1100,club:'',seed:2,active:true}],rounds:[],limit:1,firstWhite:true,byePoints:1,tie:'bh',k:20};if(E.fixed(t))t.limit=E.planned(t);const r=E.nextRound(t);for(const g of r.games)if(g.black)g.result='1-0';t.rounds.push(r);return t;}
 const db=()=>({events:[event()],registry:structuredClone(registry),selected:'e1'}),pack=d=>B.parse(JSON.stringify(B.envelope(d)));

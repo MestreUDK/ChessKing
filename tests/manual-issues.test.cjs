@@ -1,4 +1,4 @@
-const assert=require('node:assert/strict'),E=require('../engine.js');
+const assert=require('node:assert/strict'),E=require('../core/engine.js');
 const make=()=>({players:Array.from({length:6},(_,i)=>({id:'p'+i,name:i<2?'Ana':'P'+i,seed:i+1,elo:1500,active:true})),rounds:[],limit:3,firstWhite:true,byePoints:1,tie:'bh',k:20});
 const t=make();t.players[5].nextBye=.5;
 const {available}=E.nextRoster(t);

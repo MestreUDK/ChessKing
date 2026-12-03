@@ -1,4 +1,4 @@
-const assert=require('node:assert/strict'),C=require('../categories.js'),E=require('../engine.js');
+const assert=require('node:assert/strict'),C=require('../modules/players/categories.js'),E=require('../core/engine.js');
 const t={format:'rr',firstWhite:true,limit:3,k:20,tie:'bh',byePoints:1,players:[{id:'a',name:'Ana',seed:1,elo:1500,club:'8A',school:'Escola A',category:'Iniciante',age:12},{id:'b',name:'Beto',seed:2,elo:1400,club:'8A',school:'Escola A',category:'Iniciante',age:14},{id:'c',name:'Caio',seed:3,elo:1300,club:'9A',school:'Escola B',category:'Avançado',age:15},{id:'d',name:'Duda',seed:4,elo:1200,club:'9A',school:'Escola B',category:'Iniciante',age:null}],rounds:[]};
 for(let i=0;i<3;i++){const r=E.nextRound(t);for(const g of r.games)if(g.black)g.result=g.white<g.black?'1-0':'0-1';t.rounds.push(r);}
 t.awards=[{id:'general',name:'Geral',type:'all',top:1},{id:'u14',name:'Até 14',type:'age',min:0,max:14,top:2},{id:'school',name:'Escola',type:'school',value:'escola a',top:1},{id:'club',name:'Turma',type:'club',value:'9a',top:0},{id:'level',name:'Nível',type:'category',value:'avancado',top:1}];

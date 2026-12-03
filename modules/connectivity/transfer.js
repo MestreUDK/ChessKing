@@ -1,5 +1,5 @@
 /* ChessKing — transferência manual v1, distinta de backup e de autenticação. */
-(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('../../backup.js'),require('../../arbitration.js'));else root.ChessTransfer=factory(root.ChessBackup,root.ChessArbitration);})(globalThis,function(B,A){
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('../backup/backup.js'),require('../arbitration/arbitration.js'));else root.ChessTransfer=factory(root.ChessBackup,root.ChessArbitration);})(globalThis,function(B,A){
 'use strict';
 const VERSION=1, FORMAT='ChessKingTransfer', RECEIPT_PREFIX='chessking-transfer-v1:', clone=x=>JSON.parse(JSON.stringify(x));
 const kinds=['individual','team'];

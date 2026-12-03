@@ -1,4 +1,4 @@
-const assert=require('node:assert/strict'),A=require('../arbitration.js'),E=require('../engine.js');
+const assert=require('node:assert/strict'),A=require('../modules/arbitration/arbitration.js'),E=require('../core/engine.js');
 assert.deepEqual(A.parseBulk('Arthur;13\nPedro;15',['age']).map(p=>[p.name,p.age,p.elo]),[['Arthur',13,null],['Pedro',15,null]]);
 assert.equal(A.parseBulk('Ana;;;;;13')[0].age,13);assert.equal(A.parseBulk('Ana',[])[0].name,'Ana');assert.equal(A.parseBulk('Ana;1500;8A')[0].club,'8A');assert.equal(A.parseBulk('Ana;;0',['elo','age'])[0].age,0);
 for(const [s,k] of [['Ana;121',['age']],['Ana;2.5',['age']],['Ana;13;extra',['age']],[';12',['age']],['Ana;-1',['elo']],['Ana;1000.5',['elo']],['\n ',[]]])assert.throws(()=>A.parseBulk(s,k));
