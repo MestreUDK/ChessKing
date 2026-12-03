@@ -2,9 +2,19 @@
 
 https://mestreudk.github.io/ChessKing/
 
-**Versão 2.1.0 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 2.2.2 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 Organizador de torneios escolares, amistosos e de clubes, com sistema suíço, todos contra todos e eliminatórias. Funciona em celular e computador, sem backend, sem dependências externas e sem conta.
+
+## Versão 2.2.2 — Gestão local de dados e backups
+
+- **Dados e backups**: botão acessível nos dois modos, inclusive sem torneio. Exibe quantidade de torneios/cadastros, tamanho UTF-8 aproximado dos dados em memória, estado da gravação e data da última solicitação de download completo. Os arquivos JSON recebem data/hora no nome. O navegador não confirma se o download foi efetivamente salvo.
+- **Prévia e validação**: abrir JSON (v1–v8, até 32 MiB) não altera os dados. Mostra torneios, formato, jogadores, rodadas, origens repetidas e cadastros novos/existentes. Valida a estrutura, IDs, vínculos e confrontos conforme o motor atual; não é certificação FIDE.
+- **Três opções de importação**: adicionar sem duplicar (padrão, ignora origem já existente ou repetida no arquivo), adicionar como cópias (novo ID, preserva a origem para não duplicar Elo), restaurar todos os dados (substitui torneios e cadastro permanente mediante confirmação). Na importação aditiva, cadastros com mesmo ID são preservados; não há fusão por nome ou de resultados. Backups individuais novos não permitem restauração completa; antigos sem escopo exigem atenção extra. Exporte e confira uma cópia antes de substituir. Cancelar não altera os dados.
+- **Segurança de gravação**: a importação grava a nova cópia antes de substituir os dados em memória. Falhas de leitura impedem gravações normais e permitem baixar dados brutos, quando acessíveis. Falhas de quota/gravação mostram aviso persistente e permitem exportar os dados em memória. A comparação com a última leitura reduz o risco de sobrescrever dados modificados em outra janela; não é bloqueio transacional entre abas. Use um único editor de cada vez.
+- **Lembretes locais**: configuráveis; sem backup completo registrado, após 10 gravações com mudanças ou 7 dias desde o último download completo solicitado. Não há tarefa em segundo plano, cópia automática em arquivo ou sincronização.
+- **Compatibilidade**: base oficial v2.1.0, JSON v8 com metadados opcionais `scope` e `exportedAt`, chave `chessking-v1` preservada, cache atualizado para v2.2.2. Preferências de interface e lembretes permanecem no navegador, fora do backup. Sem Supabase, Discloud, API, contas ou dependências remotas. As propostas experimentais v2.2.0/v2.2.1 não integram a base oficial.
+- **Testes**: `node --test tests/*.cjs` (10 arquivos, 23 casos reportados, 0 falhas), incluindo validação v1–v8 com fixtures, duplicidades, cópias, restauração, falhas de gravação e lembretes. Chromium 390 px com HTML/JS/CSS injetados e armazenamento simulado: exportação, prévia, cancelamento, importação sem duplicar, cópias, confirmação de restauração e recuperação de dados ilegíveis. Navegação HTTPS de teste bloqueada pelo ambiente; instalação e cache PWA reais e quota física não revalidados.
 
 ## Versão 2.1.0 — Interface modular e quadro visual
 
@@ -203,23 +213,23 @@ O ChessKing é uma ferramenta de organização e arbitragem de torneios, não um
 A aplicação disponibiliza dois modos de interface dentro da mesma aplicação:
 
 - **Modo Simples**: interface padrão, focada em inscrições de participantes, rodadas, classificação, tabela cruzada e exportações essenciais; pensada para o uso mais comum, inclusive offline.
-- **Modo Avançado**: módulos adicionais e recursos mais complexos, como cadastro permanente expandido, premiações, arbitragem, intercâmbio, sincronização em nuvem, painel público e estatísticas avançadas.
+- **Modo Avançado**: módulos adicionais e recursos mais complexos, como cadastro permanente expandido, premiações, arbitragem, intercâmbio, documentos, equipes e estatísticas avançadas locais.
 
 A v2.1.0 inclui o **quadro visual do torneio**: uma visão geral gráfica com rodadas, competidores e evolução do evento. Em eliminatórias, ele se comporta como chave; no suíço e no todos contra todos, como panorama visual das rodadas/confrontos.
 
 | Versão | Planejamento |
 |---|---|
 | 2.1.0 | Implementada — seletor de Modo Simples/Modo Avançado, personalização básica da navegação e quadro visual do torneio (chave/panorama de rodadas) |
-| 2.2.0 | Banco de dados em nuvem e sincronização opcional entre dispositivos, preservando o modo local/offline |
-| 2.3.0 | Painel público, QR Code de acesso e modo telão |
+| 2.2.2 | Implementada — gestão local de dados, backups, prévia, duplicidades e recuperação |
+| 2.3.0 | Apresentação no mesmo dispositivo, modo telão local e compartilhamento de arquivos |
 | 2.4.0 | Fichas, relatórios e certificados em PDF |
 | 2.5.0 | Torneios por equipes |
 | 2.6.0 | Eventos com múltiplas categorias independentes |
 | 2.7.0 | Estatísticas avançadas, histórico de confrontos e comparações |
-| 2.8.0 | Administração e arbitragem colaborativa com permissões |
+| 2.8.0 | Arbitragem local avançada, conferência e auditoria |
 | 3.0.0 | Consolidação do segundo roadmap, revisão geral de arquitetura, desempenho e documentação |
 
-O roadmap é planejamento, não garantia de implementação ou homologação. A etapa 2.1.0 foi implementada; as demais continuam planejadas. Consulte [ROADMAP-II.md](ROADMAP-II.md).
+O roadmap é planejamento, não garantia de implementação ou homologação. As etapas 2.1.0 e 2.2.2 foram implementadas; as demais continuam planejadas. Recursos que exigem internet, contas, servidor ou sincronização entre dispositivos ficam no banco de ideias futuro (após v3.0.0), sem compromisso de implementação. Consulte [ROADMAP-II.md](ROADMAP-II.md).
 
 ## Verificação da versão 1.3.0
 

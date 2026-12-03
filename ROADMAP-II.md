@@ -1,6 +1,6 @@
 # ♞ ChessKing — Segundo Roadmap Oficial
 
-**Estado atual:** v2.1.0 implementada; próximas etapas planejadas. Testes práticos da versão continuam recomendados.
+**Estado atual:** v2.2.2 implementada; próximas etapas planejadas. Testes práticos da versão continuam recomendados.
 
 ## Objetivo geral
 
@@ -13,7 +13,7 @@ A diretriz principal passa a ser:
 ## Princípios do Roadmap II
 
 - **Mobile first:** priorizar uso em celular.
-- **Offline first:** o organizador deve continuar podendo trabalhar localmente e sem internet.
+- **Offline first:** o organizador deve continuar podendo trabalhar localmente e sem internet após o carregamento inicial. Nenhum serviço externo, conta, API ou banco remoto será necessário.
 - **Dois modos de interface:**
   - **Modo Simples:** foco em Jogadores, Rodadas, Classificação/Tabela cruzada e exportações essenciais.
   - **Modo Avançado:** acesso aos módulos e ferramentas adicionais.
@@ -43,7 +43,7 @@ As abas opcionais e o cadastro permanente podem ser ativados pelo seletor de mod
 
 ### Modo Avançado
 
-Indicado para eventos maiores, torneios formais ou uso colaborativo.
+Indicado para eventos maiores, torneios formais ou gestão local mais detalhada.
 
 **Módulos existentes e futuros:**
 
@@ -51,9 +51,9 @@ Indicado para eventos maiores, torneios formais ou uso colaborativo.
 - Premiações
 - Arbitragem
 - Intercâmbio
-- Painel público (v2.3.0)
+- Apresentação no mesmo dispositivo e exportação de arquivos (v2.3.0)
 - Estatísticas (v2.7.0)
-- Administração colaborativa (v2.8.0)
+- Arbitragem local avançada (v2.8.0)
 
 ## Recurso implementado na v2.1.0 — Quadro visual do torneio
 
@@ -71,7 +71,7 @@ A visão gráfica está disponível em **Classificação → Quadro visual** e n
 - facilitar a leitura da progressão do torneio;
 - servir como opção de visualização/exportação;
 - complementar a classificação e a tabela cruzada;
-- poder ser usada futuramente no painel público e no modo telão.
+- poder ser usada no modo telão local; painel remoto é apenas ideia futura.
 
 ## Planejamento por versão
 
@@ -79,18 +79,22 @@ A visão gráfica está disponível em **Classificação → Quadro visual** e n
 |---|---|
 | **2.0.x** | Estabilização, correções e melhorias pontuais |
 | **2.1.0** | Implementada — seletor de Modo Simples/Modo Avançado; personalização básica da navegação; quadro visual do torneio (chave/panorama) |
-| **2.2.0** | Banco de dados em nuvem e sincronização opcional, preservando o modo local/offline |
-| **2.3.0** | Painel público, QR Code e modo telão |
+| **2.2.2** | Implementada — gestão local de dados: prévia JSON, validação, duplicidades, restauração completa e lembretes |
+| **2.3.0** | Modo telão no mesmo dispositivo, apresentação e compartilhamento de arquivos (sem sincronização entre dispositivos) |
 | **2.4.0** | Fichas, relatórios e certificados em PDF |
 | **2.5.0** | Torneios por equipes |
 | **2.6.0** | Eventos com múltiplas categorias independentes |
 | **2.7.0** | Estatísticas avançadas, histórico de confrontos e comparações |
-| **2.8.0** | Administração e arbitragem colaborativa com permissões |
+| **2.8.0** | Arbitragem local avançada: conferência, auditoria e identificação de inconsistências |
 | **3.0.0** | Consolidação do Roadmap II e revisão geral da plataforma |
 
 ## Observações
 
 - A distribuição das funcionalidades por versão é uma proposta inicial e pode ser ajustada.
-- O segundo roadmap foi iniciado na v2.1.0 por decisão do desenvolvedor. Próxima etapa: v2.2.0.
+- O segundo roadmap foi iniciado na v2.1.0 por decisão do desenvolvedor. Próxima etapa: v2.3.0. As propostas experimentais v2.2.0/v2.2.1 foram descartadas; a v2.2.2 parte da v2.1.0.
 - Nenhum item deste documento substitui a necessidade de testes práticos em eventos reais.
-- Recursos que dependem de internet devem permanecer opcionais, sem remover o uso local da aplicação.
+- Não implementar recursos que dependam de contas, internet durante o evento, servidor próprio ou sincronização entre dispositivos neste roadmap.
+
+## Banco de ideias futuras (após v3.0.0)
+
+Sem versões definidas ou compromisso de execução: ChessKing Display entre dispositivos (WebRTC ou rede local), ChessKing Live, publicação online, QR Code de acompanhamento, contas opcionais, sincronização, arbitragem colaborativa e backups remotos. A Discloud poderá ser avaliada futuramente, sem comprometer a independência do ChessKing.
