@@ -2,9 +2,18 @@
 
 https://mestreudk.github.io/ChessKing/
 
-**Versão 2.2.2 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 2.3.0 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 Organizador de torneios escolares, amistosos e de clubes, com sistema suíço, todos contra todos e eliminatórias. Funciona em celular e computador, sem backend, sem dependências externas e sem conta.
+
+## Versão 2.3.0 — Apresentação e compartilhamento local
+
+- **Modo Telão:** botão na barra superior, disponível nos dois modos quando há um torneio selecionado. Abre `display.html` em outra aba ou janela, fixada no ID desse torneio, sem controles de edição. Escolha confrontos/resultados, classificação, premiações ou quadro visual (até quatro rodadas geradas, terminando na rodada escolhida). A opção Mais recente acompanha a última rodada; a escolha histórica permanece até a rodada ser removida. Premiações antes do encerramento são identificadas como prévia. Nomes homônimos são diferenciados pelo número de inscrição.
+- **Atualização local:** a página lê `chessking-v1` e observa eventos `storage`, sem escrever no banco local. Uma gravação bem-sucedida no gerenciamento é refletida na apresentação do mesmo navegador/perfil/origem. Também há botão Atualizar e releitura ao voltar à janela. Use somente uma janela de edição; se a gravação falhar, o telão não recebe os dados não salvos. A apresentação permanece no torneio escolhido, mesmo que o editor abra outro. Não é isolamento de segurança entre pessoas que compartilham o perfil do navegador.
+- **Projeção:** conecte o notebook à TV/projetor no modo estender tela (Windows: Win+P → Estender). Arraste a janela do telão para a segunda tela e use Tela cheia. Se o navegador abrir uma aba, destaque-a em uma nova janela. Em celular, é possível consultar em tela cheia quando suportada pelo navegador; espelhamento comum mostra a tela do celular, não uma apresentação remota independente. Temas claro/escuro locais à janela; controles de visualização não alteram o torneio.
+- **Compartilhamento estático:** Baixar HTML gera um arquivo autossuficiente, sem scripts, dependências remotas ou backup JSON, com a visualização selecionada e horário da exportação. Abre no navegador sem internet; não recebe atualizações. Imprimir / PDF usa o diálogo do navegador; imagens PNG/SVG e CSV já existentes continuam disponíveis no gerenciamento. Nomes e resultados continuam sendo dados pessoais: confira antes de divulgar, especialmente em eventos escolares. A exportação não inclui idades, escolas/turmas, cadastro permanente ou auditoria (nomes de torneios/grupos podem conter informações inseridas pelo organizador).
+- **Compatibilidade:** JSON v8, chave local, regras e modos de competição inalterados. Cache v2.3.0 inclui a página e seus recursos; a navegação com parâmetro de torneio busca a página em cache ignorando a query. O primeiro acesso/atualização da PWA exige conexão. Nenhuma transmissão para outros aparelhos, conta, API ou servidor; conectividade permanece apenas no banco de ideias futuro.
+- **Verificação:** `node --test tests/*.cjs` (11 arquivos, 30 casos reportados, 0 falhas); testes novos cobrem cinco formatos, quatro visualizações, folgas/W.O., homônimos, escapes, dados privados não exportados, seleção de rodada e campeão. Chromium com viewport 390 px e HTML/JS/CSS injetados, armazenamento e evento `storage` simulados: lançamento no editor, atualização da apresentação, seleção das quatro vistas e download HTML. Navegações HTTP/HTTPS foram bloqueadas (`ERR_BLOCKED_BY_ADMINISTRATOR`); não foi possível validar eventos reais entre janelas, tela cheia física, impressão em PDF, instalação ou cache offline real da PWA. Faça o teste prático descrito acima antes do evento.
 
 ## Versão 2.2.2 — Gestão local de dados e backups
 
@@ -221,7 +230,7 @@ A v2.1.0 inclui o **quadro visual do torneio**: uma visão geral gráfica com ro
 |---|---|
 | 2.1.0 | Implementada — seletor de Modo Simples/Modo Avançado, personalização básica da navegação e quadro visual do torneio (chave/panorama de rodadas) |
 | 2.2.2 | Implementada — gestão local de dados, backups, prévia, duplicidades e recuperação |
-| 2.3.0 | Apresentação no mesmo dispositivo, modo telão local e compartilhamento de arquivos |
+| 2.3.0 | Implementada — modo telão local, quatro visualizações, exportação HTML e impressão/PDF |
 | 2.4.0 | Fichas, relatórios e certificados em PDF |
 | 2.5.0 | Torneios por equipes |
 | 2.6.0 | Eventos com múltiplas categorias independentes |
@@ -229,7 +238,7 @@ A v2.1.0 inclui o **quadro visual do torneio**: uma visão geral gráfica com ro
 | 2.8.0 | Arbitragem local avançada, conferência e auditoria |
 | 3.0.0 | Consolidação do segundo roadmap, revisão geral de arquitetura, desempenho e documentação |
 
-O roadmap é planejamento, não garantia de implementação ou homologação. As etapas 2.1.0 e 2.2.2 foram implementadas; as demais continuam planejadas. Recursos que exigem internet, contas, servidor ou sincronização entre dispositivos ficam no banco de ideias futuro (após v3.0.0), sem compromisso de implementação. Consulte [ROADMAP-II.md](ROADMAP-II.md).
+O roadmap é planejamento, não garantia de implementação ou homologação. As etapas 2.1.0, 2.2.2 e 2.3.0 foram implementadas; as demais continuam planejadas. Recursos que exigem internet, contas, servidor ou sincronização entre dispositivos ficam no banco de ideias futuro (após v3.0.0), sem compromisso de implementação. Consulte [ROADMAP-II.md](ROADMAP-II.md).
 
 ## Verificação da versão 1.3.0
 

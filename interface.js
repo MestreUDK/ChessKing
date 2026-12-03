@@ -38,6 +38,6 @@ function board(t,E,from=1,to=t.rounds.length){
  for(const l of links){const a=l.x1+12;svg+=`<path d="M${l.x1} ${l.y1} H${a} V${l.y2} H${l.x2}" fill="none" stroke="${l.loss?'#a46b36':'#418664'}" stroke-width="1.7" ${l.loss||l.span>1?'stroke-dasharray="5 4"':''} opacity=".75"/>`;}
  // Draw cards over paths, avoiding a fictitious bracket or future pairings.
  for(const c of cards){svg+=tx(c.x,top+offset-20,'Rodada '+c.r.no+(c.stage?' · '+(c.stage.length>26?'Etapas da chave':c.stage):''),15,'#17684f',700);for(const a of c.items){svg+=rect(a.x,a.y,a.w,a.h,'#ffffff','#cbdad0');svg+=texts(a.x+12,a.y+22,a.head,13,'#52695d',700,17);for(const p of a.players){svg+=rect(a.x+9,p.y,a.w-18,p.h,p.mark?'#dceee0':'#f0f4f0');svg+=texts(a.x+16,p.y+18,p.lines,14,'#18382d',p.mark?700:400,17);}svg+=texts(a.x+12,a.footY+12,a.foot,13,a.g.result?'#17684f':'#7a562b',700,16);}}
- svg+=texts(pad,maxY+16,footer,13,'#345a46',700,16);svg+=tx(pad,maxY+39+(footer.length-1)*16,'ChessKing · somente rodadas geradas · v2.1.0',11,'#52695d');svg+='</svg>';return {svg,width,height,from:rounds[0].no,to:rounds.at(-1).no};
+ svg+=texts(pad,maxY+16,footer,13,'#345a46',700,16);svg+=tx(pad,maxY+39+(footer.length-1)*16,'ChessKing · somente rodadas geradas',11,'#52695d');svg+='</svg>';return {svg,width,height,from:rounds[0].no,to:rounds.at(-1).no};
 }
 return {CORE,OPTIONAL,normalize,visible,board};});
