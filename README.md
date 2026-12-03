@@ -2,7 +2,7 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 2.6.0 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 2.7.0 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. Funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
 
@@ -11,7 +11,7 @@ O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pens
 ### Modos de interface
 
 - **Modo Simples (padrão):** Jogadores, Rodadas e Classificação. Ajustes concentram a Central de Dados e Backups; quando não há competições nem eventos cadastrados, a Central aparece diretamente na barra superior. A tabela cruzada e o quadro visual ficam na Classificação.
-- **Modo Avançado:** cadastro permanente, premiações, arbitragem, documentos, intercâmbio, equipes, eventos multicategorias, Modo Telão e demais ferramentas.
+- **Modo Avançado:** cadastro permanente, premiações, arbitragem, documentos, intercâmbio, equipes, eventos multicategorias, estatísticas, Modo Telão e demais ferramentas.
 - Personalize as abas e os atalhos adicionais do Modo Simples pelo seletor de modo. Alternar a interface não modifica os dados nem as regras do torneio.
 
 ### Sistemas de competição
@@ -83,6 +83,18 @@ No **Modo Avançado → Eventos**, crie um evento e vincule competições indivi
 - Consolidado de premiações individuais configuradas e referência das três primeiras posições coletivas, com distinção entre prévia e final. CSV e impressão pelo navegador. Não há classificação geral única entre categorias independentes.
 - Backup JSON do evento e das competições vinculadas na Central de Dados e Backups. Importação aditiva preserva os vínculos; excluir o agrupamento não exclui os torneios. Excluir uma competição remove seu vínculo nos eventos. Uma competição pode ser referenciada por mais de um evento.
 
+### Estatísticas avançadas — v2.7.0
+
+No **Modo Avançado → Estatísticas** (opcional no Simples), abra a central de consulta dos dados salvos. Escolha o histórico geral de torneios individuais concluídos ou uma competição individual/coletiva específica, inclusive em andamento.
+
+- **Visão geral:** número de competições, jogadores, partidas e empates; desempenho por pontos jogados, vitórias, empates, derrotas e aproveitamento.
+- **Perfil individual:** desempenho por cor, séries de vitórias e invencibilidade, adversários mais enfrentados, histórico de partidas e torneios, premiações configuradas em torneios individuais concluídos e gráfico do Elo local acumulado para cadastros vinculados com Elo base.
+- **Comparação:** dois jogadores distintos e seus confrontos diretos, com histórico de resultados.
+- **Grupos:** desempenho agregado por escola, turma/clube, categoria ou equipe conforme os dados das inscrições. Jogos internos ao mesmo grupo contam pelos dois participantes; não é classificação oficial por equipes.
+- Exportação CSV da visualização e impressão/PDF pelo navegador. Atualização por releitura dos dados locais, sem alterar os torneios.
+
+O aproveitamento é a soma dos pontos efetivamente jogados dividida pelo número de partidas jogadas; exclui W.O., folgas e desempates adicionais. O histórico geral conta somente a primeira cópia concluída de cada origem, como o ranking Elo; jogadores avulsos permanecem separados por inscrição e torneio, e homônimos não são vinculados por nome. As competições coletivas são analisadas separadamente, sem integração ao Elo permanente. As séries e o gráfico Elo seguem a ordem de armazenamento dos torneios, não datas históricas; o gráfico é recalculado com o Elo base atual. Premiações e posições usam as regras locais atuais e devem ser conferidas pelo organizador. Não há novo formato de backup ou dependência externa.
+
 ### Dados e backups
 
 A aplicação salva os dados automaticamente no armazenamento local do navegador (`chessking-v1`). Abra **Ajustes → Dados e backup → Abrir Dados e backups** após criar um torneio individual. Nas áreas de equipes ou eventos, o botão Ajustes abre diretamente a mesma Central. Sem competições ou eventos cadastrados, o acesso direto **Dados e backups** aparece na barra superior. A Central permite exportar um torneio individual selecionado, um evento multicategorias ou todos os dados em JSON, consultar o armazenamento e configurar lembretes.
@@ -144,8 +156,8 @@ Referências: [Sistema Dutch](https://handbook.fide.com/chapter/C0403202602) · 
 | 2.3.0 | Concluída | Modo Telão local, quatro visualizações, HTML estático e impressão/PDF. |
 | 2.4.0 | Concluída | Central de documentos, listas, fichas por mesa, relatórios, certificados e personalização. |
 | 2.5.0 | Concluída | Torneios por equipes (suíço, turno e returno), pontuação coletiva e individual, rotação automática no Telão. |
-| **2.6.0** | **Implementada** | Eventos multicategorias, distribuição de mesas, alertas, premiações consolidadas, JSON v10 e centralização de backups nos Ajustes. |
-| 2.7.0 | Planejada | Estatísticas avançadas, histórico de confrontos e comparações. |
+| 2.6.0 | Concluída | Eventos multicategorias, distribuição de mesas, alertas, premiações consolidadas, JSON v10 e centralização de backups nos Ajustes. |
+| **2.7.0** | **Implementada** | Central de estatísticas, desempenho por cor, confrontos diretos, evolução do Elo local, grupos e exportações. |
 | 2.8.0 | Planejada | Arbitragem local avançada e identificação de inconsistências. |
 | 3.0.0 | Planejada | Consolidação, estabilidade, desempenho e documentação. |
 

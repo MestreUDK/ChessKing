@@ -136,10 +136,11 @@ function applyInterface(){
  document.documentElement.dataset.interface=ui.mode;
  $('interfaceOptions').textContent=(ui.mode==='advanced'?'Modo Avançado':'Modo Simples')+' ▾';
  $('dataCenter').hidden=hasCompetitions();$('quickSettings').hidden=!hasCompetitions();$('meetingToggle').hidden=!meetingsOpen&&!U.visible(ui,'events');$('meetingToggle').textContent=meetingsOpen?'Voltar aos torneios':'Eventos'; $('teamToggle').hidden=!teamsOpen&&!U.visible(ui,'teams');$('teamToggle').textContent=teamsOpen?'Voltar aos individuais':'Equipes';$('eventSelect').hidden=teamsOpen||meetingsOpen;$('newEvent').hidden=teamsOpen||meetingsOpen;
- $('registryToggle').hidden=!registryOpen&&!U.visible(ui,'registry');
+ $('registryToggle').hidden=!registryOpen&&!U.visible(ui,'registry');$('statisticsOpen').hidden=!U.visible(ui,'statistics');
  $('emptyTRF').hidden=!U.visible(ui,'exchange');
  document.querySelectorAll('#tabs button').forEach(b=>b.hidden=!U.visible(ui,b.dataset.tab));
 }
+$('statisticsOpen').onclick=()=>window.open('statistics.html','_blank','noopener');
 $('quickSettings').onclick=()=>{if(current()&&!teamsOpen&&!meetingsOpen){registryOpen=false;tab='settings';render();}else dataCenter();};
 $('interfaceOptions').onclick=()=>{
  showModal('Preferências de interface',`<p class="muted">Alterne a qualquer momento. Os torneios, resultados e configurações são os mesmos; não é necessário criar conta.</p><div class="interface-choice"><label><input type="radio" name="uiMode" value="simple" ${ui.mode==='simple'?'checked':''}> <span><b>Modo Simples (padrão)</b><small>Jogadores, Rodadas e Classificação.</small></span></label><label><input type="radio" name="uiMode" value="advanced" ${ui.mode==='advanced'?'checked':''}> <span><b>Modo Avançado</b><small>Todos os módulos disponíveis.</small></span></label></div><h3>Personalizar o Modo Simples</h3><p class="muted">As três abas essenciais sempre ficam visíveis. Ajustes ficam na engrenagem; tabela cruzada e quadro visual também ficam na classificação.</p><div class="bulk-fields">${Object.entries(U.OPTIONAL).map(([k,l])=>`<label><input type="checkbox" name="extra" value="${k}" ${ui.extras.includes(k)?'checked':''}>${esc(l)}</label>`).join('')}</div><button type="button" id="resetInterface">Restaurar padrão</button>`,f=>{

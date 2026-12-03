@@ -1,6 +1,6 @@
 # ♞ ChessKing — Segundo Roadmap Oficial
 
-**Estado atual:** v2.6.0 implementada; próximas etapas planejadas. Testes práticos da versão continuam recomendados.
+**Estado atual:** v2.7.0 implementada; próximas etapas planejadas. Testes práticos da versão continuam recomendados.
 
 ## Objetivo geral
 
@@ -88,6 +88,10 @@ Disponível na aba Documentos do Avançado ou como aba opcional do Simples. List
 
 Área coletiva independente no Avançado (opcional no Simples), cadastro de equipes e escalações, suíço automático/manual e turno/returno, pontuação 2/1/0 por confronto e pontos de tabuleiro, classificação coletiva e individual. Telão local com rotação configurável de 5–300 segundos, seleção de telas, pausa e avanço manual. Backup completo JSON v9 inclui torneios coletivos; importação v1–v9. Integração coletiva com certificados, TRF e Elo permanente não incluída nesta etapa. Nenhum servidor.
 
+## Estatísticas avançadas (v2.7.0)
+
+Central local de somente leitura, disponível no Avançado e opcional no Simples. Histórico de torneios individuais concluídos deduplicado por origem; análise de uma competição individual ou coletiva, incluindo parciais. Visão geral, perfil por jogador, aproveitamento por cor, séries, adversários, confronto direto, histórico de premiações, gráfico de Elo acumulado e desempenho por grupos históricos de inscrição. CSV e impressão/PDF. O Elo e as séries seguem a ordem de armazenamento, não datas; não há mesclagem por nome nem integração de equipes ao Elo. JSON v10 permanece inalterado.
+
 ## Eventos multicategorias e navegação (v2.6.0)
 
 O painel Eventos agrupa competições individuais e coletivas já cadastradas, mantendo seus motores e dados independentes. Oferece andamento, abertura das competições, distribuição de intervalos de mesas físicas com alertas de sobreposição, CSV da última rodada de cada competição, identificação de inscritos compartilhados (cadastro vinculado ou nomes potencialmente iguais), consolidado de premiações individuais e referência das três primeiras posições coletivas. Não altera as mesas internas, não agenda horários e não mescla classificações. O backup JSON v10 preserva os vínculos; o backup parcial de evento não permite restauração completa. Importa versões anteriores v1–v9.
@@ -105,7 +109,7 @@ Todos os módulos avançados, inclusive Eventos e o atalho do Modo Telão indivi
 | **2.4.0** | Implementada — oito tipos de documentos, seleção individual/em lote, personalização, HTML estático e impressão/Salvar PDF pelo navegador |
 | **2.5.0** | Implementada — suíço coletivo e calendário turno/returno, escalações, reservas, resultados por tabuleiro, classificação, CSV, telão coletivo e rotação automática; backups completos v9 |
 | **2.6.0** | Implementada — eventos multicategorias, distribuição de mesas, alertas, consolidado de premiações, backups JSON v10 e Central nos Ajustes |
-| **2.7.0** | Estatísticas avançadas, histórico de confrontos e comparações |
+| **2.7.0** | Implementada — estatísticas avançadas, perfil, confronto direto, Elo local, grupos e exportações |
 | **2.8.0** | Arbitragem local avançada: conferência, auditoria e identificação de inconsistências |
 | **3.0.0** | Consolidação do Roadmap II e revisão geral da plataforma |
 
