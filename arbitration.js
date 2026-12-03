@@ -32,4 +32,36 @@ function closeIncident(t,id,resolution,reopen=false){const a=get(t),i=a.incident
 const date=v=>text(v,40)&&Number.isFinite(Date.parse(v));const roundNo=v=>v===null||Number.isInteger(v)&&v>=1&&v<=399;
 function validateIncident(i){if(!i||!text(i.id,128)||!i.id||!date(i.at)||!text(i.operator,100)||!Object.hasOwn(TYPES,i.type)||!roundNo(i.round)||!text(i.description,1000)||!i.description.trim()||!['open','closed'].includes(i.status)||!text(i.resolution,1000)||!text(i.resolvedBy,100)||!(i.resolvedAt===null||date(i.resolvedAt))||i.status==='closed'&&(!i.resolution.trim()||!i.resolvedAt))throw Error('Ocorrência inválida no backup.');}
 function validate(t){if(t.arbitration===undefined)return t;const a=t.arbitration;if(!a||!text(a.operator,100)||typeof a.required!=='boolean'||!Number.isSafeInteger(a.discarded)||a.discarded<0||!Array.isArray(a.log)||a.log.length>5000||!Array.isArray(a.incidents)||a.incidents.length>1000||!a.reviews||typeof a.reviews!=='object'||Array.isArray(a.reviews)||Object.keys(a.reviews).length>399)throw Error('Arbitragem inválida no backup.');for(const l of a.log)if(!l||!date(l.at)||!text(l.operator,100)||!text(l.kind,80)||!text(l.detail,2000)||!roundNo(l.round))throw Error('Histórico inválido no backup.');const ids=new Set();for(const i of a.incidents){validateIncident(i);if(ids.has(i.id))throw Error('Ocorrência duplicada.');ids.add(i.id);}for(const [k,v] of Object.entries(a.reviews)){if(!/^[1-9]\d{0,2}$/.test(k)||+k>399||!v||!text(v.signature,250000)||!date(v.at)||!text(v.operator,100)||!text(v.note,500))throw Error('Conferência inválida no backup.');}invalidate(t);return t;}
-return {FIELDS,KEYS,TYPES,parseBulk,get,signature,reviewed,guard,review,invalidate,log,snapshot,diff,incident,closeIncident,validate};});
+// A confirmed round is read-only until the organizer explicitly reopens it.
+function assertEditable(t,r){if(reviewed(t,r))throw Error('Rodada conferida e protegida. Reabra a conferência antes de alterar.');}
+function reopen(t,r,reason){if(!r||!reviewed(t,r))throw Error('Rodada sem conferência válida.');if(!text(reason,500)||!reason.trim())throw Error('Informe o motivo da reabertura (até 500 caracteres).');delete get(t).reviews[r.no];log(t,'Reabertura',`Motivo: ${reason.trim()}`,r.no);}
+// Read-only checks: historical availability cannot be inferred from current roster.
+function diagnose(t){
+ const issues=[],add=(level,code,detail,round=null,table=null)=>issues.push({level,code,detail,round,table});
+ const ids=new Map(),seeds=new Set(),met=new Map(),rounds=new Set(t.rounds.map(r=>r.no)),label=id=>{const p=ids.get(id);return p?`${p.name} (#${p.seed})`:String(id??'—');};
+ for(const p of t.players){if(ids.has(p.id))add('error','duplicate-id','Identidade de inscrição repetida: '+p.id);ids.set(p.id,p);if(seeds.has(p.seed))add('warning','duplicate-seed','Número de inscrição repetido: '+p.seed);seeds.add(p.seed);}
+ let pending=0,complete=0,confirmed=0;
+ for(const [i,r] of t.rounds.entries()){
+  const seen=new Set(),allocated=[];let missing=0;
+  if(r.no!==i+1)add('error','round-order','Numeração de rodadas fora da sequência.',r.no);
+  for(const [j,g] of r.games.entries()){
+   for(const id of [g.white,...(g.black!==null?[g.black]:[])]){if(!ids.has(id))add('error','unknown-player','Inscrição inexistente: '+label(id),r.no,j+1);if(seen.has(id))add('error','duplicate-player','Participante repetido: '+label(id),r.no,j+1);seen.add(id);}
+   if(!g.black){if(g.result!=='BYE'||!E.validBye(g.byePoints)||E.fixed(t)&&g.byePoints!==0)add('error','invalid-bye','Pontuação ou resultado de folga inválido.',r.no,j+1);if(!E.fixed(t)&&g.byeKind!=='requested')allocated.push(j+1);}
+   else {if(g.result!==null&&(!Object.hasOwn(E.RESULTS,g.result)||g.result==='BYE')||r.knockout&&g.result==='0F-0F')add('error','invalid-result','Resultado incompatível com a partida.',r.no,j+1);
+    if(g.advance!==undefined&&(!r.knockout||g.result!=='½-½'||![g.white,g.black].includes(g.advance)))add('error','invalid-advance','Decisão de avanço inválida.',r.no,j+1);
+    const key=JSON.stringify([g.white,g.black].sort());if(!E.fixed(t)&&met.has(key)&&(E.played(g.result)||g.result===null))add('error','repeat','Confronto já jogado na rodada '+met.get(key)+': '+label(g.white)+' × '+label(g.black),r.no,j+1);if(E.played(g.result))met.set(key,r.no);
+   }
+   if(!E.gameDone(r,g)){missing++;pending++;}
+  }
+  if(allocated.length>1)add('error','multiple-byes','Mais de uma folga de emparceiramento.',r.no);
+  if(missing)add(i<t.rounds.length-1?'error':'pending','pending',`${missing} resultado(s) ou decisão(ões) pendente(s).`,r.no);
+  else{complete++;if(reviewed(t,r))confirmed++;else add('pending','unreviewed','Resultados completos, aguardando conferência.',r.no);}
+  for(const w of r.warnings??[])add('warning','pairing-warning',w,r.no);
+ }
+ for(const k of Object.keys(t.arbitration?.reviews??{})){const r=t.rounds.find(r=>r.no===+k);if(!r||!reviewed(t,r))add('warning','stale-review','Conferência não corresponde à rodada atual.',+k);}
+ for(const i of t.arbitration?.incidents??[]){if(i.status==='open')add('pending','open-incident',`${TYPES[i.type]}: ${i.description}`,i.round);if(i.round!==null&&!rounds.has(i.round))add('warning','incident-round','Ocorrência vinculada a rodada removida: '+i.description,i.round);}
+ return {issues,pending,complete,confirmed,errors:issues.filter(i=>i.level==='error').length,warnings:issues.filter(i=>i.level==='warning').length};
+}
+const normalize=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function filterRecords(rows,{round='all',kind='all',status='all',query=''}={}){const q=normalize(query);return rows.filter(r=>(round==='all'||(round==='general'?r.round===null:String(r.round)===String(round)))&&(kind==='all'||(r.kind??r.type)===kind)&&(status==='all'||r.status===status)&&(!q||normalize([r.kind,TYPES[r.type],r.operator,r.detail,r.description,r.resolution,r.resolvedBy,r.at].join(' ')).includes(q)));}
+return {FIELDS,KEYS,TYPES,parseBulk,get,signature,reviewed,guard,review,invalidate,log,snapshot,diff,incident,closeIncident,validate,assertEditable,reopen,diagnose,filterRecords};});

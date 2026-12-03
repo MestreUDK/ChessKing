@@ -1,6 +1,6 @@
 # ♞ ChessKing — Segundo Roadmap Oficial
 
-**Estado atual:** v2.7.0 implementada; próximas etapas planejadas. Testes práticos da versão continuam recomendados.
+**Estado atual:** v2.8.0 implementada; consolidação planejada. Testes práticos da versão continuam recomendados.
 
 ## Objetivo geral
 
@@ -98,6 +98,10 @@ O painel Eventos agrupa competições individuais e coletivas já cadastradas, m
 
 Todos os módulos avançados, inclusive Eventos e o atalho do Modo Telão individual, aparecem no Modo Avançado e são opcionais no Simples. A Central de Dados e Backups fica nos Ajustes após criar uma competição ou evento; sem nenhum deles aparece na barra superior. Removidos os atalhos redundantes da área de cadastro permanente e da tela inicial. Os backups coletivos continuam incluídos no completo ou no backup de evento vinculado.
 
+## Arbitragem local avançada (v2.8.0)
+
+Central existente aprimorada para torneios individuais: diagnóstico de inconsistências, avisos e pendências, validação de integridade sem alterar dados, filtros por rodada, tipo, situação e busca, CSV do diagnóstico e dos registros filtrados ou completos. Rodadas conferidas são protegidas até reabertura com motivo na auditoria; correções de resultados já registrados exigem confirmação. O nome do responsável permanece opcional, e o bloqueio de avanço por conferência continua configurável. Não há autenticação nem auditoria inviolável. Proteção disponível também em Rodadas no Simples; o módulo completo permanece no Avançado. JSON v10 inalterado. A gestão coletiva conserva suas verificações anteriores.
+
 ## Planejamento por versão
 
 | Versão | Planejamento |
@@ -110,13 +114,13 @@ Todos os módulos avançados, inclusive Eventos e o atalho do Modo Telão indivi
 | **2.5.0** | Implementada — suíço coletivo e calendário turno/returno, escalações, reservas, resultados por tabuleiro, classificação, CSV, telão coletivo e rotação automática; backups completos v9 |
 | **2.6.0** | Implementada — eventos multicategorias, distribuição de mesas, alertas, consolidado de premiações, backups JSON v10 e Central nos Ajustes |
 | **2.7.0** | Implementada — estatísticas avançadas, perfil, confronto direto, Elo local, grupos e exportações |
-| **2.8.0** | Arbitragem local avançada: conferência, auditoria e identificação de inconsistências |
+| **2.8.0** | Implementada — diagnóstico, validação de integridade, filtros, CSV e proteção de rodadas conferidas com reabertura motivada |
 | **3.0.0** | Consolidação do Roadmap II e revisão geral da plataforma |
 
 ## Observações
 
 - A distribuição das funcionalidades por versão é uma proposta inicial e pode ser ajustada.
-- O segundo roadmap foi iniciado na v2.1.0 por decisão do desenvolvedor. Próxima etapa: v2.5.0 — Torneios por equipes. As propostas experimentais v2.2.0/v2.2.1 foram descartadas; a v2.2.2 parte da v2.1.0.
+- O segundo roadmap foi iniciado na v2.1.0 por decisão do desenvolvedor. Próxima etapa: v3.0.0 — Consolidação. As propostas experimentais v2.2.0/v2.2.1 foram descartadas; a v2.2.2 parte da v2.1.0.
 - Nenhum item deste documento substitui a necessidade de testes práticos em eventos reais.
 - Não implementar recursos que dependam de contas, internet durante o evento, servidor próprio ou sincronização entre dispositivos neste roadmap.
 

@@ -2,7 +2,7 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 2.7.0 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 2.8.0 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. Funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
 
@@ -95,6 +95,14 @@ No **Modo Avançado → Estatísticas** (opcional no Simples), abra a central de
 
 O aproveitamento é a soma dos pontos efetivamente jogados dividida pelo número de partidas jogadas; exclui W.O., folgas e desempates adicionais. O histórico geral conta somente a primeira cópia concluída de cada origem, como o ranking Elo; jogadores avulsos permanecem separados por inscrição e torneio, e homônimos não são vinculados por nome. As competições coletivas são analisadas separadamente, sem integração ao Elo permanente. As séries e o gráfico Elo seguem a ordem de armazenamento dos torneios, não datas históricas; o gráfico é recalculado com o Elo base atual. Premiações e posições usam as regras locais atuais e devem ser conferidas pelo organizador. Não há novo formato de backup ou dependência externa.
 
+### Arbitragem local avançada — v2.8.0
+
+Na aba **Arbitragem** do Modo Avançado (opcional no Simples), consulte o diagnóstico do torneio individual, com inconsistências estruturais, avisos e pendências de resultados, conferências ou ocorrências. Use os filtros por rodada, nível, tipo de registro, situação e busca no histórico/ocorrências. Exporte CSV do diagnóstico e CSV completo ou filtrado da auditoria e das ocorrências. A validação de integridade aplica as verificações de backup a uma cópia, sem modificar o torneio; não certifica regras FIDE nem determina disponibilidade histórica.
+
+- Rodadas conferidas ficam protegidas: resultados, W.O., folgas, avanço, confrontos e desfazer rodada não podem ser alterados até a reabertura explícita com motivo registrado na auditoria. A proteção também funciona na aba Rodadas do Simples. Conferências existentes são respeitadas. A reabertura não altera resultados; as limitações de edição de cada formato permanecem.
+- A alteração de um resultado já lançado e de uma decisão de avanço exige confirmação. A conferência segue opcional, podendo ser exigida para gerar a próxima rodada. O árbitro não precisa se identificar.
+- A auditoria é local, não é inviolável e não impede alterações nas regras, exclusão/restauração de torneios ou edição externa dos arquivos. O novo diagnóstico e bloqueio aplicam-se aos cinco formatos individuais; a gestão coletiva mantém as verificações anteriores. O backup JSON v10 permanece compatível.
+
 ### Dados e backups
 
 A aplicação salva os dados automaticamente no armazenamento local do navegador (`chessking-v1`). Abra **Ajustes → Dados e backup → Abrir Dados e backups** após criar um torneio individual. Nas áreas de equipes ou eventos, o botão Ajustes abre diretamente a mesma Central. Sem competições ou eventos cadastrados, o acesso direto **Dados e backups** aparece na barra superior. A Central permite exportar um torneio individual selecionado, um evento multicategorias ou todos os dados em JSON, consultar o armazenamento e configurar lembretes.
@@ -158,7 +166,7 @@ Referências: [Sistema Dutch](https://handbook.fide.com/chapter/C0403202602) · 
 | 2.5.0 | Concluída | Torneios por equipes (suíço, turno e returno), pontuação coletiva e individual, rotação automática no Telão. |
 | 2.6.0 | Concluída | Eventos multicategorias, distribuição de mesas, alertas, premiações consolidadas, JSON v10 e centralização de backups nos Ajustes. |
 | **2.7.0** | **Implementada** | Central de estatísticas, desempenho por cor, confrontos diretos, evolução do Elo local, grupos e exportações. |
-| 2.8.0 | Planejada | Arbitragem local avançada e identificação de inconsistências. |
+| **2.8.0** | **Implementada** | Diagnóstico, validação de integridade, filtros de auditoria e ocorrências, proteção e reabertura de rodadas conferidas. |
 | 3.0.0 | Planejada | Consolidação, estabilidade, desempenho e documentação. |
 
 As propostas experimentais v2.2.0 e v2.2.1 com integração em nuvem foram descartadas; o desenvolvimento oficial seguiu da v2.1.0 para a v2.2.2.
