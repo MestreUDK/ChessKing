@@ -1,8 +1,8 @@
 /* ChessKing — cache atômico de cada versão, isolado pelo escopo da PWA. */
-const VERSION='3.0.0';
+const VERSION='3.1.0';
 const PREFIX='chessking-app:'+self.registration.scope+':';
 const CACHE=PREFIX+VERSION;
-const FILES=['./','./index.html','./documents.html','./documents.css','./documents.js','./documents-page.js','./display.html','./display.css','./display.js','./display-page.js','./statistics.html','./statistics.css','./statistics.js','./statistics-page.js','./style.css','./app.js','./interface.js','./backup.js','./teams.js','./teams-ui.js','./events.js','./events-ui.js','./engine.js','./registry.js','./categories.js','./arbitration.js','./exchange.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
+const FILES=['./','./index.html','./documents.html','./documents.css','./documents.js','./documents-page.js','./display.html','./display.css','./display.js','./display-page.js','./statistics.html','./statistics.css','./statistics.js','./statistics-page.js','./style.css','./app.js','./modules/connectivity/local.js','./modules/connectivity/transfer.js','./interface.js','./backup.js','./teams.js','./teams-ui.js','./events.js','./events-ui.js','./engine.js','./registry.js','./categories.js','./arbitration.js','./exchange.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 const urls=new Set(FILES.map(p=>new URL(p,self.registration.scope).href));
 self.addEventListener('install',event=>{
  // Download every asset without reusing stale HTTP-cache responses. A failure

@@ -2,7 +2,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.ChessInterface=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const CORE=['players','rounds','rank'];
-const OPTIONAL={cross:'Tabela cruzada',registry:'Cadastro permanente',awards:'Premiações',arbitration:'Arbitragem',exchange:'Intercâmbio',documents:'Documentos',teams:'Equipes',events:'Eventos multicategorias',display:'Modo Telão',statistics:'Estatísticas'};
+const OPTIONAL={cross:'Tabela cruzada',registry:'Cadastro permanente',awards:'Premiações',arbitration:'Arbitragem',exchange:'Intercâmbio',documents:'Documentos',teams:'Equipes',events:'Eventos multicategorias',display:'Modo Telão',statistics:'Estatísticas',connectivity:'Conectividade'};
 function normalize(p){return {mode:p?.mode==='advanced'?'advanced':'simple',extras:Object.keys(OPTIONAL).filter(k=>Array.isArray(p?.extras)&&p.extras.includes(k))};}
 function visible(p,k){p=normalize(p);return CORE.includes(k)||p.mode==='advanced'||p.extras.includes(k);}
 // Preserve numeric cells; neutralize spreadsheet formula prefixes in text,

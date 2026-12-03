@@ -131,3 +131,6 @@ A versão conserva os formatos e regras competitivas existentes, a chave `chessk
 ## Banco de ideias futuras (após v3.0.0)
 
 Sem versões definidas ou compromisso de execução: ChessKing Display entre dispositivos (WebRTC ou rede local), ChessKing Live, publicação online, QR Code de acompanhamento, contas opcionais, sincronização, arbitragem colaborativa e backups remotos. A Discloud poderá ser avaliada futuramente, sem comprometer a independência do ChessKing.
+
+
+A continuidade da conectividade opcional foi formalizada separadamente no [Roadmap III](ROADMAP-III.md). O Roadmap II permanece concluído na v3.0.0.

@@ -1,4 +1,4 @@
-# ♞ ChessKing — Guia de utilização v3.0.0
+# ♞ ChessKing — Guia de utilização v3.1.0
 
 [**Abrir o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
@@ -78,7 +78,13 @@ Na v3.0.0, a atualização do cache aguarda o encerramento das janelas da versã
 
 O motor suíço é inspirado no Dutch 2026, não é homologado pela FIDE e não garante confrontos idênticos ao Swiss-Manager. Os critérios de desempate e o regulamento do evento devem ser definidos pelo organizador. As exportações TRF são parciais, o Elo é local e a classificação estatística não substitui a oficial. A gestão coletiva não possui todas as integrações dos formatos individuais. Consulte o [README](README.md) e o [Roadmap II](ROADMAP-II.md) para detalhes.
 
-A conectividade futura (contas, sincronização, telão remoto e publicação online) permanece apenas no banco de ideias. Nenhum recurso da v3.0.0 requer uma API externa ou RAM na Discloud.
+## Central de Conectividade (v3.1.0)
+
+Abra **Modo Avançado → Conectividade** ou habilite o atalho nas preferências do Simples. Escolha uma competição individual ou por equipes e clique em **Preparar envio (.json)**. A aplicação gera um pacote próprio e registra a revisão original neste navegador. É necessário HTTPS ou localhost para o hash. Não altere a competição original enquanto estiver em colaboração; os outros torneios podem continuar sendo administrados. Guarde também um backup comum completo.
+
+O futuro Host deverá importar o envio e devolver um pacote de retorno compatível. Em **Importar retorno do Host**, escolha esse arquivo, confira a prévia, exporte um backup atual e confirme. Somente a competição original é substituída, preservando seu ID, os outros torneios e as referências dos eventos. Cadastros permanentes não são criados ou alterados pelo retorno. Se o registro local for perdido, cancelado, substituído por um novo envio ou se a competição original divergir, a incorporação será recusada. O registro não integra o backup JSON v10. Não se trata de um arquivo assinado; aceite apenas arquivos confiáveis.
+
+Nesta versão a interface prepara a transferência, não abre sessões ou conexões reais. Host, Live, convites e sincronização estão planejados no [Roadmap III](ROADMAP-III.md). Nenhum recurso local requer API externa, internet durante o gerenciamento ou RAM na Discloud.
 
 ---
 **Desenvolvido por Prof.º Vinícius de Moraes © 2026**

@@ -2,7 +2,7 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 3.0.0 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 3.1.0 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. Funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
 
@@ -11,7 +11,7 @@ O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pens
 ### Modos de interface
 
 - **Modo Simples (padrão):** Jogadores, Rodadas e Classificação. Ajustes concentram a Central de Dados e Backups; quando não há competições nem eventos cadastrados, a Central aparece diretamente na barra superior. A tabela cruzada e o quadro visual ficam na Classificação.
-- **Modo Avançado:** cadastro permanente, premiações, arbitragem, documentos, intercâmbio, equipes, eventos multicategorias, estatísticas, Modo Telão e demais ferramentas.
+- **Modo Avançado:** cadastro permanente, premiações, arbitragem, documentos, intercâmbio, equipes, eventos multicategorias, estatísticas, Modo Telão, Conectividade e demais ferramentas.
 - Personalize as abas e os atalhos adicionais do Modo Simples pelo seletor de modo. Alternar a interface não modifica os dados nem as regras do torneio.
 
 ### Sistemas de competição
@@ -179,11 +179,23 @@ Referências: [Sistema Dutch](https://handbook.fide.com/chapter/C0403202602) · 
 
 As propostas experimentais v2.2.0 e v2.2.1 com integração em nuvem foram descartadas; o desenvolvimento oficial seguiu da v2.1.0 para a v2.2.2.
 
-### Ideias futuras (após v3.0.0)
+### Terceiro roadmap — conectividade e colaboração
 
-Sem compromisso de implementação: telão entre dispositivos, ChessKing Display, painel público/ChessKing Live, QR Code de acompanhamento, contas opcionais, sincronização, arbitragem colaborativa e backups remotos. Toda conectividade será avaliada separadamente, sem comprometer a independência do gerenciamento local.
+| Versão | Situação | Recursos |
+|---|---|---|
+| **3.1.0** | Implementada | Provedor local comum, Central de Conectividade e transferência manual de competições com verificação de identidade e revisão. |
+| 3.2.0 | Planejada | ChessKing Host — servidor local e SQLite. |
+| 3.3.0 | Planejada | Sessões, convites, árbitros e permissões. |
+| 3.4.0 | Planejada | ChessKing Display sincronizado entre aparelhos. |
+| 3.5.0 | Planejada | Reconexão, conflitos, recuperação e Host portátil. |
+| 3.6.0 | Planejada | ChessKing Live experimental (Supabase). |
+| 3.7.0 | Planejada | Acompanhamento público e QR Code. |
+| 3.8.0 | Planejada | Gestão, retenção e monitoramento remoto. |
+| 4.0.0 | Planejada | Consolidação do ecossistema. |
 
-Consulte [ROADMAP-II.md](ROADMAP-II.md) para o planejamento detalhado. O ChessKing é uma ferramenta de organização e arbitragem, não um aplicativo para jogar xadrez; cronômetro integrado não está previsto.
+**Central de Conectividade:** no Avançado (opcional no Simples), prepare um envio de uma competição individual ou coletiva para o futuro Host. O retorno de um pacote compatível substitui somente a competição original, após conferir identidade, revisão e registro local do envio. Alterações locais conflitantes são recusadas. O registro de envio fica no navegador, fora do backup comum; mantenha um backup JSON v10 separado. O arquivo não é assinado e deve vir de origem confiável. Nesta versão ainda não existem sessões, convites ou comunicação real entre aparelhos; Host e Live continuam planejados.
+
+O Core permanece offline e independente. Consulte [ROADMAP-II.md](ROADMAP-II.md), [ROADMAP-III.md](ROADMAP-III.md), [GUIA.md](GUIA.md) e [PROTOCOLO.md](PROTOCOLO.md). O ChessKing é uma ferramenta de organização e arbitragem, não um aplicativo para jogar xadrez; cronômetro integrado não está previsto.
 
 ---
 
