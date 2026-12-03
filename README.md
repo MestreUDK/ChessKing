@@ -2,7 +2,7 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 2.5.0 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 2.6.0 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. Funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
 
@@ -10,9 +10,9 @@ O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pens
 
 ### Modos de interface
 
-- **Modo Simples (padrão):** Jogadores, Rodadas e Classificação. Ajustes e backups ficam acessíveis sem ocupar abas principais. A tabela cruzada e o quadro visual ficam na Classificação.
-- **Modo Avançado:** cadastro permanente, premiações, arbitragem, documentos, intercâmbio, equipes e demais ferramentas.
-- Personalize as abas adicionais do Modo Simples pelo seletor de modo. Alternar a interface não modifica os dados nem as regras do torneio.
+- **Modo Simples (padrão):** Jogadores, Rodadas e Classificação. Ajustes concentram a Central de Dados e Backups; quando não há competições nem eventos cadastrados, a Central aparece diretamente na barra superior. A tabela cruzada e o quadro visual ficam na Classificação.
+- **Modo Avançado:** cadastro permanente, premiações, arbitragem, documentos, intercâmbio, equipes, eventos multicategorias, Modo Telão e demais ferramentas.
+- Personalize as abas e os atalhos adicionais do Modo Simples pelo seletor de modo. Alternar a interface não modifica os dados nem as regras do torneio.
 
 ### Sistemas de competição
 
@@ -39,7 +39,7 @@ Nos formatos de calendário fixo e eliminatórios, a lista de participantes fica
 ### Apresentação e compartilhamento
 
 - Quadro visual das rodadas geradas, com intervalo selecionável e exportação PNG/SVG. Eliminatórias apresentam as trajetórias efetivas dos competidores.
-- Modo Telão com confrontos, classificação, premiações e quadro visual, em janela separada no mesmo navegador/perfil/origem. A apresentação acompanha os dados salvos; em outro dispositivo não há sincronização.
+- Modo Telão (Avançado ou habilitado no Simples) com confrontos, classificação, premiações e quadro visual, em janela separada no mesmo navegador/perfil/origem. A apresentação acompanha os dados salvos; em outro dispositivo não há sincronização.
 - Para projetar em uma segunda tela, use o modo estendido do computador, mova a janela de apresentação e ative a tela cheia. No celular, o espelhamento comum mostra a própria tela do aparelho.
 - Exportação estática em HTML, CSV e impressão/PDF conforme a ferramenta. Arquivos compartilhados não se atualizam automaticamente.
 
@@ -50,7 +50,7 @@ No Modo Avançado, abra **Equipes** (também disponível como opção no Simples
 - Emparceiramento suíço coletivo independente, por proximidade de pontos, sem repetir adversários ou folgas; permite montagem manual. Calendário circular nos formatos fixos. As cores alternam por tabuleiro, com a equipe A de brancas no primeiro. O motor não é homologado.
 - Vitória/empate/derrota coletiva: 2/1/0 pontos de confronto (PC). Pontos de tabuleiro (PT) vêm dos resultados individuais, incluindo W.O.; se todos os tabuleiros terminarem 0–0, o confronto é considerado empate. Folga suíça vale 2 PC e 0 PT; folga de calendário vale zero. PC só são atribuídos após concluir todos os tabuleiros; PT parciais são provisórios.
 - Classificação por PC, PT, vitórias e soma dos PC dos adversários (BH local). Empates absolutos compartilham posição. Pontuação individual e por ordem de tabuleiro, CSV e impressão. A área coletiva possui seu próprio telão (confrontos, classificação e pontuação individual).
-- Os dados coletivos integram o backup **completo** JSON v9; os backups individuais continuam separados. Não há integração do Elo permanente, TRF, premiações ou certificados dos torneios individuais com os coletivos nesta versão. Não há eliminatórias coletivas.
+- Os dados coletivos integram o backup **completo** JSON v10; os backups individuais continuam separados. Não há integração do Elo permanente, TRF, premiações ou certificados dos torneios individuais com os coletivos nesta versão. Não há eliminatórias coletivas.
 
 ### Rotação automática no Modo Telão — v2.5.0
 
@@ -73,13 +73,23 @@ Acesse **Modo Avançado → Documentos → Abrir central de documentos**. A aba 
 
 Personalize instituição, local, data/período, logotipo (PNG/JPEG/WebP até 2 MiB), nomes e funções dos responsáveis. Os campos são opcionais; a personalização vale para a janela aberta e não entra no backup. As assinaturas são espaços e identificação textual, não assinaturas digitais. A prévia permite conferir o documento antes da emissão. Use **Imprimir / Salvar PDF** para o PDF pelo diálogo do navegador (A4 paisagem nos certificados, retrato nos demais) ou **Baixar HTML** para um arquivo independente e estático. A disponibilidade de salvar PDF depende do navegador e do sistema. Confira a paginação antes de imprimir e, se necessário, habilite os gráficos de fundo para incluir o logotipo.
 
+### Eventos multicategorias — v2.6.0
+
+No **Modo Avançado → Eventos**, crie um evento e vincule competições individuais e coletivas já cadastradas. O evento é um agrupamento local, não um novo formato de emparceiramento. Cada competição mantém inscrições, formato, rodadas, pontuações e critérios próprios. É possível abrir diretamente cada competição e voltar ao painel de eventos.
+
+- Painel de andamento com competições a iniciar, em andamento e concluídas; quantidade de participantes/equipes e rodadas concluídas.
+- Distribuição automática ou manual dos intervalos de mesas físicas, com aviso de sobreposição e CSV da última rodada gerada de cada competição (número geral e número interno). A distribuição não muda a numeração interna, fichas ou telões dos torneios; confira os intervalos após novas inscrições. Folgas não ocupam mesas físicas.
+- Identificação de inscritos compartilhados por vínculo de cadastro permanente e possíveis homônimos por nome normalizado. São alertas de conferência, não um controle de horários.
+- Consolidado de premiações individuais configuradas e referência das três primeiras posições coletivas, com distinção entre prévia e final. CSV e impressão pelo navegador. Não há classificação geral única entre categorias independentes.
+- Backup JSON do evento e das competições vinculadas na Central de Dados e Backups. Importação aditiva preserva os vínculos; excluir o agrupamento não exclui os torneios. Excluir uma competição remove seu vínculo nos eventos. Uma competição pode ser referenciada por mais de um evento.
+
 ### Dados e backups
 
-A aplicação salva os dados automaticamente no armazenamento local do navegador (`chessking-v1`). Use **Dados e backups** para exportar um torneio ou todos os dados em JSON, consultar a situação do armazenamento e configurar lembretes.
+A aplicação salva os dados automaticamente no armazenamento local do navegador (`chessking-v1`). Abra **Ajustes → Dados e backup → Abrir Dados e backups** após criar um torneio individual. Nas áreas de equipes ou eventos, o botão Ajustes abre diretamente a mesma Central. Sem competições ou eventos cadastrados, o acesso direto **Dados e backups** aparece na barra superior. A Central permite exportar um torneio individual selecionado, um evento multicategorias ou todos os dados em JSON, consultar o armazenamento e configurar lembretes.
 
-- Importação com prévia e validação de JSON v1–v9 (até 32 MiB, sujeita à quota do navegador).
+- Importação com prévia e validação de JSON v1–v10 (até 32 MiB, sujeita à quota do navegador).
 - Adicionar sem duplicar (padrão), adicionar como cópias ou restaurar todos os dados de um backup completo mediante confirmação.
-- Duplicidade por identidade original do torneio, não pelo nome; não há fusão automática de resultados. O backup individual não substitui todos os dados.
+- Duplicidade por identidade original do torneio, não pelo nome; não há fusão automática de resultados. Backups parciais de torneio individual ou evento multicategorias não substituem todos os dados.
 - Avisos de falha de gravação e proteção contra sobrescrita acidental entre abas. Use apenas uma janela de edição; o telão e os documentos são de leitura.
 - Lembretes de backup opcionais. O navegador não confirma que o download foi efetivamente guardado.
 
@@ -133,8 +143,8 @@ Referências: [Sistema Dutch](https://handbook.fide.com/chapter/C0403202602) · 
 | 2.2.2 | Concluída | Central de dados, validação JSON, duplicidades, recuperação e lembretes. |
 | 2.3.0 | Concluída | Modo Telão local, quatro visualizações, HTML estático e impressão/PDF. |
 | 2.4.0 | Concluída | Central de documentos, listas, fichas por mesa, relatórios, certificados e personalização. |
-| **2.5.0** | **Implementada** | Torneios por equipes (suíço, turno e returno), pontuação coletiva e individual, rotação automática no Telão. |
-| 2.6.0 | Próxima | Eventos multicategorias com competições independentes. |
+| 2.5.0 | Concluída | Torneios por equipes (suíço, turno e returno), pontuação coletiva e individual, rotação automática no Telão. |
+| **2.6.0** | **Implementada** | Eventos multicategorias, distribuição de mesas, alertas, premiações consolidadas, JSON v10 e centralização de backups nos Ajustes. |
 | 2.7.0 | Planejada | Estatísticas avançadas, histórico de confrontos e comparações. |
 | 2.8.0 | Planejada | Arbitragem local avançada e identificação de inconsistências. |
 | 3.0.0 | Planejada | Consolidação, estabilidade, desempenho e documentação. |

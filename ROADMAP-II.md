@@ -1,6 +1,6 @@
 # ♞ ChessKing — Segundo Roadmap Oficial
 
-**Estado atual:** v2.5.0 implementada; próximas etapas planejadas. Testes práticos da versão continuam recomendados.
+**Estado atual:** v2.6.0 implementada; próximas etapas planejadas. Testes práticos da versão continuam recomendados.
 
 ## Objetivo geral
 
@@ -37,9 +37,9 @@ Indicado para o uso cotidiano e rápido do organizador.
 
 - Tabela cruzada e quadro visual (na Classificação)
 - Ajustes (engrenagem)
-- Backup (em Ajustes)
+- Dados e backups (em Ajustes; acesso direto quando não há competições ou eventos cadastrados)
 
-As abas opcionais e o cadastro permanente podem ser ativados pelo seletor de modo. A preferência é local e independente do armazenamento dos torneios.
+As abas opcionais, o cadastro permanente e os atalhos podem ser ativados pelo seletor de modo. A preferência é local e independente do armazenamento dos torneios.
 
 ### Modo Avançado
 
@@ -52,7 +52,9 @@ Indicado para eventos maiores, torneios formais ou gestão local mais detalhada.
 - Arbitragem
 - Intercâmbio
 - Central de documentos e certificados (v2.4.0)
-- Apresentação no mesmo dispositivo e exportação de arquivos (implementada na v2.3.0)
+- Apresentação no mesmo dispositivo e exportação de arquivos (v2.3.0; rotação v2.5.0)
+- Torneios por equipes (v2.5.0)
+- Eventos multicategorias (v2.6.0)
 - Estatísticas (v2.7.0)
 - Arbitragem local avançada (v2.8.0)
 
@@ -76,7 +78,7 @@ A visão gráfica está disponível em **Classificação → Quadro visual** e n
 
 ## Modo Telão (v2.3.0)
 
-A apresentação abre uma janela de leitura do torneio selecionado, acessível nos dois modos. Acompanha gravações locais no mesmo navegador/perfil/origem por eventos `storage`; não sincroniza aparelhos. Confrontos, classificação, premiações (prévia se o torneio estiver em andamento) e quadro visual de até quatro rodadas. Exporta HTML estático independente e impressão/PDF via navegador. Use duas janelas no mesmo computador com monitor/projetor em modo estendido. Validação real em equipamento e cache PWA pendentes.
+A apresentação abre uma janela de leitura do torneio selecionado, disponível no Avançado e opcional no Simples a partir da v2.6.0. Acompanha gravações locais no mesmo navegador/perfil/origem por eventos `storage`; não sincroniza aparelhos. Confrontos, classificação, premiações (prévia se o torneio estiver em andamento) e quadro visual de até quatro rodadas. Exporta HTML estático independente e impressão/PDF via navegador. Use duas janelas no mesmo computador com monitor/projetor em modo estendido. Validação real em equipamento e cache PWA pendentes.
 
 ## Central de documentos (v2.4.0)
 
@@ -85,6 +87,12 @@ Disponível na aba Documentos do Avançado ou como aba opcional do Simples. List
 ## Torneios por equipes e rotação automática (v2.5.0)
 
 Área coletiva independente no Avançado (opcional no Simples), cadastro de equipes e escalações, suíço automático/manual e turno/returno, pontuação 2/1/0 por confronto e pontos de tabuleiro, classificação coletiva e individual. Telão local com rotação configurável de 5–300 segundos, seleção de telas, pausa e avanço manual. Backup completo JSON v9 inclui torneios coletivos; importação v1–v9. Integração coletiva com certificados, TRF e Elo permanente não incluída nesta etapa. Nenhum servidor.
+
+## Eventos multicategorias e navegação (v2.6.0)
+
+O painel Eventos agrupa competições individuais e coletivas já cadastradas, mantendo seus motores e dados independentes. Oferece andamento, abertura das competições, distribuição de intervalos de mesas físicas com alertas de sobreposição, CSV da última rodada de cada competição, identificação de inscritos compartilhados (cadastro vinculado ou nomes potencialmente iguais), consolidado de premiações individuais e referência das três primeiras posições coletivas. Não altera as mesas internas, não agenda horários e não mescla classificações. O backup JSON v10 preserva os vínculos; o backup parcial de evento não permite restauração completa. Importa versões anteriores v1–v9.
+
+Todos os módulos avançados, inclusive Eventos e o atalho do Modo Telão individual, aparecem no Modo Avançado e são opcionais no Simples. A Central de Dados e Backups fica nos Ajustes após criar uma competição ou evento; sem nenhum deles aparece na barra superior. Removidos os atalhos redundantes da área de cadastro permanente e da tela inicial. Os backups coletivos continuam incluídos no completo ou no backup de evento vinculado.
 
 ## Planejamento por versão
 
@@ -96,7 +104,7 @@ Disponível na aba Documentos do Avançado ou como aba opcional do Simples. List
 | **2.3.0** | Implementada — modo telão no mesmo dispositivo, quatro vistas, HTML estático e impressão/PDF (sem sincronização entre dispositivos) |
 | **2.4.0** | Implementada — oito tipos de documentos, seleção individual/em lote, personalização, HTML estático e impressão/Salvar PDF pelo navegador |
 | **2.5.0** | Implementada — suíço coletivo e calendário turno/returno, escalações, reservas, resultados por tabuleiro, classificação, CSV, telão coletivo e rotação automática; backups completos v9 |
-| **2.6.0** | Eventos com múltiplas categorias independentes |
+| **2.6.0** | Implementada — eventos multicategorias, distribuição de mesas, alertas, consolidado de premiações, backups JSON v10 e Central nos Ajustes |
 | **2.7.0** | Estatísticas avançadas, histórico de confrontos e comparações |
 | **2.8.0** | Arbitragem local avançada: conferência, auditoria e identificação de inconsistências |
 | **3.0.0** | Consolidação do Roadmap II e revisão geral da plataforma |
