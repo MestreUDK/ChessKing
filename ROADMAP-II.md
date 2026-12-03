@@ -1,6 +1,6 @@
 # ♞ ChessKing — Segundo Roadmap Oficial
 
-**Estado atual:** v2.3.0 implementada; próximas etapas planejadas. Testes práticos da versão continuam recomendados.
+**Estado atual:** v2.4.0 implementada; próximas etapas planejadas. Testes práticos da versão continuam recomendados.
 
 ## Objetivo geral
 
@@ -51,6 +51,7 @@ Indicado para eventos maiores, torneios formais ou gestão local mais detalhada.
 - Premiações
 - Arbitragem
 - Intercâmbio
+- Central de documentos e certificados (v2.4.0)
 - Apresentação no mesmo dispositivo e exportação de arquivos (implementada na v2.3.0)
 - Estatísticas (v2.7.0)
 - Arbitragem local avançada (v2.8.0)
@@ -77,6 +78,10 @@ A visão gráfica está disponível em **Classificação → Quadro visual** e n
 
 A apresentação abre uma janela de leitura do torneio selecionado, acessível nos dois modos. Acompanha gravações locais no mesmo navegador/perfil/origem por eventos `storage`; não sincroniza aparelhos. Confrontos, classificação, premiações (prévia se o torneio estiver em andamento) e quadro visual de até quatro rodadas. Exporta HTML estático independente e impressão/PDF via navegador. Use duas janelas no mesmo computador com monitor/projetor em modo estendido. Validação real em equipamento e cache PWA pendentes.
 
+## Central de documentos (v2.4.0)
+
+Disponível na aba Documentos do Avançado ou como aba opcional do Simples. Listas de inscrição e presença, fichas por mesa, relatórios de rodada, classificação e individuais, certificados de participação e premiação após a conclusão. Seleção de participantes e grupos; instituição, data, local, logotipo local e responsáveis opcionais. A prévia é de leitura; exporta HTML estático e PDF pelo diálogo de impressão do navegador. Não exige bibliotecas externas, contas ou conexão.
+
 ## Planejamento por versão
 
 | Versão | Planejamento |
@@ -85,7 +90,7 @@ A apresentação abre uma janela de leitura do torneio selecionado, acessível n
 | **2.1.0** | Implementada — seletor de Modo Simples/Modo Avançado; personalização básica da navegação; quadro visual do torneio (chave/panorama) |
 | **2.2.2** | Implementada — gestão local de dados: prévia JSON, validação, duplicidades, restauração completa e lembretes |
 | **2.3.0** | Implementada — modo telão no mesmo dispositivo, quatro vistas, HTML estático e impressão/PDF (sem sincronização entre dispositivos) |
-| **2.4.0** | Fichas, relatórios e certificados em PDF |
+| **2.4.0** | Implementada — oito tipos de documentos, seleção individual/em lote, personalização, HTML estático e impressão/Salvar PDF pelo navegador |
 | **2.5.0** | Torneios por equipes |
 | **2.6.0** | Eventos com múltiplas categorias independentes |
 | **2.7.0** | Estatísticas avançadas, histórico de confrontos e comparações |
@@ -95,7 +100,7 @@ A apresentação abre uma janela de leitura do torneio selecionado, acessível n
 ## Observações
 
 - A distribuição das funcionalidades por versão é uma proposta inicial e pode ser ajustada.
-- O segundo roadmap foi iniciado na v2.1.0 por decisão do desenvolvedor. Próxima etapa: v2.4.0 — Central de documentos. As propostas experimentais v2.2.0/v2.2.1 foram descartadas; a v2.2.2 parte da v2.1.0.
+- O segundo roadmap foi iniciado na v2.1.0 por decisão do desenvolvedor. Próxima etapa: v2.5.0 — Torneios por equipes. As propostas experimentais v2.2.0/v2.2.1 foram descartadas; a v2.2.2 parte da v2.1.0.
 - Nenhum item deste documento substitui a necessidade de testes práticos em eventos reais.
 - Não implementar recursos que dependam de contas, internet durante o evento, servidor próprio ou sincronização entre dispositivos neste roadmap.
 
