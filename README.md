@@ -2,7 +2,7 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 2.4.0 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 2.5.0 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. Funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
 
@@ -11,7 +11,7 @@ O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pens
 ### Modos de interface
 
 - **Modo Simples (padrão):** Jogadores, Rodadas e Classificação. Ajustes e backups ficam acessíveis sem ocupar abas principais. A tabela cruzada e o quadro visual ficam na Classificação.
-- **Modo Avançado:** cadastro permanente, premiações, arbitragem, documentos, intercâmbio e demais ferramentas.
+- **Modo Avançado:** cadastro permanente, premiações, arbitragem, documentos, intercâmbio, equipes e demais ferramentas.
 - Personalize as abas adicionais do Modo Simples pelo seletor de modo. Alternar a interface não modifica os dados nem as regras do torneio.
 
 ### Sistemas de competição
@@ -43,6 +43,19 @@ Nos formatos de calendário fixo e eliminatórios, a lista de participantes fica
 - Para projetar em uma segunda tela, use o modo estendido do computador, mova a janela de apresentação e ative a tela cheia. No celular, o espelhamento comum mostra a própria tela do aparelho.
 - Exportação estática em HTML, CSV e impressão/PDF conforme a ferramenta. Arquivos compartilhados não se atualizam automaticamente.
 
+### Torneios por equipes — v2.5.0
+
+No Modo Avançado, abra **Equipes** (também disponível como opção no Simples). Crie uma competição coletiva independente, escolha suíço, turno único ou turno e returno, com 1–12 tabuleiros por confronto. Cadastre até 64 equipes, com capitão opcional, titulares e reservas (até 32 integrantes por equipe). Os primeiros nomes definem a escalação padrão; ajuste a escalação por confronto antes de registrar resultados. O elenco fica fixo depois do início. Homônimos têm IDs distintos; confira a inscrição de cada pessoa.
+
+- Emparceiramento suíço coletivo independente, por proximidade de pontos, sem repetir adversários ou folgas; permite montagem manual. Calendário circular nos formatos fixos. As cores alternam por tabuleiro, com a equipe A de brancas no primeiro. O motor não é homologado.
+- Vitória/empate/derrota coletiva: 2/1/0 pontos de confronto (PC). Pontos de tabuleiro (PT) vêm dos resultados individuais, incluindo W.O.; se todos os tabuleiros terminarem 0–0, o confronto é considerado empate. Folga suíça vale 2 PC e 0 PT; folga de calendário vale zero. PC só são atribuídos após concluir todos os tabuleiros; PT parciais são provisórios.
+- Classificação por PC, PT, vitórias e soma dos PC dos adversários (BH local). Empates absolutos compartilham posição. Pontuação individual e por ordem de tabuleiro, CSV e impressão. A área coletiva possui seu próprio telão (confrontos, classificação e pontuação individual).
+- Os dados coletivos integram o backup **completo** JSON v9; os backups individuais continuam separados. Não há integração do Elo permanente, TRF, premiações ou certificados dos torneios individuais com os coletivos nesta versão. Não há eliminatórias coletivas.
+
+### Rotação automática no Modo Telão — v2.5.0
+
+Abra **Rotação automática**, marque duas ou mais visualizações e defina o intervalo de 5 a 300 segundos (15 por padrão). Clique em Iniciar; é possível pausar ou avançar uma tela manualmente. A seleção e a rotação ficam na janela de apresentação e não alteram os dados do torneio. O HTML exportado continua sendo uma captura estática da visualização atual. Navegadores podem suspender temporizadores de abas em segundo plano; mantenha o telão visível. Nenhuma sincronização entre aparelhos.
+
 ### Central de documentos — v2.4.0
 
 Acesse **Modo Avançado → Documentos → Abrir central de documentos**. A aba pode ser habilitada no Modo Simples pelo seletor de interface. Os documentos são preparados a partir do torneio salvo no navegador, sem alterar seus resultados.
@@ -64,7 +77,7 @@ Personalize instituição, local, data/período, logotipo (PNG/JPEG/WebP até 2 
 
 A aplicação salva os dados automaticamente no armazenamento local do navegador (`chessking-v1`). Use **Dados e backups** para exportar um torneio ou todos os dados em JSON, consultar a situação do armazenamento e configurar lembretes.
 
-- Importação com prévia e validação de JSON v1–v8 (até 32 MiB, sujeita à quota do navegador).
+- Importação com prévia e validação de JSON v1–v9 (até 32 MiB, sujeita à quota do navegador).
 - Adicionar sem duplicar (padrão), adicionar como cópias ou restaurar todos os dados de um backup completo mediante confirmação.
 - Duplicidade por identidade original do torneio, não pelo nome; não há fusão automática de resultados. O backup individual não substitui todos os dados.
 - Avisos de falha de gravação e proteção contra sobrescrita acidental entre abas. Use apenas uma janela de edição; o telão e os documentos são de leitura.
@@ -119,9 +132,9 @@ Referências: [Sistema Dutch](https://handbook.fide.com/chapter/C0403202602) · 
 | 2.1.0 | Concluída | Modos Simples/Avançado, abas personalizáveis e quadro visual PNG/SVG. |
 | 2.2.2 | Concluída | Central de dados, validação JSON, duplicidades, recuperação e lembretes. |
 | 2.3.0 | Concluída | Modo Telão local, quatro visualizações, HTML estático e impressão/PDF. |
-| **2.4.0** | **Implementada** | Central de documentos, listas, fichas por mesa, relatórios, certificados e personalização. |
-| 2.5.0 | Próxima | Torneios por equipes. |
-| 2.6.0 | Planejada | Eventos multicategorias com competições independentes. |
+| 2.4.0 | Concluída | Central de documentos, listas, fichas por mesa, relatórios, certificados e personalização. |
+| **2.5.0** | **Implementada** | Torneios por equipes (suíço, turno e returno), pontuação coletiva e individual, rotação automática no Telão. |
+| 2.6.0 | Próxima | Eventos multicategorias com competições independentes. |
 | 2.7.0 | Planejada | Estatísticas avançadas, histórico de confrontos e comparações. |
 | 2.8.0 | Planejada | Arbitragem local avançada e identificação de inconsistências. |
 | 3.0.0 | Planejada | Consolidação, estabilidade, desempenho e documentação. |

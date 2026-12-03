@@ -2,7 +2,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.ChessInterface=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const CORE=['players','rounds','rank'];
-const OPTIONAL={cross:'Tabela cruzada',registry:'Cadastro permanente',awards:'Premiações',arbitration:'Arbitragem',exchange:'Intercâmbio',documents:'Documentos'};
+const OPTIONAL={cross:'Tabela cruzada',registry:'Cadastro permanente',awards:'Premiações',arbitration:'Arbitragem',exchange:'Intercâmbio',documents:'Documentos',teams:'Equipes'};
 function normalize(p){return {mode:p?.mode==='advanced'?'advanced':'simple',extras:Object.keys(OPTIONAL).filter(k=>Array.isArray(p?.extras)&&p.extras.includes(k))};}
 function visible(p,k){p=normalize(p);return CORE.includes(k)||p.mode==='advanced'||p.extras.includes(k);}
 const xml=s=>String(s??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));

@@ -1,6 +1,6 @@
 # ♞ ChessKing — Segundo Roadmap Oficial
 
-**Estado atual:** v2.4.0 implementada; próximas etapas planejadas. Testes práticos da versão continuam recomendados.
+**Estado atual:** v2.5.0 implementada; próximas etapas planejadas. Testes práticos da versão continuam recomendados.
 
 ## Objetivo geral
 
@@ -82,6 +82,10 @@ A apresentação abre uma janela de leitura do torneio selecionado, acessível n
 
 Disponível na aba Documentos do Avançado ou como aba opcional do Simples. Listas de inscrição e presença, fichas por mesa, relatórios de rodada, classificação e individuais, certificados de participação e premiação após a conclusão. Seleção de participantes e grupos; instituição, data, local, logotipo local e responsáveis opcionais. A prévia é de leitura; exporta HTML estático e PDF pelo diálogo de impressão do navegador. Não exige bibliotecas externas, contas ou conexão.
 
+## Torneios por equipes e rotação automática (v2.5.0)
+
+Área coletiva independente no Avançado (opcional no Simples), cadastro de equipes e escalações, suíço automático/manual e turno/returno, pontuação 2/1/0 por confronto e pontos de tabuleiro, classificação coletiva e individual. Telão local com rotação configurável de 5–300 segundos, seleção de telas, pausa e avanço manual. Backup completo JSON v9 inclui torneios coletivos; importação v1–v9. Integração coletiva com certificados, TRF e Elo permanente não incluída nesta etapa. Nenhum servidor.
+
 ## Planejamento por versão
 
 | Versão | Planejamento |
@@ -91,7 +95,7 @@ Disponível na aba Documentos do Avançado ou como aba opcional do Simples. List
 | **2.2.2** | Implementada — gestão local de dados: prévia JSON, validação, duplicidades, restauração completa e lembretes |
 | **2.3.0** | Implementada — modo telão no mesmo dispositivo, quatro vistas, HTML estático e impressão/PDF (sem sincronização entre dispositivos) |
 | **2.4.0** | Implementada — oito tipos de documentos, seleção individual/em lote, personalização, HTML estático e impressão/Salvar PDF pelo navegador |
-| **2.5.0** | Torneios por equipes |
+| **2.5.0** | Implementada — suíço coletivo e calendário turno/returno, escalações, reservas, resultados por tabuleiro, classificação, CSV, telão coletivo e rotação automática; backups completos v9 |
 | **2.6.0** | Eventos com múltiplas categorias independentes |
 | **2.7.0** | Estatísticas avançadas, histórico de confrontos e comparações |
 | **2.8.0** | Arbitragem local avançada: conferência, auditoria e identificação de inconsistências |
