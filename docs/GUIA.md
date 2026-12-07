@@ -1,4 +1,4 @@
-# ♞ ChessKing — Guia de utilização v3.1.1
+# ♞ ChessKing — Guia de utilização v3.2.0
 
 [**Abrir o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
@@ -82,9 +82,9 @@ O motor suíço é inspirado no Dutch 2026, não é homologado pela FIDE e não 
 
 Abra **Modo Avançado → Conectividade** ou habilite o atalho nas preferências do Simples. Escolha uma competição individual ou por equipes e clique em **Preparar envio (.json)**. A aplicação gera um pacote próprio e registra a revisão original neste navegador. É necessário HTTPS ou localhost para o hash. Não altere a competição original enquanto estiver em colaboração; os outros torneios podem continuar sendo administrados. Guarde também um backup comum completo.
 
-O futuro Host deverá importar o envio e devolver um pacote de retorno compatível. Em **Importar retorno do Host**, escolha esse arquivo, confira a prévia, exporte um backup atual e confirme. Somente a competição original é substituída, preservando seu ID, os outros torneios e as referências dos eventos. Cadastros permanentes não são criados ou alterados pelo retorno. Se o registro local for perdido, cancelado, substituído por um novo envio ou se a competição original divergir, a incorporação será recusada. O registro não integra o backup JSON v10. Não se trata de um arquivo assinado; aceite apenas arquivos confiáveis.
+O Host incorporado pode importar o envio e devolver um pacote de retorno compatível. Em **Importar retorno do Host**, escolha esse arquivo, confira a prévia, exporte um backup atual e confirme. Somente a competição original é substituída, preservando seu ID, os outros torneios e as referências dos eventos. Cadastros permanentes não são criados ou alterados pelo retorno. Se o registro local for perdido, cancelado, substituído por um novo envio ou se a competição original divergir, a incorporação será recusada. O registro não integra o backup JSON v10. Não se trata de um arquivo assinado; aceite apenas arquivos confiáveis.
 
-Nesta versão a interface prepara a transferência, não abre sessões ou conexões reais. Host, Live, convites e sincronização estão planejados no [Roadmap III](ROADMAP-III.md). Nenhum recurso local requer API externa, internet durante o gerenciamento ou RAM na Discloud.
+A interface Core prepara a transferência, não abre sessões diretamente. O [Host](HOST.md) incorporado oferece convites e sincronização LAN no painel próprio. A interface compartilhada e o Live seguem planejados no [Roadmap III](ROADMAP-III.md). Nenhum recurso local requer API externa, internet durante o gerenciamento ou RAM na Discloud.
 
 ---
 **Desenvolvido por Prof.º Vinícius de Moraes © 2026**

@@ -1,6 +1,6 @@
-# ChessKing — Organização do código (v3.1.1)
+# ChessKing — Organização do código (v3.2.0)
 
-A aplicação continua estática, sem build, sem servidor obrigatório e sem dependências externas. O GitHub Pages serve a raiz do repositório. As páginas públicas e o manifesto permanecem nos mesmos endereços, preservando o escopo e a identidade da PWA.
+O Core continua estático, sem build, sem servidor obrigatório e sem dependências externas. O GitHub Pages mantém os endereços existentes. `npm run build:web` gera uma distribuição estática por lista explícita de arquivos, sem servidor, SQLite ou segredos; não muda automaticamente o modo de publicação. As páginas públicas e o manifesto permanecem nos mesmos endereços, preservando o escopo e a identidade da PWA.
 
 | Local | Responsabilidade |
 |---|---|
@@ -22,6 +22,20 @@ A aplicação continua estática, sem build, sem servidor obrigatório e sem dep
 
 Os scripts de lógica reutilizável conservam a exportação CommonJS/UMD existente, quando aplicável; as páginas carregam scripts clássicos na ordem das dependências. `core/app.js` continua sendo o controlador central: a reorganização não o divide nem converte a aplicação para módulos ES. Os caminhos dos scripts em HTML são relativos às páginas, não à raiz do domínio. As dependências locais de CommonJS são relativas ao arquivo que faz a importação.
 
-O futuro ChessKing Host poderá reutilizar o motor e os módulos de validação de uma versão específica do Core. A mudança de caminhos não modifica o contrato de transferência v1, o backup JSON v10, os identificadores das competições nem a chave `chessking-v1`. O Host e o Live não são implementados nesta versão.
+O Host incorporado importa diretamente os motores do Core, sem cópia em `vendor/chessking/`. A mudança de caminhos não modifica o contrato de transferência v1, o backup JSON v10, os identificadores das competições nem a chave `chessking-v1`. O Host funciona em seu painel próprio. A adaptação da interface completa e o Live ainda não foram implementados.
 
-Ao acrescentar ou mover um recurso usado no navegador, ajuste os HTML correspondentes, o manifesto se necessário, a lista de cache em `sw.js` e os testes. Execute `node --test tests/*.cjs` a partir da raiz. Preserve os quatro endereços públicos e a identidade da PWA.
+Ao acrescentar ou mover um recurso usado no navegador, ajuste os HTML correspondentes, o manifesto se necessário, a lista de cache em `sw.js` e os testes. Execute `npm test` com Node 22.13+ para as suítes Core, Host e integração. Preserve os quatro endereços públicos e a identidade da PWA.
+
+## Servidor e distribuições
+
+| Local | Responsabilidade |
+|---|---|
+| `server.js` | Entrada do Host, portas e ciclo de vida |
+| `server/host/` | SQLite, HTTP, operações, permissões, SSE, exportações e QR |
+| `server/host/frontend/` | Painéis próprios do Host, árbitro e Display |
+| `platforms/windows/` | Lançador Go portátil |
+| `vendor/qr/` | Biblioteca QR e respectivas licenças |
+| `tests/host/`, `tests/integration/` | Regressão do Host e integração |
+| `scripts/` | Testes com prazo, build Windows e staging Web |
+
+O SQLite continua em `data/chessking-host.db`, e a administração continua restrita ao loopback. A PWA não é servida pelo Host nesta etapa: origens e armazenamentos continuam separados. A distribuição web não contém o servidor; a distribuição Host incorpora os módulos compartilhados e o runtime. O repositório auxiliar permanece como referência até validação real.

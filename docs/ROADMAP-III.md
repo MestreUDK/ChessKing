@@ -1,42 +1,53 @@
-# ♞ ChessKing — Roadmap III: conectividade e colaboração
+# ♞ ChessKing — Roadmap III: ecossistema unificado
 
-O ChessKing Core permanece uma PWA independente, gratuita e offline. O terceiro roadmap acrescenta colaboração opcional, sem alocação adicional de RAM na Discloud. Nenhuma funcionalidade local depende de um servidor, de contas ou de Supabase.
+O modo Local permanece independente e offline, sem contas obrigatórias. Host é colaboração LAN com SQLite, Live será colaboração online com Supabase. Display é a interface de acompanhamento nos três ambientes. Simples/Avançado é uma preferência de interface independente do ambiente. Meta: 0 MB de RAM adicional na Discloud e nenhum custo recorrente obrigatório, sujeito aos limites dos serviços gratuitos.
 
-| Versão Core | Situação | Objetivo |
+## Fundação e maturação
+
+| Marco | Situação | Objetivo |
 |---|---|---|
-| 3.1.0 | Implementada | Provedor local comum, Central de Conectividade, protocolo de transferência manual de uma competição e retorno protegido contra divergência. |
-| 3.1.1 | Implementada | Manutenção estrutural: organização do repositório, sem novas funções de conectividade. |
-| 3.2.0 | Planejada | ChessKing Host (primeira versão de desenvolvimento), servidor Node.js local, SQLite, importação e retorno de competições; interface servida pelo Host. |
-| 3.3.0 | Planejada | Sessões colaborativas, convites individuais, nomes/apelidos, permissões, registro de resultados e ocorrências. |
-| 3.4.0 | Planejada | ChessKing Display em outros aparelhos, atualizações e rotação automática. |
-| 3.5.0 | Planejada | Reconexão, fila persistente, conflitos, auditoria, recuperação e distribuição portátil para Windows. |
-| 3.6.0 | Planejada | ChessKing Live experimental com Supabase Free, sujeito à viabilidade e limites. |
-| 3.7.0 | Planejada | Acompanhamento público opcional, links e QR Codes. |
-| 3.8.0 | Planejada | Retenção, encerramento e recuperação de sessões remotas; monitoramento de disponibilidade do banco. |
-| 4.0.0 | Planejada | Consolidação do ecossistema, revisão de segurança, compatibilidade e documentação. |
+| Core 3.1.0 | Implementada | Provedor local e transferência v1 |
+| Core 3.1.1 | Implementada | Organização estrutural |
+| Host 0.1.x | Validada pelo usuário | Servidor, SQLite e pacote Windows |
+| Host 0.2.x | Validada pelo usuário | Convites, permissões, exportações, ocorrências e auditoria |
+| Host 0.3.x | Validada pelo usuário | Display, espectadores, SSE |
+| Host 0.4.x | Validada pelo usuário | Revisões, recibos, fila, integridade, segurança e abas |
 
-## Arquitetura e repositórios
+Histórico: [Host independente](HOST-HISTORICO.md).
 
-- **ChessKing Core**: repositório `MestreUDK/ChessKing`, GitHub Pages, dados locais e backups JSON. O modo colaborativo é opcional no Avançado (também habilitável no Simples).
-- **ChessKing Host**: novo repositório `MestreUDK/ChessKing-Host`, inicialmente Node.js + SQLite, com interface e motor compatíveis de uma versão específica do Core. Servidor local no computador do organizador, navegadores na mesma rede, sem internet. Portabilidade para Windows após testes.
-- **ChessKing Live**: futura interface no repositório principal; Supabase PostgreSQL, Auth, Realtime, RLS e operações validadas no servidor. Não é necessário contratar API da Discloud. A pausa do plano Free é uma limitação; avaliar health check leve via GitHub Actions, sem garantia de manter o projeto ativo. Não há integração ou credenciais nesta versão.
-- **ChessKing Display**: interface de visualização integrada, sem servidor próprio; futuramente acessará o Host ou Live.
+## Integração
 
-## Sessões colaborativas (especificação inicial, não implementada)
+| Versão | Situação | Objetivo |
+|---|---|---|
+| 3.2.0 | Implementada no código; validação da distribuição pendente | Unificação dos repositórios, motores únicos, testes e build Windows. Painéis ainda separados. |
+| 3.2.1 | Planejada | Contratos de provedores, operações assíncronas e estado confirmado |
+| 3.3.0 | Planejada | Modo Host integrado à interface Core e criação direta de torneios |
+| 3.3.1 | Planejada | Equipes, eventos, cadastro, documentos, estatísticas e backups integrados |
+| 3.3.2 | Planejada | Equivalência funcional, migração e consolidação |
 
-O organizador cria uma sessão e importa uma competição. O Host passa a ser a autoridade de gravação durante a sessão, com persistência em SQLite. Não editar a cópia local em paralelo. Os árbitros acessam a interface servida pelo Host no IP da rede local, por chave, link ou QR Code, e informam nome/apelido. Não há conta tradicional. Convites de edição são individuais, de uso único, com prazo e revogação; credenciais de sessão aleatórias e independentes do nome. O organizador mantém controle, pode conceder/revogar acesso, definir mesas, acompanhar presença e encerrar a sessão.
+## Multiplataforma
 
-| Papel | Permissões iniciais |
+| Versão | Objetivo planejado |
 |---|---|
-| Organizador | Controle completo, convites, regras, backup e encerramento. |
-| Auxiliar | Ações delegadas explicitamente pelo organizador. |
-| Árbitro | Resultados e ocorrências das mesas autorizadas; correções e conferência só se delegadas. |
-| Espectador / Display | Somente leitura dos campos autorizados, sem cadastro permanente, dados pessoais desnecessários ou edição. |
+| 3.4.0 | Desktop Windows, janela própria e servidor integrado |
+| 3.4.1 | Distribuição portátil/instalável e Releases |
+| 3.5.0 | Android experimental com servidor local e SQLite, runtime a validar |
+| 3.5.1 | Testes de hotspot, ciclo de vida, compatibilidade e recuperação |
+| 3.5.2 | Consolidação Host Windows/Android |
 
-O servidor valida permissões e regras a cada operação. Revisões por partida, IDs de operação únicos, gravação transacional e confirmação após persistência evitam sobrescrita silenciosa. Desconexão não equivale a confirmação; recuperação mediante reconsulta e reenvio idempotente. O organizador pode pausar/bloquear/encerrar uma sessão e exportar o retorno ao Core. Histórico registra o identificador e o nome do responsável. Rede local HTTP não é criptografada: estudar HTTPS, manter rede privada confiável, não expor o Host à internet e testar firewall. Live exigirá HTTPS e políticas de autorização próprias.
+## Live e consolidação
 
-## Escopo da v3.1.0
+| Versão | Objetivo planejado |
+|---|---|
+| 3.6.0 | Infraestrutura Supabase: PostgreSQL, Auth, RLS, funções e ambiente de desenvolvimento |
+| 3.6.1 | Live experimental: criação de sessões, convites e edição remota |
+| 3.6.2 | Realtime, revisões, auditoria, idempotência e fila |
+| 3.7.0 | Display online, compartilhamento opcional por link e QR |
+| 3.8.0 | Retenção, exportação, recuperação e disponibilidade |
+| 4.0.0 | Consolidação Web, Windows, Android, Local, Host, Live e Display |
 
-O provedor local preserva `chessking-v1`; as páginas locais usam a mesma interface de leitura. A transferência v1 cobre uma competição individual ou coletiva por vez, com cadastros vinculados necessários, sem transportar agrupamentos multicategorias. A incorporação preserva a identidade original e os agrupamentos locais. O backup JSON v10 permanece independente. O arquivo de transferência não é assinado nem é um convite. Consulte [PROTOCOLO.md](PROTOCOLO.md) para os contratos técnicos.
+O projeto Supabase está reservado pelo mantenedor, mas ainda não configurado. Auth do organizador apenas no Live é uma proposta; árbitros por convite e autenticação técnica sem conta tradicional, espectadores somente leitura. Validar políticas RLS, autorização e regras em funções servidoras; não incorporar chaves privilegiadas ao cliente. Medir limites Free, considerar pausa e monitorar disponibilidade sem prometer impedir pausas. Não expor o Host LAN diretamente à internet.
 
-As próximas etapas são planejamento, não serviços já disponíveis. As metas são custo adicional mensal de R$ 0 e RAM adicional de 0 MB na Discloud, sujeitas às condições de serviços gratuitos.
+## Contratos e autoridade
+
+Cada campeonato tem uma autoridade de gravação por vez. O Core usa `chessking-v1`, backup JSON v10 e transferência v1; Host usa SQLite, permissões, revisões por partida, transações e SSE. O Live deverá usar HTTPS, transações e autorização no servidor, com Realtime como notificação. Nenhuma troca automática de autoridade durante falha de rede. A transferência manual continua disponível para migração/recuperação. A unificação da interface virá por comandos explícitos, não por sobrescrita remota indiscriminada de snapshots. Veja [protocolo](PROTOCOLO.md), [API do Host](HOST-API.md) e [migração](HOST-INTEGRACAO.md).
