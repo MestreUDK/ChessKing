@@ -1,5 +1,5 @@
 /* ChessKing — cache atômico de cada versão, isolado pelo escopo da PWA. */
-const VERSION='3.1.1';
+const VERSION='3.2.0';
 const PREFIX='chessking-app:'+self.registration.scope+':';
 const CACHE=PREFIX+VERSION;
 const FILES=['./','./index.html','./documents.html','./assets/css/documents.css','./modules/documents/documents.js','./modules/documents/documents-page.js','./display.html','./assets/css/display.css','./modules/display/display.js','./modules/display/display-page.js','./statistics.html','./assets/css/statistics.css','./modules/statistics/statistics.js','./modules/statistics/statistics-page.js','./assets/css/style.css','./core/app.js','./modules/connectivity/local.js','./modules/connectivity/transfer.js','./core/interface.js','./modules/backup/backup.js','./modules/teams/teams.js','./modules/teams/teams-ui.js','./modules/events/events.js','./modules/events/events-ui.js','./core/engine.js','./modules/players/registry.js','./modules/players/categories.js','./modules/arbitration/arbitration.js','./modules/exchange/exchange.js','./manifest.webmanifest','./assets/icons/icon.svg','./assets/icons/icon-192.png','./assets/icons/icon-512.png'];

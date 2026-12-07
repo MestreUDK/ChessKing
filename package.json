@@ -1,0 +1,17 @@
+{
+  "name": "chessking",
+  "version": "3.2.0",
+  "private": true,
+  "description": "ChessKing — Core offline e Host local no mesmo repositório",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node scripts/run-tests.cjs",
+    "test:core": "node scripts/run-tests.cjs core",
+    "test:host": "node scripts/run-tests.cjs host",
+    "build:web": "node scripts/build-web.cjs"
+  },
+  "license": "MIT"
+}

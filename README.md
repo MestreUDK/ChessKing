@@ -2,9 +2,17 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 3.1.1 · PWA estática · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 3.2.0 · PWA offline e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
-O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. Funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
+O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. O modo Local funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. O Host opcional usa Node.js e SQLite na rede local. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
+
+## Ambientes de trabalho
+
+- **Local:** abra o site ou `index.html`; armazenamento e recursos offline preservados.
+- **Host:** servidor opcional do mesmo repositório, ainda com painel próprio. Distribuição portátil `ChessKing-v3.2.0-Host-windows-x64`, com Node.js e SQLite incorporados, acessível no navegador. Importe a competição preparada na Central de Conectividade. Consulte [Guia do Host](docs/HOST.md) e [migração](docs/HOST-INTEGRACAO.md).
+- **Live:** planejado; não há Supabase ativo nem credenciais nesta versão.
+
+O modo Simples/Avançado é independente do ambiente de trabalho. A criação direta de torneios no Host e a janela própria são etapas seguintes. Não exponha o Host à internet; use rede privada confiável, pois o HTTP da LAN não é criptografado.
 
 ## Funcionalidades
 
@@ -185,16 +193,16 @@ As propostas experimentais v2.2.0 e v2.2.1 com integração em nuvem foram desca
 |---|---|---|
 | **3.1.0** | Implementada | Provedor local comum, Central de Conectividade e transferência manual de competições com verificação de identidade e revisão. |
 | **3.1.1** | Implementada | Reorganização de arquivos por responsabilidade, sem mudanças nas regras ou dados. |
-| 3.2.0 | Planejada | ChessKing Host — servidor local e SQLite. |
-| 3.3.0 | Planejada | Sessões, convites, árbitros e permissões. |
-| 3.4.0 | Planejada | ChessKing Display sincronizado entre aparelhos. |
-| 3.5.0 | Planejada | Reconexão, conflitos, recuperação e Host portátil. |
-| 3.6.0 | Planejada | ChessKing Live experimental (Supabase). |
-| 3.7.0 | Planejada | Acompanhamento público e QR Code. |
-| 3.8.0 | Planejada | Gestão, retenção e monitoramento remoto. |
+| **3.2.0** | Implementada | Repositório único, Host 0.4.3-dev incorporado e motores compartilhados; painéis ainda separados. |
+| 3.2.1–3.3.2 | Planejada | Provedores, Host na interface Core, módulos avançados e consolidação. |
+| 3.4.x | Planejada | Desktop Windows com janela própria e distribuição integrada. |
+| 3.5.x | Planejada | Android com servidor local e testes multiplataforma. |
+| 3.6.x | Planejada | Live experimental (Supabase), autenticação, RLS, Realtime e integridade. |
+| 3.7.0 | Planejada | Display online e compartilhamento. |
+| 3.8.0 | Planejada | Retenção, recuperação e monitoramento remoto. |
 | 4.0.0 | Planejada | Consolidação do ecossistema. |
 
-**Central de Conectividade:** no Avançado (opcional no Simples), prepare um envio de uma competição individual ou coletiva para o futuro Host. O retorno de um pacote compatível substitui somente a competição original, após conferir identidade, revisão e registro local do envio. Alterações locais conflitantes são recusadas. O registro de envio fica no navegador, fora do backup comum; mantenha um backup JSON v10 separado. O arquivo não é assinado e deve vir de origem confiável. Nesta versão ainda não existem sessões, convites ou comunicação real entre aparelhos; Host e Live continuam planejados.
+**Central de Conectividade:** no Avançado (opcional no Simples), prepare um envio de uma competição individual ou coletiva para o Host. O retorno de um pacote compatível substitui somente a competição original, após conferir identidade, revisão e registro local do envio. Alterações locais conflitantes são recusadas. O registro de envio fica no navegador, fora do backup comum; mantenha um backup JSON v10 separado. O arquivo não é assinado e deve vir de origem confiável. O Host já oferece sessões colaborativas, convites e Display pela LAN no painel próprio. O Core ainda usa transferência manual; Live continua planejado.
 
 O Core permanece offline e independente. Consulte [ROADMAP-II.md](docs/ROADMAP-II.md), [ROADMAP-III.md](docs/ROADMAP-III.md), [GUIA.md](docs/GUIA.md) e [PROTOCOLO.md](docs/PROTOCOLO.md). O ChessKing é uma ferramenta de organização e arbitragem, não um aplicativo para jogar xadrez; cronômetro integrado não está previsto.
 
@@ -204,4 +212,4 @@ O Core permanece offline e independente. Consulte [ROADMAP-II.md](docs/ROADMAP-I
 
 ## Estrutura do repositório
 
-As quatro páginas HTML públicas, o manifesto e o service worker ficam na raiz para preservar os endereços e o escopo da PWA. O código principal fica em `core/`, os recursos independentes em `modules/`, os estilos e ícones em `assets/`, a documentação em `docs/` e os testes em `tests/`. Não há etapa de build. Consulte [Arquitetura](docs/ARQUITETURA.md).
+As quatro páginas HTML públicas, o manifesto e o service worker ficam na raiz para preservar os endereços e o escopo da PWA. O código principal fica em `core/`, os recursos independentes em `modules/`, os estilos e ícones em `assets/`, a documentação em `docs/` e os testes em `tests/`. O modo Local não exige build. O Host fica em `server/host/` e o lançador Windows em `platforms/windows/`. Consulte [Arquitetura](docs/ARQUITETURA.md).
