@@ -1,0 +1,27 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const root=path.resolve(__dirname,'../..');
+const H=require('../../server/host/core'),{openStore}=require('../../server/host/database'),{createServer}=require('../../server/host/http');
+const {buildWeb,entries}=require('../../scripts/build-web.cjs');
+test('Host usa os mesmos objetos CommonJS do Core, sem cópia vendorizada',()=>{
+ for(const [key,file] of Object.entries({E:'core/engine.js',T:'modules/teams/teams.js',A:'modules/arbitration/arbitration.js',F:'modules/connectivity/transfer.js',B:'modules/backup/backup.js'}))assert.strictEqual(H[key],require(path.join(root,file)),key);
+ assert(!fs.existsSync(path.join(root,'vendor/chessking')));
+ assert.equal(require('../../package.json').version,'3.2.0');
+});
+test('distribuição web contém apenas recursos públicos e todos os arquivos do precache',t=>{
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'ckweb-'));t.after(()=>fs.rmSync(tmp,{recursive:true,force:true}));const target=buildWeb(path.join(tmp,'web'));
+ assert.deepEqual(fs.readdirSync(target).sort(),[...entries].sort());
+ const sw=fs.readFileSync(path.join(target,'sw.js'),'utf8');for(const [,f] of sw.matchAll(/'\.\/([^']+)'/g))assert(fs.existsSync(path.join(target,f)),f);
+ for(const f of ['server','server.js','vendor','data','tests','package.json','.github','platforms'])assert(!fs.existsSync(path.join(target,f)),f);
+ assert.throws(()=>buildWeb(target),/destino/);
+});
+test('HTTP integrado mantém painel administrativo separado da LAN e não serve arquivos do repositório',async t=>{
+ const store=openStore(':memory:'),admin=createServer(store),lan=createServer(store,{admin:false});
+ t.after(async()=>{try{await Promise.all([admin,lan].map(s=>new Promise(r=>{s.close(r);s.closeAllConnections();})));}finally{store.stop();}});
+ await Promise.all([admin,lan].map(s=>new Promise((r,j)=>{s.once('error',j);s.listen(0,'127.0.0.1',r);})));const base=s=>'http://127.0.0.1:'+s.address().port;
+ const get=(s,p)=>fetch(base(s)+p,{signal:AbortSignal.timeout(5000)});
+ const health=await(await get(admin,'/api/v1/health')).json();assert.equal(health.version,'3.2.0');assert.equal(health.host,'0.4.3-dev');assert.equal(health.mode,'admin');
+ assert.match(await(await get(admin,'/')).text(),/Central de sessões/);assert.match(await(await get(lan,'/')).text(),/ChessKing Display/);
+ for(const s of [admin,lan])for(const p of ['/server.js','/package.json','/core/engine.js','/data/chessking-host.db','/vendor/qr/QRCode/index.js'])assert([403,404].includes((await get(s,p)).status),p);
+ assert.equal((await get(lan,'/api/v1/config')).status,403);
+});
