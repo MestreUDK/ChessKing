@@ -8,7 +8,7 @@ test('manifesto mantém identidade e ícones existentes; cache inclui todos os n
  for(const f of [...files('core'),...files('modules'),...files('assets')])assert(paths.has(f),f);
  for(const i of manifest.icons){assert(paths.has(i.src));assert(fs.existsSync(path.join(dir,i.src)));}
  for(const f of paths)assert(fs.existsSync(path.join(dir,f)),f);
- assert.match(source,/VERSION='3\.1\.1'/);
+ assert.match(source,/VERSION='3\.2\.0'/);
 });
 test('scripts das quatro páginas carregam em ordem e expõem módulos globais',()=>{
  const expected={'index.html':['ChessEngine','ChessBackup','ChessTransfer','ChessConnectivityLocal'],'display.html':['ChessEngine','ChessDisplay','ChessConnectivityLocal'],'documents.html':['ChessEngine','ChessDocuments','ChessConnectivityLocal'],'statistics.html':['ChessEngine','ChessStatistics','ChessConnectivityLocal']};
