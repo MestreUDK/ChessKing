@@ -47,7 +47,7 @@ function meetingEditor(c,g){
 }
 function eventCSV(rows){const cell=x=>{if(typeof x==='number')return String(x);let s=String(x??'');if(/^[\s\u0000-\u001f\ufeff]*[=+\-@]/u.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};const blob=new Blob(['\uFEFF'+rows.map(r=>r.map(cell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}),a=el('a');a.href=URL.createObjectURL(blob);a.download='ChessKing-Evento.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);}
 function renderMeetings(c){const box=$('meetings-content');box.replaceChildren(el('h2','Eventos multicategorias'),btn('+ Novo evento',()=>meetingEditor(c,null)),btn('Atualizar',refreshAdvanced,true));pendingControls(box);for(const g of c.meetings){const card=el('div',undefined,'game');card.append(el('h3',g.name),btn('Editar evento',()=>meetingEditor(c,g),true),btn('Remover agrupamento',async()=>{if(!confirm('Remover apenas o agrupamento? As competições serão preservadas.'))return;try{await submitCatalog({type:'removeMeeting',id:g.id},c.revision);await refreshAdvanced();}catch(e){status(e.message,true);}},true),table(['Competição','Sistema','Mesas previstas','Rodadas concluídas','Situação'],g.rows.map(r=>[r.name,r.format,r.count?r.start+'–'+r.end:'—',r.done+'/'+r.total,r.closed?'Concluída':'Em andamento'])));for(const [a,b] of g.overlaps)card.append(el('p','Sobreposição de mesas: '+a+' / '+b,'error'));for(const x of g.conflicts.confirmed)card.append(el('p','Cadastro inscrito em mais de uma competição: '+x.name+' · '+x.competitions.join(' / '),'error'));for(const x of g.conflicts.possible)card.append(el('p','Possível coincidência de nome: '+x.name+' · '+x.competitions.join(' / ')));if(g.tables.length){const head=['Competição','Rodada','Mesa geral','Mesa interna','Brancas','Pretas','Resultado'];card.append(el('h4','Mapa das mesas · última rodada de cada competição'),table(head,g.tables),btn('Exportar mapa CSV',()=>eventCSV([head,...g.tables]),true));}if(g.awards.length)card.append(el('h4','Premiação calculada'),table(['Competição','Grupo','Participante','Prêmio','Situação'],g.awards.map(r=>[r.competition,r.group,r.name,r.place,r.closed?'Concluído':'Provisório'])));box.append(card);}if(!c.meetings.length)box.append(el('p','Nenhum evento criado.'));}
-function renderData(){const box=$('data-content');box.replaceChildren(el('h2','Dados e relatórios'),el('p','Os relatórios consultam as competições confirmadas no SQLite. Atualize a página de relatório para buscar novos resultados.'),reportLink('Abrir estatísticas avançadas','/reports/statistics.html'),el('p','Backup de competições, cadastro e eventos, compatível com o modo Local. Não inclui credenciais, histórico de operações nem fila de colaboração.'),reportLink('Baixar backup geral JSON','/api/v1/catalog/backup'),el('p','Para recuperação completa do Host, encerre o servidor e copie a pasta data inteira.'));}
+function renderData(){const box=$('data-content');box.replaceChildren(el('h2','Dados e relatórios'),el('p','Os relatórios consultam as competições confirmadas no SQLite. Atualize a página de relatório para buscar novos resultados.'),reportLink('Abrir estatísticas avançadas','/reports/statistics.html'),el('p','Backup de competições, cadastro e eventos, compatível com o modo Local. Não inclui credenciais, histórico de operações nem fila de colaboração.'),reportLink('Baixar backup geral JSON','/api/v1/catalog/backup'),el('p','Para recuperação completa do Host, encerre o servidor e copie a pasta data inteira.'));renderBackupImport(box);}
 async function refreshAdvanced(){const tab=workspace.active();try{if(tab==='data'){renderData();return;}if(!['registry','meetings'].includes(tab))return;const c=await loadCatalog();if(workspace.active()!==tab)return;if(tab==='registry')renderRegistry(c);else renderMeetings(c);}catch(e){status(e.message,true);}}
 function setupAdvanced(){for(const id of ['registry','meetings','data'])$('tab-'+id).addEventListener('click',refreshAdvanced);$('workspace-tabs').addEventListener('keydown',()=>setTimeout(refreshAdvanced,0));}
 function renderAwards(parent,s,send){
@@ -74,4 +74,70 @@ function awardEditor(s,send){
   type.onchange=toggle;toggle();node.append(fieldControl('Nome do grupo',name),fieldControl('Critério',type),fieldControl('Número de premiados',top),vr,ar,br,btn('Remover grupo',()=>node.remove(),true));area.append(node);rows.push({node,id:g.id,name,type,top,value,min,max});
  }
  ed.content.append(area,btn('+ Grupo',()=>add(),true));for(const g of s.awards??[])add(g);ed.show();
+}
+const BACKUP_PENDING='chessking-host-backup-pending-v1';
+let backupBusy=false;
+function backupPending(){const raw=localStorage.getItem(BACKUP_PENDING);return raw?JSON.parse(raw):null;}
+function clearBackupPending(id){if(backupPending()?.operationId===id)localStorage.removeItem(BACKUP_PENDING);}
+function backupSummary(s){return [
+ ['Torneios individuais adicionados',s.individualAdded],['Torneios coletivos adicionados',s.teamAdded],['Competições preservadas',s.competitionsSkipped],['Cadastros adicionados',s.registryAdded],['Cadastros reutilizados',s.registryReused],['Cadastros conflitantes isolados',s.registryIsolated],['Eventos adicionados',s.meetingsAdded],['Eventos ignorados',s.meetingsSkipped]
+];}
+async function backupPost(path,raw){const c=await api('/config');return api(path,{method:'POST',headers:{'Content-Type':'application/json','X-ChessKing-CSRF':c.csrf},body:raw,signal:AbortSignal.timeout(60000)});}
+async function backupDigest(raw){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))),x=>x.toString(16).padStart(2,'0')).join('');}
+function renderBackupImport(parent){
+ const section=el('section',undefined,'game'),file=inputControl('backupFile','file'),mode=selectControl('backupMode',[['merge','Mesclar sem duplicar (recomendado)'],['copy','Criar cópias das competições e eventos']], 'merge'),area=el('div'),message=el('p');message.setAttribute('role','status');file.accept='.json,application/json';file.id='backup-import-file';
+ let preview=null,raw=null,version=0;
+ section.append(el('h2','Importar backup JSON'),el('p','Aceita backups do ChessKing Local ou Host. Nenhuma sessão existente é apagada ou substituída. Sessões novas entram sem convites; não mantenha a competição original em edição simultânea.'),fieldControl('Arquivo de backup (até 32 MiB)',file),fieldControl('Modo de importação',mode));
+ const previewBtn=btn('Analisar backup',async()=>{if(backupBusy)return;await perform(async()=>{
+  if(backupPending())throw Error('Há uma importação aguardando confirmação. Consulte o recibo ou retome antes de iniciar outra.');
+  const v=version;raw=await readFile();const p=await backupPost('/catalog/backup-preview?mode='+mode.value,raw);if(v!==version)return;preview=p;showPreview(p);
+ });});
+ const pendingBox=el('div');section.append(previewBtn,pendingBox,message,area);parent.append(section);
+ function invalidate(){version++;preview=null;raw=null;area.replaceChildren();}
+ file.onchange=mode.onchange=invalidate;
+ async function readFile(){const f=file.files[0];if(!f)throw Error('Escolha o arquivo JSON.');if(f.size>32*1024*1024)throw Error('O arquivo excede 32 MiB.');return f.text();}
+ async function perform(fn){if(backupBusy)return;backupBusy=true;file.disabled=mode.disabled=previewBtn.disabled=true;message.textContent='Processando…';try{await fn();if(message.textContent==='Processando…')message.textContent='';}catch(e){message.textContent=e.message;message.className='error';}finally{backupBusy=false;file.disabled=mode.disabled=previewBtn.disabled=false;showPending();}}
+ function showPreview(p){area.replaceChildren(el('h3','Prévia — nenhuma alteração realizada'),table(['Operação','Quantidade'],backupSummary(p.stats)),table(['Competição','Modalidade','Ação'],p.items.map(x=>[x.name,x.kind==='team'?'Equipes':'Individual',x.action==='add'?'Adicionar':x.reason])));
+  for(const w of p.warnings)area.append(el('p',w,'error'));
+  if(p.mode==='copy')area.append(el('p','As cópias compartilham a origem histórica para evitar dupla contagem de Elo. Elas serão sessões independentes.'));
+  area.append(btn('Confirmar importação',async()=>perform(async()=>{
+   if(backupPending())throw Error('Já existe uma importação pendente.');
+   if(preview!==p||raw===null)throw Error('Faça uma nova prévia.');
+   if(!confirm('Importar as competições e cadastros indicados? Nenhum dado existente será substituído.'))return;
+   const request={operationId:crypto.randomUUID(),mode:p.mode,token:p.token,hash:await backupDigest(raw),name:file.files[0]?.name??'backup.json'};
+   if(backupPending())throw Error('Outra aba iniciou uma importação.');
+   localStorage.setItem(BACKUP_PENDING,JSON.stringify(request));await commit(request,raw);
+  })));
+ }
+ async function commit(p,text){if(await backupDigest(text)!==p.hash)throw Error('O arquivo selecionado não é o mesmo da tentativa original.');const q=new URLSearchParams({mode:p.mode,preview:p.token,operation:p.operationId});const r=await backupPost('/catalog/backup-import?'+q,text);if(r.operationId!==p.operationId)throw Error('Recibo inválido. Consulte novamente.');complete(p,r);}
+ function complete(p,r){clearBackupPending(p.operationId);invalidate();message.className='';message.textContent='Importação confirmada no SQLite.';area.replaceChildren(el('h3','Resultado da importação'),table(['Operação','Quantidade'],backupSummary(r.stats)),btn('Abrir torneios',()=>{workspace.select('sessions');run(()=>refresh());},true));for(const w of r.warnings??[])area.append(el('p',w,'error'));status('Backup importado. Consulte a lista de torneios.');}
+ function showPending(){pendingBox.replaceChildren();let p;try{p=backupPending();}catch(e){pendingBox.append(el('p','Registro local de importação inválido. Preserve os dados e confira a importação.','error'));return;}if(!p)return;
+  pendingBox.append(el('p','Importação aguardando confirmação: '+p.name),btn('Consultar recibo',()=>perform(async()=>{const r=await api('/catalog/backup-receipt?operation='+encodeURIComponent(p.operationId));if(r.committed)complete(p,r);else message.textContent='Ainda não há recibo. Selecione o mesmo arquivo e retome a tentativa.';}),true),btn('Retomar importação',()=>perform(async()=>{const r=await api('/catalog/backup-receipt?operation='+encodeURIComponent(p.operationId));if(r.committed){complete(p,r);return;}await commit(p,await readFile());}),true),btn('Descartar tentativa local',()=>perform(async()=>{const r=await api('/catalog/backup-receipt?operation='+encodeURIComponent(p.operationId));if(r.committed){complete(p,r);return;}if(confirm('Não foi localizado um recibo. Descartar a tentativa local? Uma operação em andamento ainda pode ser gravada; confira a lista antes de importar novamente.')){clearBackupPending(p.operationId);invalidate();message.textContent='Tentativa descartada. Faça nova prévia.';}}),true));
+ }
+ showPending();
+}
+function availabilityEditor(s,send){
+ const ed=editor('Disponibilidade da próxima rodada','Salvar disponibilidade',(f,d)=>{const players=s.players.map((p,i)=>{const v=f.get('p'+i);return {id:p.id,active:v!=='inactive',points:['0','0.5','1'].includes(v)?Number(v):null};});send({type:'availability',players});d.close();});
+ ed.content.append(el('p','Folgas solicitadas valem uma rodada e são consumidas ao gerar o emparceiramento. Inativo permanece fora até ser reativado.'));
+ for(const [i,p] of s.players.entries())ed.content.append(fieldControl(p.name+' (#'+p.seed+')',selectControl('p'+i,[['normal','Jogar normalmente'],['0','Folga · 0 pt'],['0.5','Folga · ½ pt'],['1','Folga · 1 pt'],['inactive','Inativo']],p.active===false?'inactive':p.nextBye===undefined?'normal':String(p.nextBye))));
+ ed.show();
+}
+function renderManualActions(box,s,send){
+ if(s.canManual)box.append(btn('Montar próxima rodada manual',()=>manualPairEditor(s,send,false),true));
+ if(s.canReplacePairing)box.append(btn('Editar confrontos pendentes',()=>manualPairEditor(s,send,true),true));
+ if(s.kind==='individual'&&s.settings.format==='swiss'&&!s.reviewed&&s.round)for(const [i,g] of s.pairing.entries())if(!g.black)box.append(btn('Pontos da folga: '+(s.players.find(p=>p.id===g.white)?.name??'Jogador'),()=>{const ed=editor('Pontos da folga','Salvar',(f,d)=>{send({type:'editBye',round:s.round,game:i,points:Number(f.get('points'))});d.close();});ed.content.append(fieldControl('Pontos',selectControl('points',[[0,'0'],[.5,'½'],[1,'1']],String(g.byePoints))));ed.show();},true));
+}
+function manualPairEditor(s,send,replace){
+ const team=s.kind==='team',roster=team?s.teams:replace?s.players.filter(p=>s.pairing.some(g=>g.byeKind!=='requested'&&(g.white===p.id||g.black===p.id))):s.players.filter(p=>p.active!==false&&p.nextBye===undefined);
+ const options=roster.map((p,i)=>[p.id,p.name+' (#'+(p.seed??i+1)+')']),ids=roster.map(p=>p.id);
+ const draft=replace?s.pairing.filter(g=>g.byeKind!=='requested'):Array.from({length:Math.ceil(ids.length/2)},(_,i)=>({white:ids[i*2],black:ids[i*2+1]??null,byePoints:s.byePoints??1}));
+ const ed=editor(replace?'Editar confrontos pendentes':'Montar próxima rodada','Salvar emparceiramento',(f,d)=>{
+  const games=draft.map((g,i)=>({white:f.get('w'+i),black:g.black?f.get('b'+i):null,...(!g.black&&!team?{byePoints:Number(f.get('p'+i))}:{})}));const seen=games.flatMap(g=>g.black?[g.white,g.black]:[g.white]);if(seen.length!==ids.length||new Set(seen).size!==ids.length||seen.some(id=>!ids.includes(id)))throw Error('Distribua cada participante disponível exatamente uma vez.');
+  if(replace&&!confirm('Substituir os confrontos pendentes? Seleções de resultado ainda não salvas pelos árbitros serão invalidadas.'))return;
+  send({type:'manualPairing',games,replace,round:s.round,confirmExceptions:f.get('reason')?.trim().length>0,reason:f.get('reason')??''});d.close();workspace.select('rounds');
+ });
+ ed.content.append(el('p',team?'Cada equipe deve aparecer exatamente uma vez. Repetições serão recusadas pelo motor.':'As folgas solicitadas ficam reservadas. Confrontos repetidos serão recusados. Se houver exceções de cor ou de folga, informe a justificativa.'));
+ for(const [i,g] of draft.entries()){const row=el('div',undefined,'game');row.append(el('h3',g.black?'Confronto '+(i+1):'Folga'),fieldControl(team?'Equipe A':'Brancas / folga',selectControl('w'+i,options,g.white)));if(g.black)row.append(fieldControl(team?'Equipe B':'Pretas',selectControl('b'+i,options,g.black)));else if(!team)row.append(fieldControl('Pontos da folga',selectControl('p'+i,[[0,'0'],[.5,'½'],[1,'1']],String(g.byePoints))));ed.content.append(row);}
+ if(!team){const reason=inputControl('reason');reason.maxLength=300;ed.content.append(fieldControl('Justificativa para exceções (se aplicável)',reason));}
+ ed.show();
 }

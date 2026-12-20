@@ -32,7 +32,7 @@ function apply(catalog,command,sessions){
   const i=c.registry.findIndex(x=>x.id===p.id);if(i<0){check(c.registry.length<5000,'Limite de 5.000 cadastros.');c.registry.push(record);}else c.registry[i]=record;
  }else if(op==='saveMeeting'){
   const g=command.meeting;check(g&&uuid(g.id)&&typeof g.name==='string'&&Array.isArray(g.refs),'Evento inválido.');
-  const record={id:g.id,name:g.name.trim(),refs:g.refs.map(r=>({kind:r.kind,id:r.id,start:r.start}))};const i=c.meetings.findIndex(x=>x.id===g.id);if(i<0)c.meetings.push(record);else c.meetings[i]=record;
+  const record={id:g.id,name:g.name.trim(),refs:g.refs.map(r=>({kind:r.kind,id:r.id,start:r.start}))};const i=c.meetings.findIndex(x=>x.id===g.id);if(i<0)c.meetings.push(record);else c.meetings[i]={...record,...(c.meetings[i].source?{source:c.meetings[i].source}:{})};
  }else if(op==='removeMeeting'){check(c.meetings.some(g=>g.id===command.id),'Evento não encontrado.');c.meetings=c.meetings.filter(g=>g.id!==command.id);}
  else throw Error('Operação de catálogo inválida.');
  const d=aggregate(c,sessions);M.validate(d);return c;

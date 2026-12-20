@@ -79,11 +79,12 @@ function renderPlayers(s,send){
  const head=el('div',undefined,'section-head'),title=el('div'),toolbar=el('div',undefined,'row');title.append(el('h2','Participantes'),el('p',s.players.length+' inscrito(s) · '+s.settings.limit+' rodada(s) prevista(s)'));head.append(title,toolbar);box.append(head);
  if(s.canEnroll){toolbar.append(btn(s.round?'+ Inscrição tardia':'+ Jogador',()=>enrollOne(s,send)),btn('Inscrição em lote',()=>enrollBatch(s,send),true));}
  if(s.canEnroll&&s.native)toolbar.append(btn('Inscrever do cadastro',()=>enrollFromRegistry(s,send),true));
+ if(s.canAvailability)toolbar.append(btn('Disponibilidade e folgas',()=>availabilityEditor(s,send),true));
  if(!s.canEditPlayers&&s.round)box.append(el('p','Após a primeira rodada, a edição e remoção de inscrições anteriores ficam protegidas. Inscrições tardias no sistema suíço são permitidas entre rodadas.'));
  if(s.canEditPlayers&&s.canGenerate)toolbar.append(btn('Gerar 1ª rodada',()=>{send({type:'generate'});workspace.select('rounds');}));
  if(!s.players.length){box.append(el('p','Nenhum participante inscrito. Adicione jogadores para gerar os confrontos.'));return;}
  const sorted=[...s.players].sort((a,b)=>(b.elo??-1)-(a.elo??-1)||a.seed-b.seed);
- const tableNode=table(['#','Nome','Elo','Turma / clube','Categoria / escola','Idade','Situação','Ações'],sorted.map((p,i)=>[i+1,p.name,p.elo,p.club||'—',[p.category,p.school].filter(Boolean).join(' · ')||'—',p.age,p.active===false?'Inativo':'Ativo','']));
+ const tableNode=table(['#','Nome','Elo','Turma / clube','Categoria / escola','Idade','Situação','Ações'],sorted.map((p,i)=>[i+1,p.name,p.elo,p.club||'—',[p.category,p.school].filter(Boolean).join(' · ')||'—',p.age,p.active===false?'Inativo':p.nextBye!==undefined?'Folga solicitada ('+p.nextBye+')':'Ativo','']));
  for(const [i,row] of [...tableNode.querySelectorAll('tbody tr')].entries()){
   const p=sorted[i];if(!s.canEditPlayers)continue;
   row.lastElementChild.append(btn('Editar',()=>editPlayer(p,send),true),btn('Remover',()=>{if(confirm('Remover '+p.name+' deste torneio?'))send({type:'removePlayer',id:p.id});},true));

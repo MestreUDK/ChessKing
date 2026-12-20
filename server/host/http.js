@@ -88,6 +88,9 @@ function createServer(store,{admin=true,lanPort=null,lanAddress=null,eventOption
   if(method==='GET'&&p==='/api/v1/catalog/backup')return send(res,200,store.catalogData(),'application/json; charset=utf-8',{'Content-Disposition':'attachment; filename="ChessKing-Host-competicoes.json"'});
   if(method==='GET'&&p==='/api/v1/sessions')return send(res,200,store.list());
   if(method==='POST'&&(req.headers['x-chessking-csrf']!==csrf||req.headers.origin!==`http://${host}`))throw new HostError('Credencial de operação ou origem inválida.',403);
+  if(method==='GET'&&p==='/api/v1/catalog/backup-receipt')return send(res,200,store.backupReceipt(u.searchParams.get('operation')));
+  if(method==='POST'&&p==='/api/v1/catalog/backup-preview')return send(res,200,store.backupPreview(await body(req,B.MAX_BYTES),u.searchParams.get('mode')));
+  if(method==='POST'&&p==='/api/v1/catalog/backup-import')return send(res,200,await store.backupImport(await body(req,B.MAX_BYTES),u.searchParams.get('mode'),u.searchParams.get('preview'),u.searchParams.get('operation')));
   if(method==='POST'&&p==='/api/v1/catalog/command')return send(res,200,store.catalogCommand(await json(req)));
   if(method==='POST'&&p==='/api/v1/sessions/create')return send(res,201,await store.createNative(await json(req)));
   if(method==='POST'&&p==='/api/v1/sessions')return send(res,201,await store.importRequest(await body(req,B.MAX_BYTES)));

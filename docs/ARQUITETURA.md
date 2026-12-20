@@ -1,4 +1,4 @@
-# ChessKing — Organização do código (v3.3.1)
+# ChessKing — Organização do código (v3.3.2)
 
 O Core continua estático, sem build, sem servidor obrigatório e sem dependências externas. O GitHub Pages mantém os endereços existentes. `npm run build:web` gera uma distribuição estática por lista explícita de arquivos, sem servidor, SQLite ou segredos; não muda automaticamente o modo de publicação. As páginas públicas e o manifesto permanecem nos mesmos endereços, preservando o escopo e a identidade da PWA.
 
@@ -42,3 +42,5 @@ Ao acrescentar ou mover um recurso usado no navegador, ajuste os HTML correspond
 O SQLite continua em `data/chessking-host.db`, e a administração continua restrita ao loopback. O servidor administrativo serve também o Core estático em /local/, com cache restrito ao escopo dessa rota. A porta LAN continua sem acesso ao editor Local ou administrativo. A PWA publicada e o Local servido pelo Host têm origens diferentes; os torneios Local e SQLite permanecem independentes. A distribuição web não contém o servidor; a distribuição Host incorpora os módulos compartilhados e o runtime. O repositório auxiliar permanece como referência até validação real.
 
 O módulo server/host/catalog.js agrega snapshots confirmados das sessões, preserva origens e valida grupos multicategorias. O SQLite possui catálogo e recibos próprios; relatórios /reports reutilizam os módulos Web em modo somente leitura, fora do escopo de cache /local/.
+
+server/host/backup-import.js planeja importações sem mutar o banco; a confirmação verifica token de revisão, valida pacotes antes da transação e grava recibo junto com os dados. Documentos coletivos reutilizam o motor ChessTeams e CSS de documentos.

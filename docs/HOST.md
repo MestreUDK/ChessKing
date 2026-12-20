@@ -1,6 +1,6 @@
 # ♞ ChessKing Host
 
-**ChessKing v3.3.1 · Host baseado na v0.4.3-dev · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**ChessKing v3.3.2 · Host baseado na v0.4.3-dev · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 Servidor opcional incorporado ao mesmo repositório do [ChessKing](https://mestreudk.github.io/ChessKing/). Cria competições individuais e coletivas diretamente ou importa uma competição individual ou coletiva, guarda a sessão em SQLite e disponibiliza um painel de administração local. Não substitui o Core; não usa Discloud, Supabase nem serviços externos.
 
@@ -16,7 +16,7 @@ Servidor opcional incorporado ao mesmo repositório do [ChessKing](https://mestr
 
 ## Executar no Windows — pacote portátil (x64)
 
-Baixe o artefato **ChessKing-v3.3.1-Host-windows-x64** de uma execução bem-sucedida do workflow **Compilar Host para Windows**, na aba Actions do repositório. Extraia o ZIP inteiro em uma pasta gravável, fora de Program Files. Abra `ChessKing-Host.exe` e escolha 1 (somente neste computador) ou 2 (colaboração e visualização na rede privada). O painel abre no navegador padrão quando o servidor estiver pronto. Não é necessário instalar Node.js, Go ou SQLite, nem executar npm install. Mantenha a pasta `runtime/` e os demais arquivos junto ao executável; ele não é um binário isolado. Para fechar, pressione Ctrl+C na janela do Host. Se as portas padrão estiverem ocupadas, use no terminal `ChessKing-Host.exe --local --port=18080` ou `ChessKing-Host.exe --lan --port=18080 --lan-port=18081`.
+Baixe o artefato **ChessKing-v3.3.2-Host-windows-x64** de uma execução bem-sucedida do workflow **Compilar Host para Windows**, na aba Actions do repositório. Extraia o ZIP inteiro em uma pasta gravável, fora de Program Files. Abra `ChessKing-Host.exe` e escolha 1 (somente neste computador) ou 2 (colaboração e visualização na rede privada). O painel abre no navegador padrão quando o servidor estiver pronto. Não é necessário instalar Node.js, Go ou SQLite, nem executar npm install. Mantenha a pasta `runtime/` e os demais arquivos junto ao executável; ele não é um binário isolado. Para fechar, pressione Ctrl+C na janela do Host. Se as portas padrão estiverem ocupadas, use no terminal `ChessKing-Host.exe --local --port=18080` ou `ChessKing-Host.exe --lan --port=18080 --lan-port=18081`.
 
 O banco permanece em `data/chessking-host.db` dentro da pasta do aplicativo. Para atualizar, pare o Host e preserve a pasta `data/` inteira; faça uma cópia de segurança. Não envie dados ao GitHub. O pacote não é assinado digitalmente e pode provocar avisos do Windows; baixe apenas do repositório confiável. A distribuição portátil é experimental.
 
@@ -179,3 +179,11 @@ O botão Local abre a PWA completa na porta administrativa. O armazenamento Loca
 - Backup geral é compatível com Core v10. Para manter identidade de cada sessão, o identificador da competição exportada é o da sessão e a origem original é preservada. Cadastros importados com conflitos de identidade são isolados. Não inclui credenciais, recibos e auditoria; para estes, copie a pasta data com o Host desligado.
 - Catálogo com revisão e recibos próprios. Em perda de confirmação, retome a operação pendente em Cadastro/Eventos. Se houver conflito, confira os dados gravados antes de descartar a tentativa e repetir com a revisão atual.
 - Mantenha a porta LAN na rede privada. Relatórios e catálogo são exclusivos da porta administrativa.
+
+## Consolidação (v3.3.2)
+
+1. Abra Dados e relatórios e escolha Importar backup JSON. A prévia não grava nada. Selecione Mesclar para preservar dados existentes ou Criar cópias para novas sessões independentes. Cadastros e origens preservam o histórico de Elo; conflitos são isolados, vínculos ambíguos de evento são ignorados e informados.
+2. Confirme após conferir os números. Se a rede cair após a gravação, consulte o recibo ou retome com o mesmo arquivo; se a revisão mudou, faça nova prévia. O arquivo inteiro é validado antes de gravar e a transação é atômica. Limites: 32 MiB, 200 competições e 5.000 cadastros.
+3. As competições importadas entram como sessões nativas ativas, sem convites; não são um retorno de transferência. A importação não sobrescreve sessões fechadas ou ativas. Para continuar em outra máquina sem perder histórico administrativo, desligue o Host e copie data integralmente. Para recuperar apenas resultados e competições em banco novo, importe o JSON.
+4. Em Inscrições, configure disponibilidade e folgas entre rodadas suíças. Em Rodadas, monte manualmente, altere confrontos individuais ainda pendentes e os pontos da folga da última rodada não conferida. Exceções exigem justificativa. Convites continuam restritos às operações autorizadas.
+5. Exportações oferece documentos coletivos e certificados de equipes. O modo Local usa o mesmo gerador pelo botão Documentos coletivos.

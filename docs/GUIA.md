@@ -1,4 +1,4 @@
-# ♞ ChessKing — Guia de utilização v3.3.1
+# ♞ ChessKing — Guia de utilização v3.3.2
 
 [**Abrir o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
@@ -90,3 +90,5 @@ O botão Host abre o painel do servidor local já iniciado. A v3.3.0 permite cri
 **Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 Na v3.3.1, o Host também possui equipes, cadastro permanente, eventos multicategorias, documentos individuais, grupos de premiação, estatísticas e backup geral. Consulte [Host](HOST.md) para os limites de migração e os procedimentos.
+
+A v3.3.2 permite importar backups no Host, gerar documentação coletiva em ambos os ambientes e ajustar folgas e pareamentos suíços no Host. Consulte [Host](HOST.md).

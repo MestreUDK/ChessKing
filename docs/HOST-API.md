@@ -1,10 +1,10 @@
-# Contrato — Host incorporado ao ChessKing v3.3.1 (base v0.4.3-dev)
+# Contrato — Host incorporado ao ChessKing v3.3.2 (base v0.4.3-dev)
 
 O servidor local administra uma competição por sessão. Não implementa ainda o contrato remoto completo do Core. A API `/api/v1` usa JSON; todos os comandos do organizador exigem `Origin` exata e `X-ChessKing-CSRF` da configuração local. O painel escuta somente em `127.0.0.1`. A porta opcional LAN oferece leitura e operações autorizadas por árbitros, sem acesso remoto ao painel administrativo. Não há CORS.
 
 | Método | Caminho (prefixo `/api/v1`) | Operação |
 |---|---|---|
-| GET | `/health` | Identidade e versões (version/core 3.3.1, host 0.4.3-dev), sem dados do torneio |
+| GET | `/health` | Identidade e versões (version/core 3.3.2, host 0.4.3-dev), sem dados do torneio |
 | GET | `/config` | CSRF efêmero, lanEnabled e endereços LAN (admin) |
 | GET | `/sessions` | Listagem (admin) |
 | POST | `/sessions` | Wrapper JSON de envio (até 32 MiB) |
@@ -133,3 +133,9 @@ A interface Local está disponível em /local/ somente na porta administrativa, 
 | GET | /reports/statistics.html | Estatísticas confirmadas |
 
 Comandos de catálogo: saveRegistry (record), saveMeeting (meeting), removeMeeting (id). Revisão global, recibos idempotentes no SQLite. O comando create aceita kind=team com settings name, format, boards, limit. Comandos administrativos de sessão adicionais: addTeam, editTeam, removeTeam, lineup, enrollRegistry (registryId), awardSettings. Novos comandos são proibidos a árbitros.
+
+## Importação e migração (3.3.2)
+
+POST /api/v1/catalog/backup-preview?mode=merge (ou copy) recebe JSON ChessKing bruto (até 32 MiB), retorna token, estatísticas, itens e avisos. POST /api/v1/catalog/backup-import?mode=merge&preview=TOKEN&operation=UUID recebe os mesmos bytes e confirma atomicamente, com recibo persistente. GET /api/v1/catalog/backup-receipt?operation=UUID consulta confirmação. Todos restritos ao administrador; POST exige CSRF e origem local. Alteração de catálogo ou revisão de sessão entre prévia e confirmação resulta em 409. Não existe operação de exclusão ou sobrescrita de sessão pelo backup.
+
+Comandos administrativos novos: availability (players: id,active,points), manualPairing (games: white,black,byePoints; replace,round,confirmExceptions,reason), editBye (round,game,points). Em modo coletivo, manualPairing monta apenas próxima rodada suíça. Alterações de confrontos ou folgas invalidam revisões de partidas da rodada.

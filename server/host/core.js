@@ -48,6 +48,19 @@ function apply(payload,kind,cmd,actor="Organizador (Host)"){
    else t.players.splice(i,1);
   }
   N.adjust(t);
+ }else if(op==='availability'){
+  requireThat(individual&&!E.fixed(t)&&N.canEnroll(t)&&Array.isArray(cmd.players)&&cmd.players.length<=200,'Disponibilidade somente entre rodadas do suíço.');
+  const seen=new Set();for(const entry of cmd.players){const p=t.players.find(p=>p.id===entry.id);requireThat(p&&!seen.has(p.id)&&typeof entry.active==='boolean'&&(entry.points===null||E.validBye(entry.points))&&(entry.active||entry.points===null),'Disponibilidade inválida.');seen.add(p.id);p.active=entry.active;if(entry.points===null)delete p.nextBye;else p.nextBye=entry.points;}N.adjust(t);
+ }else if(op==='manualPairing'){
+  requireThat(Array.isArray(cmd.games)&&cmd.games.length<=200,'Emparceiramento inválido.');
+  if(individual){requireThat(!E.fixed(t),'Emparceiramento manual exclusivo do suíço.');const existing=cmd.replace===true?r:null;if(cmd.replace===true)requireThat(existing,'Não há rodada para editar.');if(existing){requireThat(cmd.round===r.no,'Rodada alterada.');A.assertEditable(t,r);}else{A.guard(t);requireThat(!E.finished(t),'Torneio concluído.');}
+   const games=cmd.games.map(g=>({white:g.white,black:g.black,byePoints:g.byePoints}));const rd=E.manualRound(t,games,existing);
+   if(rd.warnings.length>1)requireThat(cmd.confirmExceptions===true&&typeof cmd.reason==='string'&&cmd.reason.trim().length>0&&cmd.reason.length<=300,'Confirme as exceções e informe uma justificativa.');
+   if(rd.warnings.length>1)A.log(t,'Arbitragem','Exceções de emparceiramento: '+cmd.reason.trim(),rd.no);
+   if(existing)t.rounds[t.rounds.length-1]=rd;else{t.rounds.push(rd);E.consumeRequests(t,rd);}
+  }else{requireThat(cmd.replace!==true&&t.format==='swiss','Emparceiramento coletivo manual somente para a próxima rodada suíça.');T.generate(t,cmd.games.map(g=>[g.white,g.black]));}
+ }else if(op==='editBye'){
+  requireThat(individual&&!E.fixed(t)&&r&&r.no===cmd.round&&Number.isInteger(cmd.game)&&E.validBye(cmd.points),'Folga inválida.');A.assertEditable(t,r);const g=r.games[cmd.game];requireThat(g&&!g.black,'Mesa não é folga.');g.byePoints=cmd.points;
  }else if(op==='awardSettings'){
   requireThat(individual&&Array.isArray(cmd.groups)&&typeof cmd.exclusive==='boolean'&&cmd.groups.length<=100,'Configuração de premiação inválida.');
   t.awards=cmd.groups.map(g=>({id:g.id,name:g.name,type:g.type,top:g.top,...(['category','school','club'].includes(g.type)?{value:g.value}:g.type==='age'?{min:g.min,max:g.max}:{})}));t.exclusiveAwards=cmd.exclusive;C.validateEvent(t);

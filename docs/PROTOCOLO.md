@@ -53,3 +53,5 @@ A v3.3.0 adapta a área administrativa com criação direta de torneios individu
 O Live futuro poderá usar o mesmo padrão de consultas e comandos com Supabase Auth, RLS, funções transacionais e Realtime. Ainda não há integração, credenciais ou chamadas de rede ao Supabase. Cada campeonato deve possuir uma única autoridade de gravação. Não há troca automática de autoridade em caso de falha de rede.
 
 Na v3.3.1 o catálogo administrativo utiliza revisão independente e recibos transacionais. A escalação altera a revisão de proteção da rodada inteira. Backups gerais usam JSON v10 e não contêm credenciais ou filas.
+
+A v3.3.2 inclui prévia de backup vinculada às revisões das sessões e catálogo, confirmação atômica e recibo próprio. Comandos manuais de emparceiramento invalidam revisões da rodada. Credenciais e autorização continuam excluídas de backups JSON.

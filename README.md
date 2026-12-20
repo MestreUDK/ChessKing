@@ -2,19 +2,28 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 3.3.1 · PWA offline e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 3.3.2 · PWA offline e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. O modo Local funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. O Host opcional usa Node.js e SQLite na rede local. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
 
 ## Ambientes de trabalho
 
 - **Local:** abra o site ou `index.html`; armazenamento e recursos offline preservados.
-- **Host:** servidor opcional do mesmo repositório, com criação direta de torneios individuais e coletivos, cadastro, eventos, documentos, estatísticas, inscrições e colaboração. Distribuição portátil `ChessKing-v3.3.1-Host-windows-x64`, com Node.js e SQLite incorporados, acessível no navegador. Crie diretamente no Host ou importe uma competição preparada na Central de Conectividade. Consulte [Guia do Host](docs/HOST.md) e [migração](docs/HOST-INTEGRACAO.md).
+- **Host:** servidor opcional do mesmo repositório, com criação direta de torneios individuais e coletivos, cadastro, eventos, documentos, estatísticas, inscrições e colaboração. Distribuição portátil `ChessKing-v3.3.2-Host-windows-x64`, com Node.js e SQLite incorporados, acessível no navegador. Crie diretamente no Host ou importe uma competição preparada na Central de Conectividade. Consulte [Guia do Host](docs/HOST.md) e [migração](docs/HOST-INTEGRACAO.md).
 - **Live:** planejado; não há Supabase ativo nem credenciais nesta versão.
 
 A v3.2.1 introduz o contrato de provedores compartilhado, já usado pelo editor Local e pelos painéis Host, árbitro e Display. Veja [protocolo](docs/PROTOCOLO.md).
 
 O modo Simples/Avançado é independente do ambiente de trabalho. A criação direta de torneios individuais e por equipes e os primeiros módulos avançados estão disponíveis. A equivalência funcional e a janela própria serão integradas nas próximas etapas. Não exponha o Host à internet; use rede privada confiável, pois o HTTP da LAN não é criptografado.
+
+## Novidades da v3.3.2 — consolidação e recuperação
+
+- Em Dados e relatórios, importe backups JSON do ChessKing Local ou Host (até 32 MiB, 200 competições e 5.000 cadastros por arquivo). A prévia informa inclusões, duplicidades e conflitos. Mesclar preserva competições existentes; Criar cópias é explícito. O catálogo isola conflitos de identidade de cadastro e remapeia referências de eventos. O recibo transacional confirma a importação mesmo após uma falha de rede.
+- O pacote JSON recupera competições, resultados, cadastros e eventos em um Host vazio ou adiciona registros ausentes a um Host existente. As sessões importadas são novas, ativas, sem credenciais. Não restaura convites, recibos antigos ou estados de sessão; a recuperação integral exige a cópia da pasta data com o servidor desligado. Não há substituição destrutiva de dados.
+- Documentos coletivos nos modos Local e Host: inscrições, presença, fichas por tabuleiro, relatórios, certificados de equipes e classificação; emissão após conclusão para certificados, com impressão/PDF via navegador.
+- No Host, disponibilidade, folgas solicitadas, pontos da folga e emparceiramento manual suíço, inclusive edição de confrontos individuais pendentes (sem resultado e sem conferência). Escalações e alterações do emparceiramento invalidam revisões antigas; árbitros não recebem permissão administrativa.
+
+A operação de integração não sincroniza dois bancos em paralelo. Após importar, escolha apenas um ambiente como autoridade. Transferências v1 e retornos existentes continuam funcionando. Ainda não há edição arbitrária de rodadas históricas, substituição integral destrutiva nem paridade de todos os ajustes avançados. A janela desktop própria é a próxima etapa.
 
 ## Novidades da v3.3.1 — módulos avançados no Host
 
@@ -24,7 +33,7 @@ O modo Simples/Avançado é independente do ambiente de trabalho. A criação di
 - Configure grupos de premiação e abra a Central de Documentos de competições individuais. Estatísticas avançadas usam os dados confirmados do SQLite, inclusive recortes de equipes.
 - Baixe backup geral JSON v10 pela aba Dados e relatórios. É uma cópia portável de competições, cadastros e eventos, não um backup integral de credenciais, auditoria ou filas do Host. Para recuperação integral, copie a pasta data com o servidor desligado.
 
-O catálogo do Host é independente do Local; a restauração direta de backups gerais no Host, a equivalência de recursos restantes e migração ampliada ficam para 3.3.2. Eventos agrupam sessões com mapa de mesas indicativo; não mudam a numeração de mesas usada nos convites. Documentos individuais utilizam o gerador existente; documentos coletivos específicos seguem pendentes.
+O catálogo do Host é independente do Local. Eventos agrupam sessões com mapa de mesas indicativo; não mudam a numeração de mesas usada nos convites.
 
 ## Criar um torneio individual no Host
 
@@ -218,8 +227,8 @@ As propostas experimentais v2.2.0 e v2.2.1 com integração em nuvem foram desca
 | 3.2.0 | Aprovada pelo mantenedor | Repositório único, Host 0.4.3-dev incorporado e motores compartilhados; painéis ainda separados. |
 | 3.2.1 | Aprovada pelo mantenedor | Provedores Local/Host e estado confirmado; fila preservada. |
 | **3.3.0** | Validada pelo mantenedor | Torneios individuais nativos, inscrições, alternância Local/Host. |
-| **3.3.1** | Implementada; validação do mantenedor pendente | Equipes, cadastro, eventos, relatórios e backup geral. |
-| 3.3.2 | Planejada | Consolidação e migração. |
+| **3.3.1** | Validada pelo mantenedor | Equipes, cadastro, eventos, relatórios e backup geral. |
+| **3.3.2** | Implementada; validação do mantenedor pendente | Importação segura, documentos coletivos, folgas e emparceiramento manual. |
 | 3.4.x | Planejada | Desktop Windows com janela própria e distribuição integrada. |
 | 3.5.x | Planejada | Android com servidor local e testes multiplataforma. |
 | 3.6.x | Planejada | Live experimental (Supabase), autenticação, RLS, Realtime e integridade. |
