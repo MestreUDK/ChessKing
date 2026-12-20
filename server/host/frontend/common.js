@@ -69,7 +69,7 @@ function createCommandSender({send,storage,scope=null,onPending=()=>{},isOnline=
    if(sending||!isOnline()||jobs.some(x=>x.state==='pending'))return Promise.resolve({queued:true});return retry(id);
   },retry,discard(id){if(sending)return false;const j=read().find(x=>x.id===id);if(!j)return false;remove(j);notify();return true;},available:()=>available};
 }
-const commandLabels={generate:'Gerar rodada',review:'Conferir rodada',reopen:'Reabrir rodada',enroll:'Inscrição em lote',addPlayer:'Adicionar jogador',editPlayer:'Editar jogador',removePlayer:'Remover jogador',incident:'Registrar ocorrência',resolveIncident:'Resolver ocorrência',advance:'Decisão de avanço'};
+const commandLabels={generate:'Gerar rodada',review:'Conferir rodada',reopen:'Reabrir rodada',enroll:'Inscrição em lote',addPlayer:'Adicionar jogador',editPlayer:'Editar jogador',removePlayer:'Remover jogador',enrollRegistry:'Inscrever jogador cadastrado',addTeam:'Adicionar equipe',editTeam:'Editar equipe',removeTeam:'Remover equipe',lineup:'Alterar escalação',awardSettings:'Configurar premiação',incident:'Registrar ocorrência',resolveIncident:'Resolver ocorrência',advance:'Decisão de avanço'};
 function renderPending(node,jobs,sending,error,retry,discard,enabled=true){
  queueIndicator(jobs,sending,error);node.replaceChildren();if(error)node.append(el('p',error,'error'));if(!jobs.length){if(!error)node.append(el('p','Nenhuma operação pendente neste dispositivo.'));return;}
  node.append(el('h3',`Fila local · ${jobs.length} operação(ões)`),el('p','Somente resultados já confirmados pelo Host entram na classificação. Resultados enviados serão retomados automaticamente quando a comunicação voltar; outros comandos exigem reenvio manual.'));

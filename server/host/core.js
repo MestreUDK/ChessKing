@@ -2,6 +2,7 @@
 const {randomUUID}=require('node:crypto');
 const E=require('../../core/engine.js');
 const N=require('../../core/tournament.js');
+const R=require('../../modules/players/registry.js');
 const C=require('../../modules/players/categories.js');
 const T=require('../../modules/teams/teams.js');
 const A=require('../../modules/arbitration/arbitration.js');
@@ -10,7 +11,11 @@ const B=require('../../modules/backup/backup.js');
 const competition=(d,kind)=>kind==='individual'?d.events[0]:d.teamEvents[0];
 const clone=x=>JSON.parse(JSON.stringify(x));
 const requireThat=(v,m)=>{if(!v)throw Error(m)};
-const participantCommands=['enroll','addPlayer','editPlayer','removePlayer'];
+const participantCommands=['enroll','addPlayer','editPlayer','removePlayer','enrollRegistry'];
+const teamCommands=['addTeam','editTeam','removeTeam','lineup'];
+function teamSettings(input){const name=typeof input?.name==='string'?input.name.trim():'';requireThat(name&&name.length<=100&&Object.hasOwn(T.FORMATS,input.format),'Configuração coletiva inválida.');requireThat(Number.isInteger(input.boards)&&input.boards>=1&&input.boards<=12&&Number.isInteger(input.limit)&&input.limit>=1&&input.limit<=50,'Informe 1 a 12 tabuleiros e 1 a 50 rodadas.');return {name,format:input.format,boards:input.boards,limit:input.format==='swiss'?input.limit:5};}
+function makeTeam(input,id){return {...teamSettings(input),id,teams:[],rounds:[]};}
+function teamFields(input,boards,old){requireThat(input&&typeof input.name==='string'&&input.name.trim().length>0&&input.name.trim().length<=100&&typeof input.captain==='string'&&input.captain.trim().length<=100,'Nome ou capitão inválido.');requireThat(Array.isArray(input.members)&&input.members.length>=boards&&input.members.length<=32,'Informe titulares suficientes e no máximo 32 integrantes.');const members=input.members.map((name,i)=>{requireThat(typeof name==='string'&&name.trim().length>0&&name.trim().length<=100,'Nome de integrante inválido.');return {id:old?.members[i]?.id??randomUUID(),name:name.trim()};});return {name:input.name.trim(),captain:input.captain.trim(),members};}
 function playerFields(input){
  requireThat(input&&typeof input==='object'&&!Array.isArray(input),'Participante inválido.');
  const text=(v,max)=>{requireThat(typeof v==='string'&&v.trim().length<=max,'Campo textual inválido.');return v.trim();};
@@ -23,12 +28,16 @@ function apply(payload,kind,cmd,actor="Organizador (Host)"){
  const originalOperator=individual?A.get(t).operator:null;
  if(individual)A.get(t).operator=actor;
  const before=individual?A.snapshot(t):null;
- if(participantCommands.includes(op)){
+ if(teamCommands.includes(op)){
+  requireThat(!individual,'Operação exclusiva de equipes.');
+  if(op==='lineup'){requireThat(r&&cmd.round===r.no&&Number.isInteger(cmd.game)&&r.matches[cmd.game]&&Array.isArray(cmd.a)&&Array.isArray(cmd.b),'Escalação inválida.');T.lineup(t,r.matches[cmd.game],cmd.a,cmd.b);}
+  else{requireThat(!t.rounds.length,'Edite equipes somente antes da primeira rodada.');const i=t.teams.findIndex(x=>x.id===cmd.id);if(op==='addTeam'){requireThat(t.teams.length<64,'Limite de 64 equipes.');t.teams.push({id:randomUUID(),...teamFields(cmd.team,t.boards)});}else{requireThat(i>=0,'Equipe não encontrada.');if(op==='editTeam')Object.assign(t.teams[i],teamFields(cmd.team,t.boards,t.teams[i]));else t.teams.splice(i,1);}}
+ }else if(participantCommands.includes(op)){
   requireThat(individual,'Inscrições diretas disponíveis somente em torneios individuais.');
-  if(op==='enroll'||op==='addPlayer'){
+  if(op==='enroll'||op==='addPlayer'||op==='enrollRegistry'){
    requireThat(N.canEnroll(t),'Inscrições fechadas. Aguarde a conclusão da rodada.');
    if(op==='enroll')requireThat(typeof cmd.list==='string'&&cmd.list.length<=60000&&Array.isArray(cmd.columns),'Lista de inscrições inválida.');
-   const rows=op==='addPlayer'?[playerFields(cmd.player)]:A.parseBulk(cmd.list,cmd.columns);
+   let rows;if(op==='enrollRegistry'){const reg=R.validate(cmd.record);requireThat(!reg.archived,'Cadastro arquivado.');R.assertLink(t,reg.id);if(!d.registry.some(x=>x.id===reg.id))d.registry.push(reg);rows=[{...playerFields({name:reg.name,club:reg.club,elo:cmd.rating??reg.baseElo}),registryId:reg.id}];}else rows=op==='addPlayer'?[playerFields(cmd.player)]:A.parseBulk(cmd.list,cmd.columns);
    requireThat(t.players.length+rows.length<=200,'Limite de 200 jogadores.');
    let seed=Math.max(0,...t.players.map(p=>p.seed));
    for(const p of rows)t.players.push({...p,id:randomUUID(),seed:++seed,active:true});
@@ -39,6 +48,9 @@ function apply(payload,kind,cmd,actor="Organizador (Host)"){
    else t.players.splice(i,1);
   }
   N.adjust(t);
+ }else if(op==='awardSettings'){
+  requireThat(individual&&Array.isArray(cmd.groups)&&typeof cmd.exclusive==='boolean'&&cmd.groups.length<=100,'Configuração de premiação inválida.');
+  t.awards=cmd.groups.map(g=>({id:g.id,name:g.name,type:g.type,top:g.top,...(['category','school','club'].includes(g.type)?{value:g.value}:g.type==='age'?{min:g.min,max:g.max}:{})}));t.exclusiveAwards=cmd.exclusive;C.validateEvent(t);
  }else if(op==='generate'){
   if(individual){if(!t.rounds.length)requireThat(t.players.filter(p=>p.active!==false).length>=2,'Inscreva pelo menos dois jogadores.');A.guard(t);requireThat(!E.finished(t),'Torneio concluído.');requireThat(t.rounds.every(E.roundDone),'Conclua a rodada anterior.');const rd=E.nextRound(t);t.rounds.push(rd);E.consumeRequests(t,rd);}
   else T.generate(t);
@@ -73,4 +85,4 @@ function projection(payload,kind){
  const standings=ind?E.standings(t).map((p,i)=>({position:p.position??i+1,name:p.name,points:p.points})):T.standings(t).map(p=>({position:p.position,name:p.name,points:p.mp,boards:p.bp}));
  return {name:t.name,kind,format:ind?E.FORMATS[E.format(t)]:T.FORMATS[t.format],round:r?.no??0,rounds:t.rounds.length,finished:ind?E.finished(t):T.finished(t),reviewed:!!(ind&&r&&A.reviewed(t,r)),knockout:!!r?.knockout,games,standings};
 }
-module.exports={E,N,T,A,F,B,competition,apply,projection,participantCommands};
+module.exports={E,N,T,A,F,B,R,competition,apply,projection,participantCommands,teamCommands,teamSettings,makeTeam};

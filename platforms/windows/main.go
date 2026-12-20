@@ -82,7 +82,7 @@ func run() error {
 		}
 	}
 	if !selected {
-		fmt.Println("ChessKing Host | v3.3.0\n1 - Somente neste computador (padrao)\n2 - Rede local privada (colaboracao e visualizacao)\n0 - Sair")
+		fmt.Println("ChessKing Host | v3.3.1\n1 - Somente neste computador (padrao)\n2 - Rede local privada (colaboracao e visualizacao)\n0 - Sair")
 		fmt.Print("Escolha [1]: ")
 		line, e := bufio.NewReader(os.Stdin).ReadString('\n')
 		if e != nil && line == "" {

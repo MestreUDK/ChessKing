@@ -1,8 +1,8 @@
 # ♞ ChessKing Host
 
-**ChessKing v3.3.0 · Host baseado na v0.4.3-dev · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**ChessKing v3.3.1 · Host baseado na v0.4.3-dev · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
-Servidor opcional incorporado ao mesmo repositório do [ChessKing](https://mestreudk.github.io/ChessKing/). Cria competições individuais diretamente ou importa uma competição individual ou coletiva, guarda a sessão em SQLite e disponibiliza um painel de administração local. Não substitui o Core; não usa Discloud, Supabase nem serviços externos.
+Servidor opcional incorporado ao mesmo repositório do [ChessKing](https://mestreudk.github.io/ChessKing/). Cria competições individuais e coletivas diretamente ou importa uma competição individual ou coletiva, guarda a sessão em SQLite e disponibiliza um painel de administração local. Não substitui o Core; não usa Discloud, Supabase nem serviços externos.
 
 ## Recursos disponíveis
 
@@ -16,7 +16,7 @@ Servidor opcional incorporado ao mesmo repositório do [ChessKing](https://mestr
 
 ## Executar no Windows — pacote portátil (x64)
 
-Baixe o artefato **ChessKing-v3.3.0-Host-windows-x64** de uma execução bem-sucedida do workflow **Compilar Host para Windows**, na aba Actions do repositório. Extraia o ZIP inteiro em uma pasta gravável, fora de Program Files. Abra `ChessKing-Host.exe` e escolha 1 (somente neste computador) ou 2 (colaboração e visualização na rede privada). O painel abre no navegador padrão quando o servidor estiver pronto. Não é necessário instalar Node.js, Go ou SQLite, nem executar npm install. Mantenha a pasta `runtime/` e os demais arquivos junto ao executável; ele não é um binário isolado. Para fechar, pressione Ctrl+C na janela do Host. Se as portas padrão estiverem ocupadas, use no terminal `ChessKing-Host.exe --local --port=18080` ou `ChessKing-Host.exe --lan --port=18080 --lan-port=18081`.
+Baixe o artefato **ChessKing-v3.3.1-Host-windows-x64** de uma execução bem-sucedida do workflow **Compilar Host para Windows**, na aba Actions do repositório. Extraia o ZIP inteiro em uma pasta gravável, fora de Program Files. Abra `ChessKing-Host.exe` e escolha 1 (somente neste computador) ou 2 (colaboração e visualização na rede privada). O painel abre no navegador padrão quando o servidor estiver pronto. Não é necessário instalar Node.js, Go ou SQLite, nem executar npm install. Mantenha a pasta `runtime/` e os demais arquivos junto ao executável; ele não é um binário isolado. Para fechar, pressione Ctrl+C na janela do Host. Se as portas padrão estiverem ocupadas, use no terminal `ChessKing-Host.exe --local --port=18080` ou `ChessKing-Host.exe --lan --port=18080 --lan-port=18081`.
 
 O banco permanece em `data/chessking-host.db` dentro da pasta do aplicativo. Para atualizar, pare o Host e preserve a pasta `data/` inteira; faça uma cópia de segurança. Não envie dados ao GitHub. O pacote não é assinado digitalmente e pode provocar avisos do Windows; baixe apenas do repositório confiável. A distribuição portátil é experimental.
 
@@ -120,7 +120,8 @@ Cada sessão mantém o pedido original e a carga atualizada. O SQLite usa transa
 | 0.4.3-dev | Implementada | Navegação por abas, avisos não bloqueantes, fila por sessão, reforço de HTTP e integridade SQLite. |
 | 3.2.0 | Aprovada | Host no repositório principal, mantendo painel e fluxo de transferência. |
 | 3.2.1 | Aprovada | Provedor Host compartilhado, confirmação dos comandos e recuperação sem retroceder revisões. |
-| 3.3.0 | Incorporada | Criação nativa individual, inscrições e modo Local no pacote portátil. |
+| 3.3.0 | Validada | Criação nativa individual, inscrições e modo Local no pacote portátil. |
+| 3.3.1 | Incorporada | Equipes, eventos, cadastro, documentos e estatísticas. |
 
 O desenvolvimento prossegue pela numeração principal, conforme [Roadmap III](ROADMAP-III.md). Não arquive o repositório auxiliar antes de validar a integração e a recuperação de dados. Não use esta versão experimental como única fonte de dados em campeonatos reais; mantenha backups. O motor não possui homologação FIDE.
 
@@ -165,6 +166,16 @@ O indicador de atualização informa se o canal SSE está ativo ou se a aplicaç
 
 Abra a aba Torneios e clique em Novo torneio. Configure o sistema, o número de rodadas e as cores iniciais. O torneio começa vazio e gravado no SQLite. Use Inscrições para adicionar participantes individualmente ou em lote, editar ou remover antes da primeira rodada; no suíço, é possível inscrever jogadores entre rodadas conforme o motor. Convites, Display, fila e histórico permanecem disponíveis. Se a resposta da criação for perdida, use Retomar criação: a tentativa guarda o mesmo ID no navegador e não cria outra sessão.
 
-A aba Exportações oferece backup JSON e CSV desde o início. Para um torneio criado no Host, o backup é o arquivo a importar no modo Local, se desejado. A sessão importada por transferência continua oferecendo retorno após encerramento. A criação direta de equipes, estatísticas avançadas e cadastro permanente no Host estão previstas para a v3.3.1.
+A aba Exportações oferece backup JSON e CSV desde o início. Para um torneio criado no Host, o backup é o arquivo a importar no modo Local, se desejado. A sessão importada por transferência continua oferecendo retorno após encerramento. A v3.3.1 acrescenta criação coletiva, estatísticas avançadas e cadastro permanente.
 
 O botão Local abre a PWA completa na porta administrativa. O armazenamento Local desse endereço é independente do SQLite e dos dados do GitHub Pages. Não copie arquivos do banco em execução; preserve a pasta data inteira depois de encerrar o programa. Ao trocar o pacote portátil, mantenha o endereço e porta para preservar a fila e o armazenamento do navegador.
+
+## Módulos avançados (v3.3.1)
+
+- Em Novo torneio, selecione a modalidade Por equipes. Cadastre equipes com titulares e reservas; altere a escalação na última rodada somente antes de qualquer resultado no confronto. A mudança invalida revisões de tabuleiros antigas para impedir registros sobre jogadores trocados.
+- Cadastro permanente: crie, edite ou arquive jogadores. Inscrição vinculada disponível em torneios individuais nativos; cadastros de transferências antigas são preservados sem criar vínculos novos.
+- Eventos: agrupe sessões e indique a mesa inicial de cada competição. O mapa geral não altera as mesas internas nem as permissões dos árbitros.
+- Classificação: grupos de premiação configuráveis. Exportações: documentos e certificados individuais com impressão/PDF pelo navegador. Dados e relatórios: estatísticas e backup geral.
+- Backup geral é compatível com Core v10. Para manter identidade de cada sessão, o identificador da competição exportada é o da sessão e a origem original é preservada. Cadastros importados com conflitos de identidade são isolados. Não inclui credenciais, recibos e auditoria; para estes, copie a pasta data com o Host desligado.
+- Catálogo com revisão e recibos próprios. Em perda de confirmação, retome a operação pendente em Cadastro/Eventos. Se houver conflito, confira os dados gravados antes de descartar a tentativa e repetir com a revisão atual.
+- Mantenha a porta LAN na rede privada. Relatórios e catálogo são exclusivos da porta administrativa.

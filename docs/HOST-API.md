@@ -1,10 +1,10 @@
-# Contrato — Host incorporado ao ChessKing v3.3.0 (base v0.4.3-dev)
+# Contrato — Host incorporado ao ChessKing v3.3.1 (base v0.4.3-dev)
 
 O servidor local administra uma competição por sessão. Não implementa ainda o contrato remoto completo do Core. A API `/api/v1` usa JSON; todos os comandos do organizador exigem `Origin` exata e `X-ChessKing-CSRF` da configuração local. O painel escuta somente em `127.0.0.1`. A porta opcional LAN oferece leitura e operações autorizadas por árbitros, sem acesso remoto ao painel administrativo. Não há CORS.
 
 | Método | Caminho (prefixo `/api/v1`) | Operação |
 |---|---|---|
-| GET | `/health` | Identidade e versões (version/core 3.3.0, host 0.4.3-dev), sem dados do torneio |
+| GET | `/health` | Identidade e versões (version/core 3.3.1, host 0.4.3-dev), sem dados do torneio |
 | GET | `/config` | CSRF efêmero, lanEnabled e endereços LAN (admin) |
 | GET | `/sessions` | Listagem (admin) |
 | POST | `/sessions` | Wrapper JSON de envio (até 32 MiB) |
@@ -120,3 +120,16 @@ GET /sessions/:id retorna, somente para o organizador individual, a lista player
 Todas as inscrições exigem revisão global e recibo, total máximo de 200 jogadores, validação atômica e auditoria. Edição e remoção limitadas à fase anterior à primeira rodada. Inscrições tardias suíças entre rodadas seguem canEnroll. O árbitro não pode usar esses comandos, mesmo com todas as permissões disponíveis. O backup JSON v10 e CSV continuam disponíveis durante ou depois do torneio. O retorno de transferência é recusado para sessão nativa, que não possui registro de envio no Local.
 
 A interface Local está disponível em /local/ somente na porta administrativa, com recursos públicos delimitados e service worker limitado à pasta /local/. Uma navegação de documento para a raiz administrativa pode partir da PWA publicada; requisições cross-site à API continuam proibidas, sem CORS.
+
+## Catálogo e relatórios (3.3.1)
+
+| Método | Rota administrativa | Uso |
+|---|---|---|
+| GET | /api/v1/catalog | Cadastro, eventos, revisão e competições |
+| POST | /api/v1/catalog/command | revision, operationId UUID e command; CSRF obrigatório |
+| GET | /api/v1/catalog/data | Snapshot geral JSON v10 para estatísticas |
+| GET | /api/v1/catalog/backup | Download de backup portável |
+| GET | /reports/documents.html?event=ID | Documento individual, ID da sessão |
+| GET | /reports/statistics.html | Estatísticas confirmadas |
+
+Comandos de catálogo: saveRegistry (record), saveMeeting (meeting), removeMeeting (id). Revisão global, recibos idempotentes no SQLite. O comando create aceita kind=team com settings name, format, boards, limit. Comandos administrativos de sessão adicionais: addTeam, editTeam, removeTeam, lineup, enrollRegistry (registryId), awardSettings. Novos comandos são proibidos a árbitros.

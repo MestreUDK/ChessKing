@@ -21,9 +21,9 @@ Histórico: [Host independente](HOST-HISTORICO.md).
 |---|---|---|
 | 3.2.0 | Validada pelo usuário | Unificação dos repositórios, motores únicos, testes e build Windows. Painéis ainda separados. |
 | 3.2.1 | Validada pelo usuário | Contratos de provedores, operações assíncronas e estado confirmado |
-| 3.3.0 | Implementada; validação do mantenedor pendente | Criação direta individual, inscrições, alternância entre Local e Host, pacote portátil com Core completo |
-| 3.3.1 | Planejada | Equipes, eventos, cadastro, documentos, estatísticas e backups integrados |
-| 3.3.2 | Planejada | Equivalência funcional, migração e consolidação |
+| 3.3.0 | Validada pelo mantenedor | Criação direta individual, inscrições, alternância entre Local e Host, pacote portátil com Core completo |
+| 3.3.1 | Implementada; validação do mantenedor pendente | Equipes, eventos, cadastro, documentos, estatísticas e backups integrados |
+| 3.3.2 | Planejada | Equivalência funcional, migração, restauração de backups no Host e consolidação |
 
 ## Multiplataforma
 

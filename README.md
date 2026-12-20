@@ -2,21 +2,31 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 3.3.0 · PWA offline e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 3.3.1 · PWA offline e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. O modo Local funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. O Host opcional usa Node.js e SQLite na rede local. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
 
 ## Ambientes de trabalho
 
 - **Local:** abra o site ou `index.html`; armazenamento e recursos offline preservados.
-- **Host:** servidor opcional do mesmo repositório, com criação direta de torneios individuais, inscrições e colaboração. Distribuição portátil `ChessKing-v3.3.0-Host-windows-x64`, com Node.js e SQLite incorporados, acessível no navegador. Crie diretamente no Host ou importe uma competição preparada na Central de Conectividade. Consulte [Guia do Host](docs/HOST.md) e [migração](docs/HOST-INTEGRACAO.md).
+- **Host:** servidor opcional do mesmo repositório, com criação direta de torneios individuais e coletivos, cadastro, eventos, documentos, estatísticas, inscrições e colaboração. Distribuição portátil `ChessKing-v3.3.1-Host-windows-x64`, com Node.js e SQLite incorporados, acessível no navegador. Crie diretamente no Host ou importe uma competição preparada na Central de Conectividade. Consulte [Guia do Host](docs/HOST.md) e [migração](docs/HOST-INTEGRACAO.md).
 - **Live:** planejado; não há Supabase ativo nem credenciais nesta versão.
 
 A v3.2.1 introduz o contrato de provedores compartilhado, já usado pelo editor Local e pelos painéis Host, árbitro e Display. Veja [protocolo](docs/PROTOCOLO.md).
 
-O modo Simples/Avançado é independente do ambiente de trabalho. A criação direta de torneios individuais está disponível. A criação de equipes, módulos avançados e a janela própria serão integrados nas próximas etapas. Não exponha o Host à internet; use rede privada confiável, pois o HTTP da LAN não é criptografado.
+O modo Simples/Avançado é independente do ambiente de trabalho. A criação direta de torneios individuais e por equipes e os primeiros módulos avançados estão disponíveis. A equivalência funcional e a janela própria serão integradas nas próximas etapas. Não exponha o Host à internet; use rede privada confiável, pois o HTTP da LAN não é criptografado.
 
-## Criar um torneio no Host (v3.3.0)
+## Novidades da v3.3.1 — módulos avançados no Host
+
+- Crie equipes diretamente e defina titulares, reservas e escalações antes de resultados.
+- Cadastro permanente do Host com Elo local, inscrição vinculada e arquivamento. Inscrições anteriores mantêm seus dados históricos.
+- Agrupe sessões em eventos multicategorias, detecte coincidências de jogadores e sobreposição de mesas, exporte mapa CSV e consulte premiações.
+- Configure grupos de premiação e abra a Central de Documentos de competições individuais. Estatísticas avançadas usam os dados confirmados do SQLite, inclusive recortes de equipes.
+- Baixe backup geral JSON v10 pela aba Dados e relatórios. É uma cópia portável de competições, cadastros e eventos, não um backup integral de credenciais, auditoria ou filas do Host. Para recuperação integral, copie a pasta data com o servidor desligado.
+
+O catálogo do Host é independente do Local; a restauração direta de backups gerais no Host, a equivalência de recursos restantes e migração ampliada ficam para 3.3.2. Eventos agrupam sessões com mapa de mesas indicativo; não mudam a numeração de mesas usada nos convites. Documentos individuais utilizam o gerador existente; documentos coletivos específicos seguem pendentes.
+
+## Criar um torneio individual no Host
 
 1. Abra ChessKing-Host.exe (modo 1 para uso no computador ou 2 para colaboração).
 2. Em Torneios, escolha **Novo torneio**, configure nome, sistema, rodadas e cores.
@@ -24,7 +34,7 @@ O modo Simples/Avançado é independente do ambiente de trabalho. A criação di
 4. Gere a rodada e lance os resultados; use as abas Colaboração e Árbitros para compartilhar convites e acompanhamento.
 5. Exporte backup JSON ou CSV a qualquer momento. Torneios criados no Host não possuem um envio original do modo Local.
 
-O botão Local abre o Core completo no próprio servidor, em /local/. Os torneios desse navegador e os torneios do SQLite continuam armazenados separadamente. Os dados do GitHub Pages permanecem no endereço original; o botão Host da PWA abre a porta padrão 8080 (servidor deve estar em execução). Para migrar, use o backup ou a transferência existente. O Local pode funcionar offline após o cache dos recursos. A integração dos módulos avançados do Host segue no roadmap.
+O botão Local abre o Core completo no próprio servidor, em /local/. Os torneios desse navegador e os torneios do SQLite continuam armazenados separadamente. Os dados do GitHub Pages permanecem no endereço original; o botão Host da PWA abre a porta padrão 8080 (servidor deve estar em execução). Para migrar, use o backup ou a transferência existente. O Local pode funcionar offline após o cache dos recursos. A consolidação da integração segue no roadmap.
 
 ## Funcionalidades
 
@@ -207,8 +217,9 @@ As propostas experimentais v2.2.0 e v2.2.1 com integração em nuvem foram desca
 | **3.1.1** | Implementada | Reorganização de arquivos por responsabilidade, sem mudanças nas regras ou dados. |
 | 3.2.0 | Aprovada pelo mantenedor | Repositório único, Host 0.4.3-dev incorporado e motores compartilhados; painéis ainda separados. |
 | 3.2.1 | Aprovada pelo mantenedor | Provedores Local/Host e estado confirmado; fila preservada. |
-| **3.3.0** | Implementada; validação do mantenedor pendente | Torneios individuais nativos, inscrições, alternância Local/Host. |
-| 3.3.1–3.3.2 | Planejada | Módulos avançados e consolidação. |
+| **3.3.0** | Validada pelo mantenedor | Torneios individuais nativos, inscrições, alternância Local/Host. |
+| **3.3.1** | Implementada; validação do mantenedor pendente | Equipes, cadastro, eventos, relatórios e backup geral. |
+| 3.3.2 | Planejada | Consolidação e migração. |
 | 3.4.x | Planejada | Desktop Windows com janela própria e distribuição integrada. |
 | 3.5.x | Planejada | Android com servidor local e testes multiplataforma. |
 | 3.6.x | Planejada | Live experimental (Supabase), autenticação, RLS, Realtime e integridade. |

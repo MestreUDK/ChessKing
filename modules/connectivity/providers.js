@@ -8,7 +8,7 @@
   const revision = n => Number.isSafeInteger(n) && n >= 0;
   const session = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
   const commands = Object.freeze(['generate', 'review', 'reopen', 'result', 'advance', 'incident', 'resolveIncident']);
-  const administrative = Object.freeze(['enroll','addPlayer','editPlayer','removePlayer']);
+  const administrative = Object.freeze(['enroll','addPlayer','editPlayer','removePlayer','enrollRegistry','addTeam','editTeam','removeTeam','lineup','awardSettings']);
 
   function local(adapter) {
     if (adapter?.kind !== 'local') throw Error('Armazenamento local inválido.');

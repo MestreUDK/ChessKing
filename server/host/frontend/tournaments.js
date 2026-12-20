@@ -27,14 +27,15 @@ function openCreation(){
  if(draft()&&!confirm('Descartar seleção de resultado ainda não salva ao trocar de torneio?'))return;
  let pending;try{pending=pendingCreation();}catch(e){status(e.message,true);return;}
  const initial=pending?.settings??{name:'',format:'swiss',mode:'auto',limit:5,color:'random'};
- const ed=editor('Novo torneio individual','Criar no Host',async (form,d)=>{
+ const ed=editor('Novo torneio','Criar no Host',async (form,d)=>{
   if(busy)throw Error('Aguarde a operação em andamento.');
   busy=true;activity++;
   try{
    if(!pending){
     if(pendingCreation())throw Error('Outra aba iniciou uma criação. Feche este formulário e retome a tentativa existente.');
-    const settings=ChessTournament.settings({name:form.get('name'),format:form.get('format'),mode:form.get('mode')||'auto',limit:Number(form.get('limit')||5),color:form.get('color')});
-    const attempt={creationId:crypto.randomUUID(),settings};localStorage.setItem(CREATE_KEY,JSON.stringify(attempt));pending=attempt;
+    const team=kind.value==='team';const settings=team?{name:name.value.trim(),format:teamFormat.value,boards:Number(boards.value),limit:teamFormat.value==='swiss'?Number(teamLimit.value):5}:ChessTournament.settings({name:form.get('name'),format:form.get('format'),mode:form.get('mode')||'auto',limit:Number(form.get('limit')||5),color:form.get('color')});
+    if(team&&(!settings.name||!Object.hasOwn(ChessTeams.FORMATS,settings.format)||!Number.isInteger(settings.boards)||settings.boards<1||settings.boards>12||!Number.isInteger(settings.limit)||settings.limit<1||settings.limit>50))throw Error('Configuração coletiva inválida.');
+    const attempt={creationId:crypto.randomUUID(),kind:kind.value,settings};localStorage.setItem(CREATE_KEY,JSON.stringify(attempt));pending=attempt;
    }
    // Retain exactly the same request through ambiguous failures and reloads.
    lock();
@@ -49,18 +50,22 @@ function openCreation(){
    status('Torneio criado e gravado no Host.');try{await refresh();workspace.select(result.round?'rounds':'players');}catch(e){status('Torneio gravado. Atualize a lista para abri-lo. '+e.message,true);}
   }finally{busy=false;}
  });
+ const kind=selectControl('kind',[['individual','Individual'],['team','Por equipes']],pending?.kind??'individual');
+ const teamFormat=selectControl('teamFormat',Object.entries(ChessTeams.FORMATS),Object.hasOwn(ChessTeams.FORMATS,initial.format)?initial.format:'swiss'),boards=inputControl('boards','number',initial.boards??4),teamLimit=inputControl('teamLimit','number',initial.limit??5);boards.min=1;boards.max=12;teamLimit.min=1;teamLimit.max=50;
+ const teamRows=[fieldControl('Sistema coletivo',teamFormat),fieldControl('Tabuleiros por confronto',boards),fieldControl('Rodadas (suíço)',teamLimit)];
  const name=inputControl('name','text',initial.name);name.required=true;name.maxLength=100;name.placeholder='Ex.: Torneio Escolar';
- const format=selectControl('format',Object.entries(ChessEngine.FORMATS),initial.format);
- const mode=selectControl('mode',[['auto','Automático conforme participantes'],['manual','Definir manualmente']],initial.mode);
+ const format=selectControl('format',Object.entries(ChessEngine.FORMATS),Object.hasOwn(ChessEngine.FORMATS,initial.format)?initial.format:'swiss');
+ const mode=selectControl('mode',[['auto','Automático conforme participantes'],['manual','Definir manualmente']],initial.mode??'auto');
  const limit=inputControl('limit','number',initial.limit);limit.min=1;limit.max=50;limit.required=true;
- const color=selectControl('color',[['random','Sortear'],['white','Brancas'],['black','Pretas']],initial.color);
+ const color=selectControl('color',[['random','Sortear'],['white','Brancas'],['black','Pretas']],initial.color??'random');
  const modeRow=fieldControl('Número de rodadas (suíço)',mode),limitRow=fieldControl('Rodadas',limit);
  const help=el('p','O torneio será armazenado no SQLite deste Host, com acesso por convite quando a rede estiver habilitada.');
  const discard=btn('Descartar tentativa local',()=>{if(busy)return;if(confirm('Descartar a tentativa de criação? Isso não exclui um torneio que já tenha sido gravado. Confira a lista de torneios antes de criar outro.')){if(pendingCreation()?.creationId===pending?.creationId)localStorage.removeItem(CREATE_KEY);refreshCreationNotice();ed.d.close();}},true);
- function refreshFields(){modeRow.hidden=format.value!=='swiss';limitRow.hidden=modeRow.hidden||mode.value!=='manual';limit.disabled=limitRow.hidden||!!pending;}
- function lock(){for(const c of [name,format,mode,limit,color])c.disabled=!!pending;discard.hidden=!pending;refreshFields();}
- format.addEventListener('change',refreshFields);mode.addEventListener('change',refreshFields);
- ed.content.append(help,fieldControl('Nome do torneio',name),fieldControl('Sistema de competição',format),modeRow,limitRow,fieldControl('Cor inicial do primeiro jogador',color),discard);
+ const formatRow=fieldControl('Sistema de competição',format),colorRow=fieldControl('Cor inicial do primeiro jogador',color);
+ function refreshFields(){const collective=kind.value==='team';formatRow.hidden=colorRow.hidden=collective;modeRow.hidden=collective||format.value!=='swiss';limitRow.hidden=modeRow.hidden||mode.value!=='manual';limit.disabled=limitRow.hidden||!!pending;for(const row of teamRows)row.hidden=!collective;teamRows[2].hidden=!collective||teamFormat.value!=='swiss';teamFormat.disabled=boards.disabled=!collective||!!pending;teamLimit.disabled=teamRows[2].hidden||!!pending;format.disabled=color.disabled=collective||!!pending;mode.disabled=modeRow.hidden||!!pending;}
+ function lock(){for(const c of [kind,name,format,mode,limit,color,teamFormat,boards,teamLimit])c.disabled=!!pending;discard.hidden=!pending;refreshFields();}
+ kind.addEventListener('change',refreshFields);teamFormat.addEventListener('change',refreshFields);format.addEventListener('change',refreshFields);mode.addEventListener('change',refreshFields);
+ ed.content.append(help,fieldControl('Nome do torneio',name),fieldControl('Modalidade',kind),formatRow,modeRow,limitRow,colorRow,...teamRows,discard);
  lock();ed.show();
 }
 function renderTournamentHeading(s){
@@ -69,10 +74,11 @@ function renderTournamentHeading(s){
 }
 function renderPlayers(s,send){
  const box=$('players');box.replaceChildren();
- if(s.kind!=='individual'){box.append(el('h2','Inscrições por equipes'),el('p','A criação e edição direta de equipes serão integradas na próxima etapa. Continue usando o modo Local para preparar equipes.'));return;}
+ if(s.kind!=='individual'){renderTeams(box,s,send);return;}
  if(!Array.isArray(s.players)){box.append(el('p','Atualize o torneio para consultar as inscrições.'));return;}
  const head=el('div',undefined,'section-head'),title=el('div'),toolbar=el('div',undefined,'row');title.append(el('h2','Participantes'),el('p',s.players.length+' inscrito(s) · '+s.settings.limit+' rodada(s) prevista(s)'));head.append(title,toolbar);box.append(head);
  if(s.canEnroll){toolbar.append(btn(s.round?'+ Inscrição tardia':'+ Jogador',()=>enrollOne(s,send)),btn('Inscrição em lote',()=>enrollBatch(s,send),true));}
+ if(s.canEnroll&&s.native)toolbar.append(btn('Inscrever do cadastro',()=>enrollFromRegistry(s,send),true));
  if(!s.canEditPlayers&&s.round)box.append(el('p','Após a primeira rodada, a edição e remoção de inscrições anteriores ficam protegidas. Inscrições tardias no sistema suíço são permitidas entre rodadas.'));
  if(s.canEditPlayers&&s.canGenerate)toolbar.append(btn('Gerar 1ª rodada',()=>{send({type:'generate'});workspace.select('rounds');}));
  if(!s.players.length){box.append(el('p','Nenhum participante inscrito. Adicione jogadores para gerar os confrontos.'));return;}

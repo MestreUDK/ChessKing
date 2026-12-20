@@ -10,8 +10,9 @@ const project=path.resolve(__dirname,'../..');
 const localRoots=new Set(['index.html','display.html','documents.html','statistics.html','manifest.webmanifest','sw.js']);
 const localTypes={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png'};
 const localPolicy="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
-function serveLocal(res,p){
- const rel=p.slice('/local/'.length)||'index.html',type=localTypes[path.extname(rel)];
+function serveLocal(res,p,prefix='/local/'){
+ const rel=p.slice(prefix.length)||'index.html',type=localTypes[path.extname(rel)];
+ if(prefix==='/reports/'&&localRoots.has(rel)&&!['documents.html','statistics.html'].includes(rel))return false;
  if(!type||!(localRoots.has(rel)||/^(core|modules|assets)\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+$/.test(rel)))return false;
  const target=path.join(project,rel);
  if(!fs.existsSync(target)||!fs.statSync(target).isFile())return false;
@@ -27,7 +28,7 @@ function ips(){
  }
  return Object.values(interfaces).flat().filter(x=>x&&x.family==='IPv4'&&!x.internal).map(x=>x.address);
 }
-const staticFiles={'/style.css':['style.css','text/css; charset=utf-8'],'/app.js':['app.js','text/javascript; charset=utf-8'],'/tournaments.js':['tournaments.js','text/javascript; charset=utf-8'],'/viewer.js':['viewer.js','text/javascript; charset=utf-8'],'/common.js':['common.js','text/javascript; charset=utf-8'],'/arbiter.js':['arbiter.js','text/javascript; charset=utf-8']};
+const staticFiles={'/style.css':['style.css','text/css; charset=utf-8'],'/app.js':['app.js','text/javascript; charset=utf-8'],'/tournaments.js':['tournaments.js','text/javascript; charset=utf-8'],'/advanced.js':['advanced.js','text/javascript; charset=utf-8'],'/viewer.js':['viewer.js','text/javascript; charset=utf-8'],'/common.js':['common.js','text/javascript; charset=utf-8'],'/arbiter.js':['arbiter.js','text/javascript; charset=utf-8']};
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=()','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"};
 function send(res,status,body,type='application/json; charset=utf-8',extra={}){res.writeHead(status,{...headers,'Content-Type':type,...extra});res.end(type.startsWith('application/json')&&typeof body!=='string'?JSON.stringify(body):body);}
 function file(res,name,type){send(res,200,fs.readFileSync(path.join(root,name)),type);}
@@ -57,10 +58,12 @@ function createServer(store,{admin=true,lanPort=null,lanAddress=null,eventOption
   if(method==='GET'&&p==='/arbiter'&&!admin)return file(res,'arbiter.html','text/html; charset=utf-8');
   if(method==='GET'&&admin&&p==='/local')return send(res,302,'','text/plain',{Location:'/local/'});
   if(method==='GET'&&admin&&p.startsWith('/local/')&&serveLocal(res,p))return;
+  if(method==='GET'&&admin&&p==='/reports/index.html')return send(res,302,'','text/plain',{Location:'/'});
+  if(method==='GET'&&admin&&p.startsWith('/reports/')&&serveLocal(res,p,'/reports/'))return;
   if(method==='GET'&&admin&&p==='/host-core/engine.js')return send(res,200,fs.readFileSync(path.join(project,'core/engine.js')),'text/javascript; charset=utf-8');
   if(method==='GET'&&admin&&p==='/host-core/tournament.js')return send(res,200,fs.readFileSync(path.join(project,'core/tournament.js')),'text/javascript; charset=utf-8');
   if(method==='GET'&&p==='/providers.js')return send(res,200,fs.readFileSync(path.join(__dirname,'../../modules/connectivity/providers.js')),'text/javascript; charset=utf-8');
-  if(method==='GET'&&Object.hasOwn(staticFiles,p)&&(!admin?!['/app.js','/tournaments.js'].includes(p):!['/viewer.js','/arbiter.js'].includes(p)))return file(res,...staticFiles[p]);
+  if(method==='GET'&&Object.hasOwn(staticFiles,p)&&(!admin?!['/app.js','/tournaments.js','/advanced.js'].includes(p):!['/viewer.js','/arbiter.js'].includes(p)))return file(res,...staticFiles[p]);
   if(method==='GET'&&p==='/api/v1/health')return send(res,200,{service:'ChessKing Host',version:require('../../package.json').version,core:require('../../package.json').version,host:'0.4.3-dev',mode:admin?'admin':'viewer'});
   if(method==='GET'&&p==='/api/v1/events'){
    if(u.search)throw new HostError('Não envie credenciais na URL.',400);
@@ -80,8 +83,12 @@ function createServer(store,{admin=true,lanPort=null,lanAddress=null,eventOption
    throw new HostError('Acesso não autorizado nesta porta.',403);}
 
   if(method==='GET'&&p==='/api/v1/config')return send(res,200,{csrf,lanEnabled:!!lanPort,lan:lanPort?ips().map(ip=>`http://${ip}:${lanPort}`):[]});
+  if(method==='GET'&&p==='/api/v1/catalog')return send(res,200,store.catalog());
+  if(method==='GET'&&p==='/api/v1/catalog/data')return send(res,200,store.catalogData());
+  if(method==='GET'&&p==='/api/v1/catalog/backup')return send(res,200,store.catalogData(),'application/json; charset=utf-8',{'Content-Disposition':'attachment; filename="ChessKing-Host-competicoes.json"'});
   if(method==='GET'&&p==='/api/v1/sessions')return send(res,200,store.list());
   if(method==='POST'&&(req.headers['x-chessking-csrf']!==csrf||req.headers.origin!==`http://${host}`))throw new HostError('Credencial de operação ou origem inválida.',403);
+  if(method==='POST'&&p==='/api/v1/catalog/command')return send(res,200,store.catalogCommand(await json(req)));
   if(method==='POST'&&p==='/api/v1/sessions/create')return send(res,201,await store.createNative(await json(req)));
   if(method==='POST'&&p==='/api/v1/sessions')return send(res,201,await store.importRequest(await body(req,B.MAX_BYTES)));
   const m=p.match(/^\/api\/v1\/sessions\/([0-9a-f-]{36})(?:\/(command|close|return|backup|standings|rounds|viewer|invite|revoke|member|audit))?$/);

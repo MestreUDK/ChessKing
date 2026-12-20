@@ -51,3 +51,5 @@ O Host ainda usa a fila v1 do navegador e os recibos transacionais do SQLite. SS
 A v3.3.0 adapta a área administrativa com criação direta de torneios individuais, inscrições e acesso ao modo Local. A autoridade remota deve continuar confirmando cada comando antes de refletir o resultado oficial. A expansão para cadastros, equipes, eventos e documentos seguirá nas versões seguintes.
 
 O Live futuro poderá usar o mesmo padrão de consultas e comandos com Supabase Auth, RLS, funções transacionais e Realtime. Ainda não há integração, credenciais ou chamadas de rede ao Supabase. Cada campeonato deve possuir uma única autoridade de gravação. Não há troca automática de autoridade em caso de falha de rede.
+
+Na v3.3.1 o catálogo administrativo utiliza revisão independente e recibos transacionais. A escalação altera a revisão de proteção da rodada inteira. Backups gerais usam JSON v10 e não contêm credenciais ou filas.

@@ -1,9 +1,10 @@
 'use strict';
 const {DatabaseSync}=require('node:sqlite');
 const {randomUUID,randomBytes,createHash}=require('node:crypto');
-const {F,B,A,E,N,competition,apply,projection,participantCommands}=require('./core');
+const {F,B,A,E,N,competition,apply,projection,participantCommands,teamCommands,teamSettings,makeTeam,R,T}=require('./core');
 const P=require('./permissions');
 const X=require('./exports');
+const Catalog=require('./catalog');
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const now=()=>new Date().toISOString();
 const tokenPattern=/^[A-Za-z0-9_-]{43}$/;
@@ -46,6 +47,7 @@ function openStore(filename){
  session_id TEXT NOT NULL REFERENCES sessions(id), actor_key TEXT NOT NULL, operation_id TEXT NOT NULL,
  request_hash TEXT NOT NULL, applied_revision INTEGER NOT NULL, created TEXT NOT NULL,
  PRIMARY KEY(session_id,actor_key,operation_id));`);
+ db.exec(`CREATE TABLE IF NOT EXISTS host_catalog(id INTEGER PRIMARY KEY CHECK(id=1),revision INTEGER NOT NULL,data TEXT NOT NULL); INSERT OR IGNORE INTO host_catalog VALUES(1,0,'{"registry":[],"meetings":[]}'); CREATE TABLE IF NOT EXISTS catalog_receipts(id TEXT PRIMARY KEY,digest TEXT NOT NULL,revision INTEGER NOT NULL);`);
  const columns=db.prepare('PRAGMA table_info(audit)').all().map(c=>c.name);
  if(!columns.includes('actor'))db.exec("ALTER TABLE audit ADD COLUMN actor TEXT NOT NULL DEFAULT 'Organizador (Host)'");
  if(!columns.includes('actor_id'))db.exec('ALTER TABLE audit ADD COLUMN actor_id TEXT');
@@ -69,7 +71,7 @@ function openStore(filename){
   if(p.reviewed)throw new HostError('Rodada conferida e protegida. Reabra antes de alterar.',409);
   if(g.gameRevision!==cmd.gameRevision)throw new HostError('Esta partida ou a proteção da rodada mudou. Confira o resultado atual antes de salvar.',409);
  }
- function recordRevision(s,cmd){const revision=s.revision+1;if(matchCommand(s,cmd))db.prepare('INSERT INTO game_revisions(session_id,round,game,board,revision) VALUES(?,?,?,?,?) ON CONFLICT(session_id,round,game,board) DO UPDATE SET revision=excluded.revision').run(s.id,cmd.round,cmd.game,s.kind==='team'?cmd.board:-1,revision);else if(['generate','review','reopen'].includes(cmd.type))db.prepare('UPDATE sessions SET round_revision=? WHERE id=?').run(revision,s.id);}
+ function recordRevision(s,cmd){const revision=s.revision+1;if(matchCommand(s,cmd))db.prepare('INSERT INTO game_revisions(session_id,round,game,board,revision) VALUES(?,?,?,?,?) ON CONFLICT(session_id,round,game,board) DO UPDATE SET revision=excluded.revision').run(s.id,cmd.round,cmd.game,s.kind==='team'?cmd.board:-1,revision);else if(['generate','review','reopen','lineup'].includes(cmd.type))db.prepare('UPDATE sessions SET round_revision=? WHERE id=?').run(revision,s.id);}
  // Receipts are committed with the mutation and its audit. Authenticate before lookup.
  // Canonical JSON tolerates key ordering, but never a changed revision or command.
  function receipt(s,actor,revision,cmd,operationId){
@@ -97,9 +99,10 @@ function openStore(filename){
  async function createNative(input){
   const id=input?.creationId;
   if(typeof id!=='string'||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id))throw new HostError('Identificador de criação inválido.');
-  const settings=N.settings(input.settings),digest=hash(F.canonical(settings));
-  const t=N.create(settings,randomUUID());
-  const p=await F.createRequest({events:[t],registry:[],teamEvents:[],meetings:[]},'individual',t.id);
+  const kind=input.kind??'individual';if(!['individual','team'].includes(kind))throw new HostError('Tipo de competição inválido.');
+  const settings=kind==='team'?teamSettings(input.settings):N.settings(input.settings),digest=hash(F.canonical(kind==='team'?{kind,settings}:settings));
+  const t=kind==='team'?makeTeam(settings,randomUUID()):N.create(settings,randomUUID());
+  const p=await F.createRequest({events:kind==='individual'?[t]:[],registry:[],teamEvents:kind==='team'?[t]:[],meetings:[]},kind,t.id);
   return tx(()=>{
    const old=db.prepare('SELECT * FROM sessions WHERE id=?').get(id);
    if(old){if(old.creation_hash!==digest)throw new HostError('Identificador de criação já utilizado. Confira a lista de torneios.',409);return summary(old);}
@@ -109,13 +112,23 @@ function openStore(filename){
    return summary(get(id));
   });
  }
+ function sessionRows(){return db.prepare('SELECT * FROM sessions ORDER BY created,id').all();}
+ function readCatalog(){const row=db.prepare('SELECT revision,data FROM host_catalog WHERE id=1').get();return {revision:row.revision,data:JSON.parse(row.data)};}
+ function catalog(){const c=readCatalog();return {...Catalog.report(c.data,sessionRows()),revision:c.revision,sessions:sessionRows().map(s=>({id:s.id,kind:s.kind,name:competition(JSON.parse(s.payload),s.kind).name,state:s.state}))};}
+ function catalogData(){const d=Catalog.aggregate(readCatalog().data,sessionRows());return B.parse(JSON.stringify(B.envelope(d)));}
+ function catalogCommand(input){return tx(()=>{const {revision,operationId,command}=input??{};if(!Catalog.uuid(operationId)||!Number.isSafeInteger(revision)||!command)throw new HostError('Operação de catálogo inválida.');const digest=hash(F.canonical([revision,command])),r=db.prepare('SELECT * FROM catalog_receipts WHERE id=?').get(operationId),c=readCatalog();
+  if(r){if(r.digest!==digest)throw new HostError('Identificador de catálogo já usado.',409);return {...catalog(),operation:{id:operationId,replayed:true}};}
+  if(c.revision!==revision)throw new HostError('Catálogo alterado. Atualize antes de salvar.',409);
+  const next=Catalog.apply(c.data,command,sessionRows());db.prepare('UPDATE host_catalog SET revision=revision+1,data=? WHERE id=1').run(JSON.stringify(next));db.prepare('INSERT INTO catalog_receipts VALUES(?,?,?)').run(operationId,digest,revision+1);return {...catalog(),operation:{id:operationId,replayed:false}};
+ });}
  function roster(s){
-  if(s.kind!=='individual')return {};
   const t=competition(JSON.parse(s.payload),s.kind);
-  return {players:t.players,canEnroll:s.state==='active'&&N.canEnroll(t),canEditPlayers:s.state==='active'&&!t.rounds.length,settings:{format:t.format,limit:t.limit,auto:!!t.auto},canGenerate:t.players.filter(p=>p.active!==false).length>=2};
+  if(s.kind==='team')return {teams:t.teams,settings:{format:t.format,boards:t.boards,limit:T.limit(t)},canEditTeams:s.state==='active'&&!t.rounds.length,canGenerate:t.teams.length>=2,lineups:t.rounds.at(-1)?.matches??[]};
+  return {players:t.players,awards:require('../../modules/players/categories').groups(t),exclusiveAwards:!!t.exclusiveAwards,awardReport:require('../../modules/players/categories').report(t).map(g=>({id:g.id,name:g.name,rows:g.rows.map(p=>({name:p.name,position:p.position,award:p.award,points:p.points}))})),canEnroll:s.state==='active'&&N.canEnroll(t),canEditPlayers:s.state==='active'&&!t.rounds.length,settings:{format:t.format,limit:t.limit,auto:!!t.auto},canGenerate:t.players.filter(p=>p.active!==false).length>=2};
  }
  function incidents(s){if(s.kind!=='individual')return {};const t=competition(JSON.parse(s.payload),s.kind);return {incidents:A.get(t).incidents,incidentRounds:t.rounds.map(r=>r.no)};}
  function commandDetail(s,cmd,updated){const p=projection(JSON.parse(s.payload),s.kind),next=projection(updated,s.kind);
+  if(teamCommands.includes(cmd.type))return JSON.stringify({id:cmd.id??null,round:cmd.round??null,game:cmd.game??null,name:cmd.team?.name??null});
   if(participantCommands.includes(cmd.type)){const before=competition(JSON.parse(s.payload),s.kind),after=competition(updated,s.kind);return JSON.stringify({countBefore:before.players.length,countAfter:after.players.length,id:cmd.id??null,name:after.players.find(p=>p.id===cmd.id)?.name??before.players.find(p=>p.id===cmd.id)?.name??null});}
   if(cmd.type==='incident'){const i=A.get(competition(updated,s.kind)).incidents.at(-1);return JSON.stringify({id:i.id,category:i.type,round:i.round,description:i.description});}
   if(cmd.type==='resolveIncident'){const i=A.get(competition(updated,s.kind)).incidents.find(i=>i.id===cmd.id);return JSON.stringify({id:i.id,round:i.round,status:i.status,resolution:i.resolution});}
@@ -126,7 +139,7 @@ function openStore(filename){
   const clauses=['session_id=?'],args=[id];if(before!==null){clauses.push('id<?');args.push(before);}if(action){clauses.push('action=?');args.push(action);}if(query.trim()){clauses.push("instr(lower(coalesce(actor,'')||' '||action||' '||coalesce(detail,'')||' '||coalesce(actor_id,'')),lower(?))>0");args.push(query.trim());}
   const rows=db.prepare('SELECT id,revision,at,action,actor,actor_id AS actorId,detail FROM audit WHERE '+clauses.join(' AND ')+' ORDER BY id DESC LIMIT 101').all(...args);const page=rows.slice(0,100);return {rows:page,nextBefore:rows.length>100?page.at(-1).id:null,actions:db.prepare('SELECT DISTINCT action FROM audit WHERE session_id=? ORDER BY action').all(id).map(x=>x.action)};
  }
- function command(id,revision,cmd,operationId){return tx(()=>{const s=get(id),r=receipt(s,'host',revision,cmd,operationId);if(r?.old)return finishReceipt(s,r,summary(s));checkCommand(s,revision,cmd);const updated=apply(JSON.parse(s.payload),s.kind,cmd);db.prepare('UPDATE sessions SET payload=?,revision=revision+1,updated=? WHERE id=?').run(JSON.stringify(updated),now(),id);recordRevision(s,cmd);audit(id,s.revision+1,cmd.type,'Organizador (Host)',null,commandDetail(s,cmd,updated));return finishReceipt(s,r,summary(get(id)));});}
+ function command(id,revision,cmd,operationId){return tx(()=>{const s=get(id),r=receipt(s,'host',revision,cmd,operationId);if(r?.old)return finishReceipt(s,r,summary(s));checkCommand(s,revision,cmd);let effective=cmd;if(cmd.type==='enrollRegistry'){if(s.kind!=='individual'||!s.creation_hash)throw new HostError('Vínculos novos somente em torneios criados no Host.');const c=readCatalog(),reg=c.data.registry.find(p=>p.id===cmd.registryId);if(!reg||reg.archived)throw new HostError('Cadastro não encontrado ou arquivado.');const rating=R.summaries(Catalog.aggregate(c.data,sessionRows())).get(reg.id)?.rating;effective={type:cmd.type,record:reg,rating};}const updated=apply(JSON.parse(s.payload),s.kind,effective);db.prepare('UPDATE sessions SET payload=?,revision=revision+1,updated=? WHERE id=?').run(JSON.stringify(updated),now(),id);recordRevision(s,cmd);audit(id,s.revision+1,cmd.type,'Organizador (Host)',null,commandDetail(s,cmd,updated));return finishReceipt(s,r,summary(get(id)));});}
  function close(id,revision){return tx(()=>{const s=get(id);check(s,revision);db.prepare("UPDATE sessions SET state='closed',viewer_hash=NULL,viewer_code_hash=NULL,viewer_code_expires=NULL,viewer_generation=NULL,revision=revision+1,updated=? WHERE id=?").run(now(),id);db.prepare('UPDATE collaborators SET revoked=?,invite_hash=NULL,code_hash=NULL,token_hash=NULL WHERE session_id=? AND revoked IS NULL').run(now(),id);db.prepare('DELETE FROM viewer_access WHERE session_id=?').run(id);audit(id,revision+1,'close');return summary(get(id));});}
  async function exportReturn(id){const s=get(id);if(s.creation_hash)throw new HostError('Torneio criado no Host. Exporte o backup JSON para importar no modo Local.',409);if(s.state!=='closed')throw new HostError('Encerre a sessão antes de exportar o retorno.',409);return F.serialize(await F.createReturn(F.parse(s.request),JSON.parse(s.payload)));}
  function exportData(id,format){const s=get(id);if(!['backup','standings','rounds'].includes(format))throw new HostError('Exportação inválida.');return X[format](JSON.parse(s.payload),s.kind);}
@@ -216,7 +229,7 @@ function openStore(filename){
   }else if(role==='arbiter'&&tokenPattern.test(token))row=db.prepare("SELECT s.id FROM sessions s JOIN collaborators c ON s.id=c.session_id WHERE c.token_hash=? AND c.revoked IS NULL AND c.access_expires>? AND s.state='active'").get(hash(token),now());
   if(!row)throw new HostError('Acesso inválido, expirado ou revogado.',403);return row.id;
  }
- return {subscribe,eventSession,createNative,importRequest,command,close,auditHistory,exportReturn,exportData,viewer,viewerJoin,view,invite,join,arbiterView,arbiterCommand,updateMember,revoke,get:id=>({...summary(get(id)),...roster(get(id)),...incidents(get(id)),members:members(id),audit:db.prepare('SELECT revision,at,action,actor,actor_id AS actorId,detail FROM audit WHERE session_id=? ORDER BY id DESC LIMIT 100').all(id)}),list:()=>db.prepare('SELECT * FROM sessions ORDER BY created DESC').all().map(summary),stop:()=>{if(stopped)return;stopped=true;listeners.clear();db.close();}};
+ return {subscribe,eventSession,catalog,catalogData,catalogCommand,createNative,importRequest,command,close,auditHistory,exportReturn,exportData,viewer,viewerJoin,view,invite,join,arbiterView,arbiterCommand,updateMember,revoke,get:id=>({...summary(get(id)),...roster(get(id)),...incidents(get(id)),members:members(id),audit:db.prepare('SELECT revision,at,action,actor,actor_id AS actorId,detail FROM audit WHERE session_id=? ORDER BY id DESC LIMIT 100').all(id)}),list:()=>db.prepare('SELECT * FROM sessions ORDER BY created DESC').all().map(summary),stop:()=>{if(stopped)return;stopped=true;listeners.clear();db.close();}};
  }catch(e){db.close();throw e;}
 }
 module.exports={openStore,HostError};
