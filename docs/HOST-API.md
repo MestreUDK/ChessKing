@@ -1,13 +1,14 @@
-# Contrato — Host incorporado ao ChessKing v3.2.1 (base v0.4.3-dev)
+# Contrato — Host incorporado ao ChessKing v3.3.0 (base v0.4.3-dev)
 
 O servidor local administra uma competição por sessão. Não implementa ainda o contrato remoto completo do Core. A API `/api/v1` usa JSON; todos os comandos do organizador exigem `Origin` exata e `X-ChessKing-CSRF` da configuração local. O painel escuta somente em `127.0.0.1`. A porta opcional LAN oferece leitura e operações autorizadas por árbitros, sem acesso remoto ao painel administrativo. Não há CORS.
 
 | Método | Caminho (prefixo `/api/v1`) | Operação |
 |---|---|---|
-| GET | `/health` | Identidade e versões (version/core 3.2.1, host 0.4.3-dev), sem dados do torneio |
+| GET | `/health` | Identidade e versões (version/core 3.3.0, host 0.4.3-dev), sem dados do torneio |
 | GET | `/config` | CSRF efêmero, lanEnabled e endereços LAN (admin) |
 | GET | `/sessions` | Listagem (admin) |
 | POST | `/sessions` | Wrapper JSON de envio (até 32 MiB) |
+| POST | `/sessions/create` | Criação direta individual, idempotente por creationId (admin) |
 | GET | `/sessions/:id` | Projeção, ocorrências individuais e 100 registros recentes (admin) |
 | GET | `/sessions/:id/audit` | Histórico paginado (admin), filtros `action`, `q`, `before` opcionais |
 | POST | `/sessions/:id/command` | `{revision,command}` |
@@ -97,3 +98,25 @@ O cliente deve reenviar exatamente o mesmo corpo após falhas de transporte, tim
 Contrato de comandos, comprovantes, SSE e formatos de transferência permanecem iguais. Cabeçalhos de segurança duplicados (`Host`, `Origin`, `Authorization`, `X-ChessKing-CSRF`, `X-ChessKing-Role`) e alvos de requisição absolutos ou iniciados por `//` são recusados. A API de rede exige `Authorization: Bearer <credencial>`; a autorização do árbitro é verificada antes da leitura de um comando e novamente antes de sua execução. Limite de cabeçalhos: 8 KiB; conexões HTTP: 768 por instância, além dos limites SSE existentes. Erros SQLite são retornados como 503 sem mensagem interna; a fila deve manter o corpo e o identificador originais. `Permissions-Policy` desabilita câmera, microfone, geolocalização e pagamentos; a leitura de QR ocorre externamente pelo celular.
 
 O banco é verificado ao iniciar (`quick_check` e `foreign_key_check`). Não há migração de esquema nesta versão. A interface continua fazendo distinção entre resultados locais pendentes e resultados oficiais. HTTPS não foi habilitado e o painel administrativo permanece restrito ao loopback.
+
+
+## Criação direta e inscrições (3.3.0)
+
+O endpoint POST /api/v1/sessions/create exige a mesma validação de origem e CSRF dos demais comandos administrativos. Corpo:
+
+```json
+{"creationId":"00000000-0000-4000-8000-000000000001","settings":{"name":"Copa","format":"swiss","mode":"manual","limit":5,"color":"white"}}
+```
+
+O identificador UUID é gerado pelo cliente e guardado antes da requisição. O servidor valida opções, utiliza o motor compartilhado, cria a sessão SQLite e retorna sua projeção (native:true). O fingerprint das configurações é gravado na mesma transação. Repetir o identificador e as mesmas configurações retorna a sessão existente, inclusive após reiniciar o servidor; reutilizá-lo com configurações diferentes retorna 409. O identificador do torneio é gerado pelo servidor. A coluna creation_hash é aditiva; sessões importadas anteriores mantêm native:false.
+
+GET /sessions/:id retorna, somente para o organizador individual, a lista players, settings, canEnroll, canEditPlayers, canGenerate. Árbitros e espectadores não recebem os novos campos privados. Comandos administrativos via /command e fila existente:
+
+- addPlayer: player {name,elo,club,category,school,age}, Elo e idade podem ser null; campos textuais opcionais vazios.
+- enroll: list (uma linha por jogador), columns (lista ordenada de elo, club, category, school, age); usa o parser do Core.
+- editPlayer: id e player; preserva identidade e vínculos anteriores.
+- removePlayer: id.
+
+Todas as inscrições exigem revisão global e recibo, total máximo de 200 jogadores, validação atômica e auditoria. Edição e remoção limitadas à fase anterior à primeira rodada. Inscrições tardias suíças entre rodadas seguem canEnroll. O árbitro não pode usar esses comandos, mesmo com todas as permissões disponíveis. O backup JSON v10 e CSV continuam disponíveis durante ou depois do torneio. O retorno de transferência é recusado para sessão nativa, que não possui registro de envio no Local.
+
+A interface Local está disponível em /local/ somente na porta administrativa, com recursos públicos delimitados e service worker limitado à pasta /local/. Uma navegação de documento para a raiz administrativa pode partir da PWA publicada; requisições cross-site à API continuam proibidas, sem CORS.

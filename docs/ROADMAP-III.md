@@ -20,8 +20,8 @@ Histórico: [Host independente](HOST-HISTORICO.md).
 | Versão | Situação | Objetivo |
 |---|---|---|
 | 3.2.0 | Validada pelo usuário | Unificação dos repositórios, motores únicos, testes e build Windows. Painéis ainda separados. |
-| 3.2.1 | Implementada; validação do mantenedor pendente | Contratos de provedores, operações assíncronas e estado confirmado |
-| 3.3.0 | Planejada | Modo Host integrado à interface Core e criação direta de torneios |
+| 3.2.1 | Validada pelo usuário | Contratos de provedores, operações assíncronas e estado confirmado |
+| 3.3.0 | Implementada; validação do mantenedor pendente | Criação direta individual, inscrições, alternância entre Local e Host, pacote portátil com Core completo |
 | 3.3.1 | Planejada | Equipes, eventos, cadastro, documentos, estatísticas e backups integrados |
 | 3.3.2 | Planejada | Equivalência funcional, migração e consolidação |
 

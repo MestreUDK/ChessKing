@@ -1,4 +1,4 @@
-# ChessKing — Organização do código (v3.2.1)
+# ChessKing — Organização do código (v3.3.0)
 
 O Core continua estático, sem build, sem servidor obrigatório e sem dependências externas. O GitHub Pages mantém os endereços existentes. `npm run build:web` gera uma distribuição estática por lista explícita de arquivos, sem servidor, SQLite ou segredos; não muda automaticamente o modo de publicação. As páginas públicas e o manifesto permanecem nos mesmos endereços, preservando o escopo e a identidade da PWA.
 
@@ -8,6 +8,7 @@ O Core continua estático, sem build, sem servidor obrigatório e sem dependênc
 | `display.html`, `documents.html`, `statistics.html` | Entradas públicas dos módulos de apresentação, documentos e estatísticas |
 | `core/app.js` | Orquestração da interface e edição dos torneios |
 | `core/engine.js` | Motor de competições individuais |
+| `core/tournament.js` | Configuração, construção e inscrições individuais compartilhadas |
 | `core/interface.js` | Preferências, quadros visuais e utilitários de interface |
 | `modules/players/` | Cadastro permanente, Elo, categorias e premiações |
 | `modules/teams/`, `modules/events/` | Competições coletivas e agrupamentos multicategorias |
@@ -22,7 +23,7 @@ O Core continua estático, sem build, sem servidor obrigatório e sem dependênc
 
 Os scripts de lógica reutilizável conservam a exportação CommonJS/UMD existente, quando aplicável; as páginas carregam scripts clássicos na ordem das dependências. `core/app.js` continua sendo o controlador central: a reorganização não o divide nem converte a aplicação para módulos ES. Os caminhos dos scripts em HTML são relativos às páginas, não à raiz do domínio. As dependências locais de CommonJS são relativas ao arquivo que faz a importação.
 
-O Host incorporado importa diretamente os motores do Core, sem cópia em `vendor/chessking/`. A mudança de caminhos não modifica o contrato de transferência v1, o backup JSON v10, os identificadores das competições nem a chave `chessking-v1`. O Host funciona em seu painel próprio. A adaptação da interface completa e o Live ainda não foram implementados.
+O Host incorporado importa diretamente os motores do Core, sem cópia em `vendor/chessking/`. A mudança de caminhos não modifica o contrato de transferência v1, o backup JSON v10, os identificadores das competições nem a chave `chessking-v1`. O Host oferece uma interface de organização integrada visualmente ao Core, com criação e inscrições individuais compartilhando core/tournament.js e os motores. A interface Local completa também é servida em /local/ no loopback. Os módulos avançados e o Live ainda serão integrados.
 
 Ao acrescentar ou mover um recurso usado no navegador, ajuste os HTML correspondentes, o manifesto se necessário, a lista de cache em `sw.js` e os testes. Execute `npm test` com Node 22.13+ para as suítes Core, Host e integração. Preserve os quatro endereços públicos e a identidade da PWA.
 
@@ -38,4 +39,4 @@ Ao acrescentar ou mover um recurso usado no navegador, ajuste os HTML correspond
 | `tests/host/`, `tests/integration/` | Regressão do Host e integração |
 | `scripts/` | Testes com prazo, build Windows e staging Web |
 
-O SQLite continua em `data/chessking-host.db`, e a administração continua restrita ao loopback. A PWA não é servida pelo Host nesta etapa: origens e armazenamentos continuam separados. A distribuição web não contém o servidor; a distribuição Host incorpora os módulos compartilhados e o runtime. O repositório auxiliar permanece como referência até validação real.
+O SQLite continua em `data/chessking-host.db`, e a administração continua restrita ao loopback. O servidor administrativo serve também o Core estático em /local/, com cache restrito ao escopo dessa rota. A porta LAN continua sem acesso ao editor Local ou administrativo. A PWA publicada e o Local servido pelo Host têm origens diferentes; os torneios Local e SQLite permanecem independentes. A distribuição web não contém o servidor; a distribuição Host incorpora os módulos compartilhados e o runtime. O repositório auxiliar permanece como referência até validação real.

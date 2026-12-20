@@ -8,6 +8,7 @@
   const revision = n => Number.isSafeInteger(n) && n >= 0;
   const session = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
   const commands = Object.freeze(['generate', 'review', 'reopen', 'result', 'advance', 'incident', 'resolveIncident']);
+  const administrative = Object.freeze(['enroll','addPlayer','editPlayer','removePlayer']);
 
   function local(adapter) {
     if (adapter?.kind !== 'local') throw Error('Armazenamento local inválido.');
@@ -81,7 +82,7 @@
       const body = typeof input === 'string' ? input : JSON.stringify(input);
       const request = JSON.parse(body);
       if (!revision(request?.revision) || typeof request.operationId !== 'string' ||
-          !/^[a-f0-9]{32}$/.test(request.operationId) || !commands.includes(request.command?.type)) {
+          !/^[a-f0-9]{32}$/.test(request.operationId) || !(commands.includes(request.command?.type)||(role==='admin'&&administrative.includes(request.command?.type)))) {
         throw Error('Comando do Host inválido.');
       }
       const order = ++sequence;

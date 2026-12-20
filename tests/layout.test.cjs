@@ -8,10 +8,10 @@ test('manifesto mantém identidade e ícones existentes; cache inclui todos os n
  for(const f of [...files('core'),...files('modules'),...files('assets')])assert(paths.has(f),f);
  for(const i of manifest.icons){assert(paths.has(i.src));assert(fs.existsSync(path.join(dir,i.src)));}
  for(const f of paths)assert(fs.existsSync(path.join(dir,f)),f);
- assert.match(source,/VERSION='3\.2\.1'/);
+ assert.match(source,/VERSION='3\.3\.0'/);
 });
 test('scripts das quatro páginas carregam em ordem e expõem módulos globais',()=>{
- const expected={'index.html':['ChessEngine','ChessBackup','ChessTransfer','ChessConnectivityLocal','ChessProviders'],'display.html':['ChessEngine','ChessDisplay','ChessConnectivityLocal'],'documents.html':['ChessEngine','ChessDocuments','ChessConnectivityLocal'],'statistics.html':['ChessEngine','ChessStatistics','ChessConnectivityLocal']};
+ const expected={'index.html':['ChessEngine','ChessBackup','ChessTransfer','ChessConnectivityLocal','ChessProviders','ChessTournament'],'display.html':['ChessEngine','ChessDisplay','ChessConnectivityLocal'],'documents.html':['ChessEngine','ChessDocuments','ChessConnectivityLocal'],'statistics.html':['ChessEngine','ChessStatistics','ChessConnectivityLocal']};
  // Não executa controladores DOM neste teste: o carregamento integral é verificado separadamente no navegador.
  for(const [page,globals] of Object.entries(expected)){
   const ctx=vm.createContext({console});

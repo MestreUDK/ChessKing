@@ -1,8 +1,8 @@
 # ♞ ChessKing Host
 
-**ChessKing v3.2.1 · Host baseado na v0.4.3-dev · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**ChessKing v3.3.0 · Host baseado na v0.4.3-dev · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
-Servidor opcional incorporado ao mesmo repositório do [ChessKing](https://mestreudk.github.io/ChessKing/). Nesta versão de desenvolvimento, importa uma competição individual ou coletiva, guarda a sessão em SQLite e disponibiliza um painel de administração local. Não substitui o Core; não usa Discloud, Supabase nem serviços externos.
+Servidor opcional incorporado ao mesmo repositório do [ChessKing](https://mestreudk.github.io/ChessKing/). Cria competições individuais diretamente ou importa uma competição individual ou coletiva, guarda a sessão em SQLite e disponibiliza um painel de administração local. Não substitui o Core; não usa Discloud, Supabase nem serviços externos.
 
 ## Recursos disponíveis
 
@@ -16,7 +16,7 @@ Servidor opcional incorporado ao mesmo repositório do [ChessKing](https://mestr
 
 ## Executar no Windows — pacote portátil (x64)
 
-Baixe o artefato **ChessKing-v3.2.1-Host-windows-x64** de uma execução bem-sucedida do workflow **Compilar Host para Windows**, na aba Actions do repositório. Extraia o ZIP inteiro em uma pasta gravável, fora de Program Files. Abra `ChessKing-Host.exe` e escolha 1 (somente neste computador) ou 2 (colaboração e visualização na rede privada). O painel abre no navegador padrão quando o servidor estiver pronto. Não é necessário instalar Node.js, Go ou SQLite, nem executar npm install. Mantenha a pasta `runtime/` e os demais arquivos junto ao executável; ele não é um binário isolado. Para fechar, pressione Ctrl+C na janela do Host. Se as portas padrão estiverem ocupadas, use no terminal `ChessKing-Host.exe --local --port=18080` ou `ChessKing-Host.exe --lan --port=18080 --lan-port=18081`.
+Baixe o artefato **ChessKing-v3.3.0-Host-windows-x64** de uma execução bem-sucedida do workflow **Compilar Host para Windows**, na aba Actions do repositório. Extraia o ZIP inteiro em uma pasta gravável, fora de Program Files. Abra `ChessKing-Host.exe` e escolha 1 (somente neste computador) ou 2 (colaboração e visualização na rede privada). O painel abre no navegador padrão quando o servidor estiver pronto. Não é necessário instalar Node.js, Go ou SQLite, nem executar npm install. Mantenha a pasta `runtime/` e os demais arquivos junto ao executável; ele não é um binário isolado. Para fechar, pressione Ctrl+C na janela do Host. Se as portas padrão estiverem ocupadas, use no terminal `ChessKing-Host.exe --local --port=18080` ou `ChessKing-Host.exe --lan --port=18080 --lan-port=18081`.
 
 O banco permanece em `data/chessking-host.db` dentro da pasta do aplicativo. Para atualizar, pare o Host e preserve a pasta `data/` inteira; faça uma cópia de segurança. Não envie dados ao GitHub. O pacote não é assinado digitalmente e pode provocar avisos do Windows; baixe apenas do repositório confiável. A distribuição portátil é experimental.
 
@@ -119,7 +119,8 @@ Cada sessão mantém o pedido original e a carga atualizada. O SQLite usa transa
 | 0.4.2-dev | Implementada | Fila local persistente, recuperação automática de resultados e conflitos explícitos. |
 | 0.4.3-dev | Implementada | Navegação por abas, avisos não bloqueantes, fila por sessão, reforço de HTTP e integridade SQLite. |
 | 3.2.0 | Aprovada | Host no repositório principal, mantendo painel e fluxo de transferência. |
-| 3.2.1 | Incorporada | Provedor Host compartilhado, confirmação dos comandos e recuperação sem retroceder revisões. |
+| 3.2.1 | Aprovada | Provedor Host compartilhado, confirmação dos comandos e recuperação sem retroceder revisões. |
+| 3.3.0 | Incorporada | Criação nativa individual, inscrições e modo Local no pacote portátil. |
 
 O desenvolvimento prossegue pela numeração principal, conforme [Roadmap III](ROADMAP-III.md). Não arquive o repositório auxiliar antes de validar a integração e a recuperação de dados. Não use esta versão experimental como única fonte de dados em campeonatos reais; mantenha backups. O motor não possui homologação FIDE.
 
@@ -148,7 +149,7 @@ O indicador de atualização informa se o canal SSE está ativo ou se a aplicaç
 - É possível lançar outras partidas/tabuleiros independentes enquanto há tentativas pendentes. A mesma partida fica bloqueada até confirmação ou descarte. Comandos de rodada inteira e demais comandos de competição não são acumulados junto com outros pendentes; eles podem ser guardados, mas exigem reenvio manual. O organizador deve resolver sua fila antes de encerrar a sessão. O servidor não conhece filas ainda não recebidas de outros aparelhos: confirme com os árbitros antes do encerramento.
 - Depois de uma consulta bem-sucedida ao Host, resultados pendentes são reenviados automaticamente com o corpo e ID originais. O botão Reenviar / confirmar permite recuperação manual. Uma resposta ambígua ou erro temporário mantém a tentativa, com intervalo mínimo de 15 segundos (60 em caso de limitação 429). Somente um comprovante válido remove automaticamente a tentativa. Conflitos ou rejeições definitivas ficam marcados para conferência; não há rebase automático, alteração de revisão ou sobrescrita. Após conferir o histórico, descarte a tentativa e selecione novamente se apropriado. Descartar não desfaz uma gravação.
 - A fila fica no navegador/origem (mesmo IP e porta), separada por identidade do árbitro; no organizador, os comandos identificam também a sessão de destino. A fila não armazena token, CSRF ou chave de convite. A credencial continua no sessionStorage da aba. Recarregar a mesma aba quando o servidor está acessível recupera as tentativas enquanto a credencial permanece válida. Fechar a aba, mudar IP/porta, limpar dados do navegador ou perder/expirar a credencial pode impedir a recuperação automática; consulte o organizador e o histórico antes de um novo lançamento. A revogação não transfere tentativas à identidade seguinte. Em um navegador compartilhado, não trate o armazenamento local como criptografado.
-- Uma página já aberta consegue guardar comandos durante uma interrupção. Não há instalação PWA offline no endereço HTTP do Host: não é garantido abrir/recarregar a página enquanto o servidor estiver inacessível. Não limpe dados do navegador enquanto houver tentativas. O backup da pasta `data/` não inclui a fila do navegador. Não houve mudança de esquema SQLite nesta versão; o protocolo de comandos e o Core 3.1.1 continuam compatíveis.
+- Uma página já aberta consegue guardar comandos durante uma interrupção. O painel administrativo do Host não é uma PWA offline (o editor separado em `/local/` possui esse recurso): não é garantido abrir/recarregar a página enquanto o servidor estiver inacessível. Não limpe dados do navegador enquanto houver tentativas. O backup da pasta `data/` não inclui a fila do navegador. A v3.3.0 acrescenta uma coluna ao SQLite para a criação idempotente. Transferências v1 e backups JSON v10 continuam compatíveis.
 
 ## Espaço de trabalho e segurança (v0.4.3-dev)
 
@@ -156,5 +157,14 @@ O indicador de atualização informa se o canal SSE está ativo ou se a aplicaç
 - A fila não impede a navegação. Durante um envio, novas partidas independentes podem ser guardadas localmente. A mesma partida continua protegida até confirmação ou conferência; comandos que afetam toda a sessão/rodada podem exigir resolver a fila relacionada. Confirmações críticas, como encerrar sessão, corrigir resultado e descartar uma tentativa, permanecem. Os controles administrativos não relacionados à fila continuam disponíveis quando não há outro envio em andamento.
 - Um aviso dispensado não descarta operações e não é sobrescrito a cada consulta bem-sucedida. O contador de pendências continua visível. Se houver conflito, confira os dados oficiais e a Fila local antes de criar uma nova tentativa.
 - Na abertura do banco, o SQLite realiza `quick_check` e, após preparar o esquema, `foreign_key_check`; falhas interrompem a inicialização, sem recriar ou excluir o banco. Faça cópias da pasta `data/` com o servidor desligado; não utilize uma versão anterior sobre dados alterados por versões posteriores.
-- HTTP: rejeição de cabeçalhos de segurança duplicados, alvos absolutos e credenciais fora do formato Bearer; validação do árbitro antes da leitura de comandos, limites de cabeçalhos e conexões e encerramento com prazo para conexões remanescentes. Erros internos do SQLite não expõem detalhes ao cliente. Não há novas portas nem mudanças no esquema de armazenamento.
+- HTTP: rejeição de cabeçalhos de segurança duplicados, alvos absolutos e credenciais fora do formato Bearer; validação do árbitro antes da leitura de comandos, limites de cabeçalhos e conexões e encerramento com prazo para conexões remanescentes. Erros internos do SQLite não expõem detalhes ao cliente. Não há novas portas.
 - A interface web compartilhada é a base para uma futura janela desktop e WebView Android. O executável portátil ainda abre o navegador; não foi gerado APK. A segurança ainda pressupõe rede privada confiável e HTTP sem criptografia, sem publicação na internet. Veja [avaliação de integração e segurança](HOST-INTEGRACAO.md).
+
+
+## Criação direta de torneio (v3.3.0)
+
+Abra a aba Torneios e clique em Novo torneio. Configure o sistema, o número de rodadas e as cores iniciais. O torneio começa vazio e gravado no SQLite. Use Inscrições para adicionar participantes individualmente ou em lote, editar ou remover antes da primeira rodada; no suíço, é possível inscrever jogadores entre rodadas conforme o motor. Convites, Display, fila e histórico permanecem disponíveis. Se a resposta da criação for perdida, use Retomar criação: a tentativa guarda o mesmo ID no navegador e não cria outra sessão.
+
+A aba Exportações oferece backup JSON e CSV desde o início. Para um torneio criado no Host, o backup é o arquivo a importar no modo Local, se desejado. A sessão importada por transferência continua oferecendo retorno após encerramento. A criação direta de equipes, estatísticas avançadas e cadastro permanente no Host estão previstas para a v3.3.1.
+
+O botão Local abre a PWA completa na porta administrativa. O armazenamento Local desse endereço é independente do SQLite e dos dados do GitHub Pages. Não copie arquivos do banco em execução; preserve a pasta data inteira depois de encerrar o programa. Ao trocar o pacote portátil, mantenha o endereço e porta para preservar a fila e o armazenamento do navegador.

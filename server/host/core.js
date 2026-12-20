@@ -1,6 +1,8 @@
 'use strict';
 const {randomUUID}=require('node:crypto');
 const E=require('../../core/engine.js');
+const N=require('../../core/tournament.js');
+const C=require('../../modules/players/categories.js');
 const T=require('../../modules/teams/teams.js');
 const A=require('../../modules/arbitration/arbitration.js');
 const F=require('../../modules/connectivity/transfer.js');
@@ -8,13 +10,37 @@ const B=require('../../modules/backup/backup.js');
 const competition=(d,kind)=>kind==='individual'?d.events[0]:d.teamEvents[0];
 const clone=x=>JSON.parse(JSON.stringify(x));
 const requireThat=(v,m)=>{if(!v)throw Error(m)};
+const participantCommands=['enroll','addPlayer','editPlayer','removePlayer'];
+function playerFields(input){
+ requireThat(input&&typeof input==='object'&&!Array.isArray(input),'Participante inválido.');
+ const text=(v,max)=>{requireThat(typeof v==='string'&&v.trim().length<=max,'Campo textual inválido.');return v.trim();};
+ const p={name:text(input.name,100),club:text(input.club??'',80),elo:input.elo??null,category:text(input.category??'',80),school:text(input.school??'',80),age:input.age??null};
+ requireThat(p.name.length&& (p.elo===null||Number.isInteger(p.elo)&&p.elo>=0&&p.elo<=4000),'Nome ou Elo inválido.');
+ C.validatePlayer(p);return p;
+}
 function apply(payload,kind,cmd,actor="Organizador (Host)"){
  const d=clone(payload),t=competition(d,kind),individual=kind==='individual',r=t.rounds.at(-1),op=cmd.type;
  const originalOperator=individual?A.get(t).operator:null;
  if(individual)A.get(t).operator=actor;
  const before=individual?A.snapshot(t):null;
- if(op==='generate'){
-  if(individual){A.guard(t);requireThat(!E.finished(t),'Torneio concluído.');requireThat(t.rounds.every(E.roundDone),'Conclua a rodada anterior.');const rd=E.nextRound(t);t.rounds.push(rd);E.consumeRequests(t,rd);}
+ if(participantCommands.includes(op)){
+  requireThat(individual,'Inscrições diretas disponíveis somente em torneios individuais.');
+  if(op==='enroll'||op==='addPlayer'){
+   requireThat(N.canEnroll(t),'Inscrições fechadas. Aguarde a conclusão da rodada.');
+   if(op==='enroll')requireThat(typeof cmd.list==='string'&&cmd.list.length<=60000&&Array.isArray(cmd.columns),'Lista de inscrições inválida.');
+   const rows=op==='addPlayer'?[playerFields(cmd.player)]:A.parseBulk(cmd.list,cmd.columns);
+   requireThat(t.players.length+rows.length<=200,'Limite de 200 jogadores.');
+   let seed=Math.max(0,...t.players.map(p=>p.seed));
+   for(const p of rows)t.players.push({...p,id:randomUUID(),seed:++seed,active:true});
+  }else{
+   requireThat(!t.rounds.length,'Edite ou remova participantes somente antes da primeira rodada.');
+   const i=t.players.findIndex(p=>p.id===cmd.id);requireThat(i>=0,'Jogador não encontrado.');
+   if(op==='editPlayer')Object.assign(t.players[i],playerFields(cmd.player));
+   else t.players.splice(i,1);
+  }
+  N.adjust(t);
+ }else if(op==='generate'){
+  if(individual){if(!t.rounds.length)requireThat(t.players.filter(p=>p.active!==false).length>=2,'Inscreva pelo menos dois jogadores.');A.guard(t);requireThat(!E.finished(t),'Torneio concluído.');requireThat(t.rounds.every(E.roundDone),'Conclua a rodada anterior.');const rd=E.nextRound(t);t.rounds.push(rd);E.consumeRequests(t,rd);}
   else T.generate(t);
  }else if(op==='result'||op==='advance'){
   requireThat(r&&cmd.round===r.no,'Somente a última rodada pode ser editada nesta versão.');
@@ -47,4 +73,4 @@ function projection(payload,kind){
  const standings=ind?E.standings(t).map((p,i)=>({position:p.position??i+1,name:p.name,points:p.points})):T.standings(t).map(p=>({position:p.position,name:p.name,points:p.mp,boards:p.bp}));
  return {name:t.name,kind,format:ind?E.FORMATS[E.format(t)]:T.FORMATS[t.format],round:r?.no??0,rounds:t.rounds.length,finished:ind?E.finished(t):T.finished(t),reviewed:!!(ind&&r&&A.reviewed(t,r)),knockout:!!r?.knockout,games,standings};
 }
-module.exports={E,T,A,F,B,competition,apply,projection};
+module.exports={E,N,T,A,F,B,competition,apply,projection,participantCommands};

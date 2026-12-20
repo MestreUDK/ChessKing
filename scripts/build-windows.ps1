@@ -2,6 +2,8 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Set-Location $root
+$appVersion = (& node -p "require('./package.json').version").Trim()
+if ($LASTEXITCODE -ne 0 -or $appVersion -notmatch '^\d+\.\d+\.\d+$') { throw 'Versão ChessKing inválida' }
 $version = (& node -p 'process.version').Trim()
 if ($LASTEXITCODE -ne 0 -or $version -notmatch '^v22\.\d+\.\d+$') { throw 'Node 22 oficial requerido' }
 $dist = Join-Path $root 'dist'
@@ -24,7 +26,7 @@ $runtime = Join-Path $stage 'runtime'
 New-Item -ItemType Directory -Path $runtime | Out-Null
 Copy-Item (Join-Path $nodeDir 'node.exe') $runtime
 Copy-Item (Join-Path $nodeDir 'LICENSE') (Join-Path $runtime 'LICENSE.txt')
-foreach ($item in @('server.js','server','core','modules','vendor','LICENSE','README.md','docs','package.json')) { Copy-Item (Join-Path $root $item) $stage -Recurse }
+foreach ($item in @('server.js','server','core','modules','vendor','LICENSE','README.md','docs','package.json','index.html','display.html','documents.html','statistics.html','manifest.webmanifest','sw.js','assets')) { Copy-Item (Join-Path $root $item) $stage -Recurse }
 $env:GOOS = 'windows'; $env:GOARCH = 'amd64'; $env:CGO_ENABLED = '0'
 $launcher = Join-Path $stage 'ChessKing-Host.exe'
 & go build -trimpath -ldflags '-s -w' -o $launcher ./platforms/windows/main.go
@@ -50,12 +52,14 @@ try {
     try {
       $admin = Invoke-RestMethod "http://127.0.0.1:${adminPort}/api/v1/health" -TimeoutSec 1
       $viewer = Invoke-RestMethod "http://127.0.0.1:${viewerPort}/api/v1/health" -TimeoutSec 1
-      if ($admin.mode -eq 'admin' -and $viewer.mode -eq 'viewer' -and $admin.version -eq '3.2.1') { $ready = $true; break }
+      if ($admin.mode -eq 'admin' -and $viewer.mode -eq 'viewer' -and $admin.version -eq $appVersion -and $viewer.version -eq $appVersion) { $ready = $true; break }
     } catch { Start-Sleep -Milliseconds 250 }
   }
   if (!$ready) { throw 'Servidor portátil não respondeu nas duas portas' }
   $page = Invoke-WebRequest "http://127.0.0.1:${adminPort}/" -TimeoutSec 3
   if ($page.Content -notmatch 'Central de sess') { throw 'Interface não carregou' }
+  $local = Invoke-WebRequest "http://127.0.0.1:${adminPort}/local/" -TimeoutSec 3
+  if ($local.Content -notmatch 'chessking') { throw 'Modo Local não carregou' }
   if (!(Test-Path (Join-Path $stage 'data/chessking-host.db'))) { throw 'SQLite não criado' }
 } finally {
   if (!$proc.HasExited) { & taskkill.exe /PID $proc.Id /T /F | Out-Null; $proc.WaitForExit() }

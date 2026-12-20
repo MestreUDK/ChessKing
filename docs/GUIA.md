@@ -1,4 +1,4 @@
-# ♞ ChessKing — Guia de utilização v3.2.1
+# ♞ ChessKing — Guia de utilização v3.3.0
 
 [**Abrir o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
@@ -84,7 +84,7 @@ Abra **Modo Avançado → Conectividade** ou habilite o atalho nas preferências
 
 O Host incorporado pode importar o envio e devolver um pacote de retorno compatível. Em **Importar retorno do Host**, escolha esse arquivo, confira a prévia, exporte um backup atual e confirme. Somente a competição original é substituída, preservando seu ID, os outros torneios e as referências dos eventos. Cadastros permanentes não são criados ou alterados pelo retorno. Se o registro local for perdido, cancelado, substituído por um novo envio ou se a competição original divergir, a incorporação será recusada. O registro não integra o backup JSON v10. Não se trata de um arquivo assinado; aceite apenas arquivos confiáveis.
 
-A interface Core prepara a transferência, não abre sessões diretamente. O [Host](HOST.md) incorporado oferece convites e sincronização LAN no painel próprio. A interface compartilhada e o Live seguem planejados no [Roadmap III](ROADMAP-III.md). Nenhum recurso local requer API externa, internet durante o gerenciamento ou RAM na Discloud.
+O botão Host abre o painel do servidor local já iniciado. A v3.3.0 permite criar uma competição individual diretamente nesse painel. A transferência continua disponível para migrar uma competição preparada no Local. O [Host](HOST.md) incorporado oferece convites e sincronização LAN no painel próprio. A ampliação das funções integradas e o Live seguem planejados no [Roadmap III](ROADMAP-III.md). Nenhum recurso local requer API externa, internet durante o gerenciamento ou RAM na Discloud.
 
 ---
 **Desenvolvido por Prof.º Vinícius de Moraes © 2026**

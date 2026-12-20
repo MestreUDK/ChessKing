@@ -1,10 +1,10 @@
-# Integração e segurança — ChessKing v3.2.1
+# Integração e segurança — ChessKing v3.3.0
 
 ## Estado atual
 
 O código do Host v0.4.3-dev foi incorporado ao ChessKing v3.2.0; a interface administrativa ainda é separada. A maturação desta fase inclui convites, permissões, Display, SSE, concorrência por partida, comprovantes idempotentes e fila local. A nova interface usa HTML/CSS/JavaScript sem frameworks externos e mantém os componentes de edição montados ao alternar abas. Isso prepara a reutilização futura, não constitui ainda uma distribuição unificada.
 
-A v3.2.0 foi aprovada pelo mantenedor. A v3.2.1 incorpora a camada de confirmação de operações sem alterar o banco ou o formato dos arquivos. Preserve toda a pasta data e a origem do navegador ao trocar o pacote portátil. A interface principal ainda será integrada na v3.3.0.
+A v3.2.0 foi aprovada pelo mantenedor. A v3.2.1 incorpora a camada de confirmação de operações sem alterar o banco ou o formato dos arquivos. Preserve toda a pasta data e a origem do navegador ao trocar o pacote portátil. Na v3.3.0 o Host cria torneios individuais e serve a interface Local completa. O SQLite recebe a coluna aditiva creation_hash. Preserve backups antes de migrar e não use versões antigas sobre o banco atualizado.
 
 ## Proteções e limites
 
@@ -27,9 +27,9 @@ O Node pode servir HTTPS, mas um certificado autoassinado não será automaticam
 5. Reutilizar a interface em janela própria no Windows e WebView no Android. Testar seleção nativa, arquivos, clipboard, rotação, armazenamento, rede e ciclo de vida. A compilação Windows continuará via GitHub Actions; Android dependerá de validar runtime/SQLite e serviço em primeiro plano. Árbitros e espectadores continuarão usando o navegador.
 6. Após validação cruzada, consolidar a distribuição integrada e decidir sobre arquivamento do repositório auxiliar. Manter modo offline e nenhum custo recorrente obrigatório de hospedagem.
 
-## Migração prática para v3.2.1
+## Migração prática para v3.3.0
 
-- Pare o Host antigo e faça backup da pasta `data/` inteira. Extraia o novo artefato em outra pasta, copie `data/` para ela e abra o novo `ChessKing-Host.exe`. O caminho e o esquema SQLite não mudaram. Não execute dois servidores usando o mesmo banco simultaneamente.
+- Pare o Host antigo e faça backup da pasta `data/` inteira. Extraia o novo artefato em outra pasta, copie `data/` para ela e abra o novo `ChessKing-Host.exe`. O caminho continua o mesmo e a migração SQLite acrescenta uma coluna automaticamente. Não retorne para uma versão anterior usando o mesmo banco atualizado. Não execute dois servidores usando o mesmo banco simultaneamente.
 - Mantenha o mesmo endereço e porta quando possível, para preservar a origem do armazenamento no navegador. A fila e as credenciais no navegador não estão no SQLite: confirme/descartar conscientemente operações pendentes antes da mudança. Exporte backup JSON do Core antes de atualizar a PWA.
 - A chave `chessking-v1`, o escopo PWA, o formato de backup v10 e o protocolo de transferência v1 permanecem. Não há migração automática entre origens ou sincronização bidirecional.
-- Atualize apenas o repositório ChessKing principal; preserve o ChessKingHost independente como referência. A janela própria, criação direta e o Live não fazem parte da v3.2.1.
+- Atualize apenas o repositório ChessKing principal; preserve o ChessKingHost independente como referência. A criação direta individual está disponível na v3.3.0. A janela própria e o Live seguem planejados.
