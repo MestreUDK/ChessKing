@@ -6,7 +6,16 @@ const {B}=require('./core');
 const {matrix}=require('./qr');
 const {createEvents}=require('./events');
 const root=path.join(__dirname,'frontend');
-const ips=()=>Object.values(os.networkInterfaces()).flat().filter(x=>x&&x.family==='IPv4'&&!x.internal).map(x=>x.address);
+function ips(){
+ // Em ambientes restritos, preserve o loopback sem autorizar endereços desconhecidos.
+ let interfaces;
+ try { interfaces=os.networkInterfaces(); }
+ catch (error) {
+  if (error.code==='ERR_SYSTEM_ERROR'||error.code==='EPERM'||error.code==='EACCES') return [];
+  throw error;
+ }
+ return Object.values(interfaces).flat().filter(x=>x&&x.family==='IPv4'&&!x.internal).map(x=>x.address);
+}
 const staticFiles={'/style.css':['style.css','text/css; charset=utf-8'],'/app.js':['app.js','text/javascript; charset=utf-8'],'/viewer.js':['viewer.js','text/javascript; charset=utf-8'],'/common.js':['common.js','text/javascript; charset=utf-8'],'/arbiter.js':['arbiter.js','text/javascript; charset=utf-8']};
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=()','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"};
 function send(res,status,body,type='application/json; charset=utf-8',extra={}){res.writeHead(status,{...headers,'Content-Type':type,...extra});res.end(type.startsWith('application/json')&&typeof body!=='string'?JSON.stringify(body):body);}
@@ -35,6 +44,7 @@ function createServer(store,{admin=true,lanPort=null,lanAddress=null,eventOption
   if(method==='GET'&&p==='/')return file(res,admin?'index.html':'viewer.html','text/html; charset=utf-8');
   if(method==='GET'&&p==='/display'&&!admin)return file(res,'viewer.html','text/html; charset=utf-8');
   if(method==='GET'&&p==='/arbiter'&&!admin)return file(res,'arbiter.html','text/html; charset=utf-8');
+  if(method==='GET'&&p==='/providers.js')return send(res,200,fs.readFileSync(path.join(__dirname,'../../modules/connectivity/providers.js')),'text/javascript; charset=utf-8');
   if(method==='GET'&&Object.hasOwn(staticFiles,p)&&(!admin?p!=='/app.js':!['/viewer.js','/arbiter.js'].includes(p)))return file(res,...staticFiles[p]);
   if(method==='GET'&&p==='/api/v1/health')return send(res,200,{service:'ChessKing Host',version:require('../../package.json').version,core:require('../../package.json').version,host:'0.4.3-dev',mode:admin?'admin':'viewer'});
   if(method==='GET'&&p==='/api/v1/events'){
@@ -54,7 +64,7 @@ function createServer(store,{admin=true,lanPort=null,lanAddress=null,eventOption
     limit(req,'command',120);protectedRead(req,()=>store.eventSession('arbiter',bearer(req)));const b=await json(req);return send(res,200,protectedRead(req,()=>store.arbiterCommand(bearer(req),b.revision,b.command,b.operationId)));}
    throw new HostError('Acesso não autorizado nesta porta.',403);}
 
-  if(method==='GET'&&p==='/api/v1/config')return send(res,200,{csrf,lan:lanPort?ips().map(ip=>`http://${ip}:${lanPort}`):[]});
+  if(method==='GET'&&p==='/api/v1/config')return send(res,200,{csrf,lanEnabled:!!lanPort,lan:lanPort?ips().map(ip=>`http://${ip}:${lanPort}`):[]});
   if(method==='GET'&&p==='/api/v1/sessions')return send(res,200,store.list());
   if(method==='POST'&&(req.headers['x-chessking-csrf']!==csrf||req.headers.origin!==`http://${host}`))throw new HostError('Credencial de operação ou origem inválida.',403);
   if(method==='POST'&&p==='/api/v1/sessions')return send(res,201,await store.importRequest(await body(req,B.MAX_BYTES)));

@@ -1,6 +1,6 @@
 # ♞ ChessKing Host
 
-**ChessKing v3.2.0 · Host baseado na v0.4.3-dev · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**ChessKing v3.2.1 · Host baseado na v0.4.3-dev · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 Servidor opcional incorporado ao mesmo repositório do [ChessKing](https://mestreudk.github.io/ChessKing/). Nesta versão de desenvolvimento, importa uma competição individual ou coletiva, guarda a sessão em SQLite e disponibiliza um painel de administração local. Não substitui o Core; não usa Discloud, Supabase nem serviços externos.
 
@@ -16,7 +16,7 @@ Servidor opcional incorporado ao mesmo repositório do [ChessKing](https://mestr
 
 ## Executar no Windows — pacote portátil (x64)
 
-Baixe o artefato **ChessKing-v3.2.0-Host-windows-x64** de uma execução bem-sucedida do workflow **Compilar Host para Windows**, na aba Actions do repositório. Extraia o ZIP inteiro em uma pasta gravável, fora de Program Files. Abra `ChessKing-Host.exe` e escolha 1 (somente neste computador) ou 2 (colaboração e visualização na rede privada). O painel abre no navegador padrão quando o servidor estiver pronto. Não é necessário instalar Node.js, Go ou SQLite, nem executar npm install. Mantenha a pasta `runtime/` e os demais arquivos junto ao executável; ele não é um binário isolado. Para fechar, pressione Ctrl+C na janela do Host. Se as portas padrão estiverem ocupadas, use no terminal `ChessKing-Host.exe --local --port=18080` ou `ChessKing-Host.exe --lan --port=18080 --lan-port=18081`.
+Baixe o artefato **ChessKing-v3.2.1-Host-windows-x64** de uma execução bem-sucedida do workflow **Compilar Host para Windows**, na aba Actions do repositório. Extraia o ZIP inteiro em uma pasta gravável, fora de Program Files. Abra `ChessKing-Host.exe` e escolha 1 (somente neste computador) ou 2 (colaboração e visualização na rede privada). O painel abre no navegador padrão quando o servidor estiver pronto. Não é necessário instalar Node.js, Go ou SQLite, nem executar npm install. Mantenha a pasta `runtime/` e os demais arquivos junto ao executável; ele não é um binário isolado. Para fechar, pressione Ctrl+C na janela do Host. Se as portas padrão estiverem ocupadas, use no terminal `ChessKing-Host.exe --local --port=18080` ou `ChessKing-Host.exe --lan --port=18080 --lan-port=18081`.
 
 O banco permanece em `data/chessking-host.db` dentro da pasta do aplicativo. Para atualizar, pare o Host e preserve a pasta `data/` inteira; faça uma cópia de segurança. Não envie dados ao GitHub. O pacote não é assinado digitalmente e pode provocar avisos do Windows; baixe apenas do repositório confiável. A distribuição portátil é experimental.
 
@@ -118,7 +118,8 @@ Cada sessão mantém o pedido original e a carga atualizada. O SQLite usa transa
 | 0.4.1-dev | Implementada | Identificadores de operações, comprovantes atômicos e reenvio sem duplicação. |
 | 0.4.2-dev | Implementada | Fila local persistente, recuperação automática de resultados e conflitos explícitos. |
 | 0.4.3-dev | Implementada | Navegação por abas, avisos não bloqueantes, fila por sessão, reforço de HTTP e integridade SQLite. |
-| 3.2.0 | Incorporada | Host no repositório principal, mantendo painel e fluxo de transferência. |
+| 3.2.0 | Aprovada | Host no repositório principal, mantendo painel e fluxo de transferência. |
+| 3.2.1 | Incorporada | Provedor Host compartilhado, confirmação dos comandos e recuperação sem retroceder revisões. |
 
 O desenvolvimento prossegue pela numeração principal, conforme [Roadmap III](ROADMAP-III.md). Não arquive o repositório auxiliar antes de validar a integração e a recuperação de dados. Não use esta versão experimental como única fonte de dados em campeonatos reais; mantenha backups. O motor não possui homologação FIDE.
 

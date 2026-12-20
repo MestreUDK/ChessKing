@@ -78,6 +78,18 @@ function renderPending(node,jobs,sending,error,retry,discard,enabled=true){
  }
  if(!enabled)node.append(el('p','Acesso ainda não validado. Nenhuma tentativa será enviada até a autorização ser confirmada.'));
 }
+// Adapt the session protocol to the existing outbox and renderers.
+function sessionProvider(role, headers, sessionId) {
+ return ChessProviders.host({
+  role, sessionId,
+  query: path => api(path, {headers: headers(false)}),
+  send: async (path, body) => commandRequest(path, body, await headers(true))
+ });
+}
+async function sendConfirmed(provider, body) {
+ const {data, operation} = await provider.execute(body);
+ return {...data, operation};
+}
 function commandRequest(path,body,headers){const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),12000);return api(path,{method:'POST',headers:{'Content-Type':'application/json',...headers},body,signal:ac.signal}).finally(()=>clearTimeout(timer));}
 function table(headers,rows){const wrap=el('div',undefined,'table-wrap'),t=el('table'),head=el('thead'),hr=el('tr');headers.forEach(h=>hr.append(el('th',h)));head.append(hr);t.append(head);const body=el('tbody');rows.forEach(row=>{const tr=el('tr');row.forEach(v=>tr.append(el('td',String(v??'—'))));body.append(tr);});t.append(body);wrap.append(t);return wrap;}
 const permissionLabels={result:'Lançar resultados pendentes',correct:'Corrigir resultados registrados',advance:'Decidir avanço em eliminatórias',review:'Conferir rodada',reopen:'Reabrir conferência',generate:'Gerar próxima rodada',incident:'Registrar ocorrências',resolveIncident:'Resolver ou reabrir ocorrências'};

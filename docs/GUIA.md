@@ -1,4 +1,4 @@
-# ♞ ChessKing — Guia de utilização v3.2.0
+# ♞ ChessKing — Guia de utilização v3.2.1
 
 [**Abrir o ChessKing**](https://mestreudk.github.io/ChessKing/)
 

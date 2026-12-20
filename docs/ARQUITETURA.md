@@ -1,4 +1,4 @@
-# ChessKing — Organização do código (v3.2.0)
+# ChessKing — Organização do código (v3.2.1)
 
 O Core continua estático, sem build, sem servidor obrigatório e sem dependências externas. O GitHub Pages mantém os endereços existentes. `npm run build:web` gera uma distribuição estática por lista explícita de arquivos, sem servidor, SQLite ou segredos; não muda automaticamente o modo de publicação. As páginas públicas e o manifesto permanecem nos mesmos endereços, preservando o escopo e a identidade da PWA.
 
@@ -13,7 +13,7 @@ O Core continua estático, sem build, sem servidor obrigatório e sem dependênc
 | `modules/teams/`, `modules/events/` | Competições coletivas e agrupamentos multicategorias |
 | `modules/arbitration/` | Conferência, diagnóstico e auditoria |
 | `modules/backup/`, `modules/exchange/` | Backup JSON e intercâmbio TRF/CSV |
-| `modules/connectivity/` | Provedor local e transferência manual; veja [protocolo](PROTOCOLO.md) |
+| `modules/connectivity/` | Provedores Local/Host, controle de revisões confirmadas e transferência manual; veja [protocolo](PROTOCOLO.md) |
 | `modules/display/`, `modules/documents/`, `modules/statistics/` | Lógica reutilizável e controladores das páginas auxiliares |
 | `assets/css/`, `assets/icons/` | Estilos e ícones |
 | `docs/`, `tests/` | Documentação e testes Node.js |
