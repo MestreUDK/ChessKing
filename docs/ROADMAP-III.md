@@ -23,13 +23,13 @@ Histórico: [Host independente](HOST-HISTORICO.md).
 | 3.2.1 | Validada pelo usuário | Contratos de provedores, operações assíncronas e estado confirmado |
 | 3.3.0 | Validada pelo mantenedor | Criação direta individual, inscrições, alternância entre Local e Host, pacote portátil com Core completo |
 | 3.3.1 | Validada pelo mantenedor | Equipes, eventos, cadastro, documentos, estatísticas e backups integrados |
-| 3.3.2 | Implementada; validação do mantenedor pendente | Importação não destrutiva, documentos coletivos, folgas, emparceiramento manual e consolidação |
+| 3.3.2 | Validada pelo mantenedor | Importação não destrutiva, documentos coletivos, folgas, emparceiramento manual e consolidação |
 
 ## Multiplataforma
 
 | Versão | Objetivo planejado |
 |---|---|
-| 3.4.0 | Desktop Windows, janela própria e servidor integrado |
+| 3.4.0 | Desktop Windows, janela própria e servidor integrado — implementada; CI Windows e validação do mantenedor pendentes |
 | 3.4.1 | Distribuição portátil/instalável e Releases |
 | 3.5.0 | Android experimental com servidor local e SQLite, runtime a validar |
 | 3.5.1 | Testes de hotspot, ciclo de vida, compatibilidade e recuperação |

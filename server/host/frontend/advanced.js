@@ -15,7 +15,7 @@ function renderLineupActions(box,s,send){
 }
 let catalogState=null,catalogBusy=false;
 async function loadCatalog(){const c=await api('/catalog');catalogState=c;return c;}
-function reportLink(label,href){const a=el('a',label);a.href=href;return a;}
+function reportLink(label,href){const a=el('a',label);a.href=href;if(href==='/api/v1/catalog/backup')a.download='';return a;}
 async function enrollFromRegistry(s,send){try{const c=await loadCatalog(),available=c.registry.filter(p=>!p.archived&&!s.players.some(x=>x.registryId===p.id));if(!available.length)throw Error('Nenhum cadastro disponível. Abra a aba Cadastro.');const ed=editor('Inscrever jogador cadastrado','Inscrever',(f,d)=>{send({type:'enrollRegistry',registryId:f.get('registryId')});d.close();});ed.content.append(fieldControl('Jogador',selectControl('registryId',available.map(p=>[p.id,p.name+' · '+(p.rating??'sem Elo')]),available[0].id)),el('p','A inscrição guarda o nome, clube e Elo atual como dados históricos.'));ed.show();}catch(e){status(e.message,true);}}
 const CATALOG_PENDING='chessking-host-catalog-pending';
 function pendingCatalog(){const raw=localStorage.getItem(CATALOG_PENDING);return raw?JSON.parse(raw):null;}

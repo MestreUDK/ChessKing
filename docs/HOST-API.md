@@ -1,10 +1,10 @@
-# Contrato — Host incorporado ao ChessKing v3.3.2 (base v0.4.3-dev)
+# Contrato — Host incorporado ao ChessKing v3.4.0 (base v0.4.3-dev)
 
 O servidor local administra uma competição por sessão. Não implementa ainda o contrato remoto completo do Core. A API `/api/v1` usa JSON; todos os comandos do organizador exigem `Origin` exata e `X-ChessKing-CSRF` da configuração local. O painel escuta somente em `127.0.0.1`. A porta opcional LAN oferece leitura e operações autorizadas por árbitros, sem acesso remoto ao painel administrativo. Não há CORS.
 
 | Método | Caminho (prefixo `/api/v1`) | Operação |
 |---|---|---|
-| GET | `/health` | Identidade e versões (version/core 3.3.2, host 0.4.3-dev), sem dados do torneio |
+| GET | `/health` | Identidade e versões (version/core 3.4.0, host 0.4.3-dev), sem dados do torneio |
 | GET | `/config` | CSRF efêmero, lanEnabled e endereços LAN (admin) |
 | GET | `/sessions` | Listagem (admin) |
 | POST | `/sessions` | Wrapper JSON de envio (até 32 MiB) |

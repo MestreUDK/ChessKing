@@ -1,4 +1,4 @@
-# ChessKing — Organização do código (v3.3.2)
+# ChessKing — Organização do código (v3.4.0)
 
 O Core continua estático, sem build, sem servidor obrigatório e sem dependências externas. O GitHub Pages mantém os endereços existentes. `npm run build:web` gera uma distribuição estática por lista explícita de arquivos, sem servidor, SQLite ou segredos; não muda automaticamente o modo de publicação. As páginas públicas e o manifesto permanecem nos mesmos endereços, preservando o escopo e a identidade da PWA.
 
@@ -44,3 +44,8 @@ O SQLite continua em `data/chessking-host.db`, e a administração continua rest
 O módulo server/host/catalog.js agrega snapshots confirmados das sessões, preserva origens e valida grupos multicategorias. O SQLite possui catálogo e recibos próprios; relatórios /reports reutilizam os módulos Web em modo somente leitura, fora do escopo de cache /local/.
 
 server/host/backup-import.js planeja importações sem mutar o banco; a confirmação verifica token de revisão, valida pacotes antes da transação e grava recibo junto com os dados. Documentos coletivos reutilizam o motor ChessTeams e CSS de documentos.
+
+
+## Desktop Windows (3.4.0)
+
+A pasta platforms/desktop contém o processo principal Electron, a política de navegação e a supervisão do processo Node. O frontend não recebe API nativa nem acesso ao Node; usa os mesmos endpoints e páginas de antes. A administração escuta apenas 127.0.0.1:8080. A colaboração escuta 8081 somente após consentimento. Um canal IPC privado do processo filho sinaliza inicialização e solicita desligamento; o processo filho também encerra ao perder o canal. A interface Local usa o armazenamento persistente do perfil Desktop, separado do SQLite e de navegadores externos.

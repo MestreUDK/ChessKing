@@ -1,6 +1,6 @@
 # ♞ ChessKing Host
 
-**ChessKing v3.3.2 · Host baseado na v0.4.3-dev · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**ChessKing v3.4.0 · Host baseado na v0.4.3-dev · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 Servidor opcional incorporado ao mesmo repositório do [ChessKing](https://mestreudk.github.io/ChessKing/). Cria competições individuais e coletivas diretamente ou importa uma competição individual ou coletiva, guarda a sessão em SQLite e disponibiliza um painel de administração local. Não substitui o Core; não usa Discloud, Supabase nem serviços externos.
 
@@ -16,13 +16,15 @@ Servidor opcional incorporado ao mesmo repositório do [ChessKing](https://mestr
 
 ## Executar no Windows — pacote portátil (x64)
 
-Baixe o artefato **ChessKing-v3.3.2-Host-windows-x64** de uma execução bem-sucedida do workflow **Compilar Host para Windows**, na aba Actions do repositório. Extraia o ZIP inteiro em uma pasta gravável, fora de Program Files. Abra `ChessKing-Host.exe` e escolha 1 (somente neste computador) ou 2 (colaboração e visualização na rede privada). O painel abre no navegador padrão quando o servidor estiver pronto. Não é necessário instalar Node.js, Go ou SQLite, nem executar npm install. Mantenha a pasta `runtime/` e os demais arquivos junto ao executável; ele não é um binário isolado. Para fechar, pressione Ctrl+C na janela do Host. Se as portas padrão estiverem ocupadas, use no terminal `ChessKing-Host.exe --local --port=18080` ou `ChessKing-Host.exe --lan --port=18080 --lan-port=18081`.
+Baixe o artefato **ChessKing-v3.4.0-Windows-x64** do workflow **Compilar ChessKing para Windows**. Extraia o ZIP completo em uma pasta gravável. Abra **ChessKing.exe**, que inicia na janela própria em modo Local. No menu ChessKing selecione Modo Host e, se necessário, Ativar rede local. Veja o [guia Desktop](DESKTOP.md).
 
-O banco permanece em `data/chessking-host.db` dentro da pasta do aplicativo. Para atualizar, pare o Host e preserve a pasta `data/` inteira; faça uma cópia de segurança. Não envie dados ao GitHub. O pacote não é assinado digitalmente e pode provocar avisos do Windows; baixe apenas do repositório confiável. A distribuição portátil é experimental.
+O executável alternativo ChessKing-Host.exe permanece disponível: escolha 1 (somente neste PC) ou 2 (rede privada), com painel no navegador padrão. Feche-o com Ctrl+C na janela do terminal. Não execute o Desktop e o Host antigo ao mesmo tempo. Se usar apenas o lançador antigo, portas alternativas continuam aceitas: ChessKing-Host.exe --local --port=18080 ou ChessKing-Host.exe --lan --port=18080 --lan-port=18081.
+
+O banco permanece em data/chessking-host.db. O Desktop acrescenta data/desktop-profile para os dados do Local. Antes de atualizar, feche todos os processos, faça uma cópia da pasta data e preserve-a inteira. O pacote é portátil, não assinado, e não necessita instalação de Node, Go, Electron ou SQLite.
 
 ### Compilar pelo GitHub
 
-O workflow roda em Windows x64 após um push a main/master ou manualmente em Actions → Compilar Host para Windows → Run workflow. Compila o lançador Go, inclui o Node 22 oficial e sua licença (verifica SHA-256), executa os testes com o runtime incluído e verifica a inicialização HTTP. Baixe o ZIP na seção Artifacts da execução. O pacote não é publicado automaticamente em Releases. Não precisa configurar secrets, Discloud ou GitHub Pages.
+O workflow roda em Windows x64 após push a main/master ou manualmente em Actions → Compilar ChessKing para Windows → Run workflow. Verifica os checksums oficiais de Node e Electron, compila o lançador Go, realiza testes integrados e testa a janela do Desktop no Windows, inclusive as portas, o PDF e o encerramento. O ZIP é publicado em Artifacts apenas após sucesso. Não precisa de secrets, Discloud ou GitHub Pages.
 
 ### Executar a partir do código-fonte (desenvolvimento)
 

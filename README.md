@@ -2,19 +2,30 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 3.3.2 · PWA offline e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 3.4.0 · PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. O modo Local funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. O Host opcional usa Node.js e SQLite na rede local. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
 
 ## Ambientes de trabalho
 
 - **Local:** abra o site ou `index.html`; armazenamento e recursos offline preservados.
-- **Host:** servidor opcional do mesmo repositório, com criação direta de torneios individuais e coletivos, cadastro, eventos, documentos, estatísticas, inscrições e colaboração. Distribuição portátil `ChessKing-v3.3.2-Host-windows-x64`, com Node.js e SQLite incorporados, acessível no navegador. Crie diretamente no Host ou importe uma competição preparada na Central de Conectividade. Consulte [Guia do Host](docs/HOST.md) e [migração](docs/HOST-INTEGRACAO.md).
+- **Host:** servidor opcional do mesmo repositório, com criação direta de torneios individuais e coletivos, cadastro, eventos, documentos, estatísticas, inscrições e colaboração. Distribuição portátil `ChessKing-v3.4.0-Windows-x64`, com Node.js e SQLite incorporados, acessível pela janela Desktop ou pelo navegador. Crie diretamente no Host ou importe uma competição preparada na Central de Conectividade. Consulte [Guia do Host](docs/HOST.md) e [migração](docs/HOST-INTEGRACAO.md).
 - **Live:** planejado; não há Supabase ativo nem credenciais nesta versão.
 
 A v3.2.1 introduz o contrato de provedores compartilhado, já usado pelo editor Local e pelos painéis Host, árbitro e Display. Veja [protocolo](docs/PROTOCOLO.md).
 
 O modo Simples/Avançado é independente do ambiente de trabalho. A criação direta de torneios individuais e por equipes e os primeiros módulos avançados estão disponíveis. A equivalência funcional e a janela própria serão integradas nas próximas etapas. Não exponha o Host à internet; use rede privada confiável, pois o HTTP da LAN não é criptografado.
+
+## Novidades da v3.4.0 — ChessKing Desktop Windows
+
+- Abra **ChessKing.exe** para usar Local e Host na mesma janela de aplicativo, sem abrir o navegador padrão. A versão usa Electron com o servidor Node/SQLite incorporado e mantém o mesmo Core.
+- O Desktop abre no modo Local; no menu ChessKing, alterne para Host (Ctrl+2) ou Local (Ctrl+1). Habilite a rede privada explicitamente pelo menu quando precisar de árbitros ou espectadores; a rede começa desligada a cada inicialização.
+- Documentos, estatísticas e telão Local abrem em janelas próprias. O menu Documento permite impressão e exportação da página atual para PDF. Use os botões habituais para exportar backups/CSV/HTML.
+- O servidor é encerrado junto com o aplicativo, inclusive quando o processo pai perde o canal IPC. O Desktop mantém a porta administrativa 8080 fixa (para preservar o armazenamento do Local) e a rede opcional na 8081. Não reutiliza servidores alheios; encerre o Host antigo antes de abrir o Desktop.
+- O pacote inclui ChessKing-Host.exe como alternativa de terminal/navegador. O Electron aumenta o tamanho do ZIP, mas não exige instalação separada. O executável ainda é portátil e sem assinatura digital; instalador e Releases são a próxima etapa.
+- O perfil Local é independente do navegador anterior: exporte um backup JSON no navegador e importe na Central de Dados do Desktop. O banco Host continua em data/chessking-host.db; preserve a pasta data inteira com todos os processos fechados, inclusive data/desktop-profile.
+
+Consulte o [guia Desktop](docs/DESKTOP.md) para instalação, migração e roteiro de validação.
 
 ## Novidades da v3.3.2 — consolidação e recuperação
 
@@ -23,7 +34,7 @@ O modo Simples/Avançado é independente do ambiente de trabalho. A criação di
 - Documentos coletivos nos modos Local e Host: inscrições, presença, fichas por tabuleiro, relatórios, certificados de equipes e classificação; emissão após conclusão para certificados, com impressão/PDF via navegador.
 - No Host, disponibilidade, folgas solicitadas, pontos da folga e emparceiramento manual suíço, inclusive edição de confrontos individuais pendentes (sem resultado e sem conferência). Escalações e alterações do emparceiramento invalidam revisões antigas; árbitros não recebem permissão administrativa.
 
-A operação de integração não sincroniza dois bancos em paralelo. Após importar, escolha apenas um ambiente como autoridade. Transferências v1 e retornos existentes continuam funcionando. Ainda não há edição arbitrária de rodadas históricas, substituição integral destrutiva nem paridade de todos os ajustes avançados. A janela desktop própria é a próxima etapa.
+A operação de integração não sincroniza dois bancos em paralelo. Após importar, escolha apenas um ambiente como autoridade. Transferências v1 e retornos existentes continuam funcionando. Ainda não há edição arbitrária de rodadas históricas, substituição integral destrutiva nem paridade de todos os ajustes avançados. A janela desktop própria chegou na v3.4.0.
 
 ## Novidades da v3.3.1 — módulos avançados no Host
 
@@ -37,7 +48,7 @@ O catálogo do Host é independente do Local. Eventos agrupam sessões com mapa 
 
 ## Criar um torneio individual no Host
 
-1. Abra ChessKing-Host.exe (modo 1 para uso no computador ou 2 para colaboração).
+1. Abra ChessKing.exe e escolha Modo Host no menu; ative a rede se precisar de colaboração. Como alternativa, ChessKing-Host.exe mantém os modos 1 e 2 no terminal.
 2. Em Torneios, escolha **Novo torneio**, configure nome, sistema, rodadas e cores.
 3. Em Inscrições, adicione jogadores individualmente ou em lote. Antes da primeira rodada você pode editar ou remover inscritos. No suíço, inscrições tardias são permitidas entre rodadas conforme as regras do motor.
 4. Gere a rodada e lance os resultados; use as abas Colaboração e Árbitros para compartilhar convites e acompanhamento.
@@ -228,7 +239,7 @@ As propostas experimentais v2.2.0 e v2.2.1 com integração em nuvem foram desca
 | 3.2.1 | Aprovada pelo mantenedor | Provedores Local/Host e estado confirmado; fila preservada. |
 | **3.3.0** | Validada pelo mantenedor | Torneios individuais nativos, inscrições, alternância Local/Host. |
 | **3.3.1** | Validada pelo mantenedor | Equipes, cadastro, eventos, relatórios e backup geral. |
-| **3.3.2** | Implementada; validação do mantenedor pendente | Importação segura, documentos coletivos, folgas e emparceiramento manual. |
+| **3.3.2** | Validada pelo mantenedor | Importação segura, documentos coletivos, folgas e emparceiramento manual. |
 | 3.4.x | Planejada | Desktop Windows com janela própria e distribuição integrada. |
 | 3.5.x | Planejada | Android com servidor local e testes multiplataforma. |
 | 3.6.x | Planejada | Live experimental (Supabase), autenticação, RLS, Realtime e integridade. |

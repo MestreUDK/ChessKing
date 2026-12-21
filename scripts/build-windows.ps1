@@ -11,6 +11,27 @@ $stage = Join-Path $dist 'portable'
 $tmp = Join-Path $dist 'runtime-download'
 if (Test-Path (Join-Path $stage 'data')) { throw 'A pasta de saída contém dados. Preserve-os fora de dist antes de recompilar.' }
 foreach ($p in @($stage,$tmp)) { if (Test-Path $p) { Remove-Item -Recurse -Force $p }; New-Item -ItemType Directory -Path $p -Force | Out-Null }
+# Fixed stable Electron release, official distribution and checksum.
+$electronVersion = '45.8.2'
+$electronName = "electron-v$electronVersion-win32-x64.zip"
+$electronBase = "https://github.com/electron/electron/releases/download/v$electronVersion"
+$electronZip = Join-Path $tmp $electronName
+Invoke-WebRequest -Uri "$electronBase/$electronName" -OutFile $electronZip -TimeoutSec 240
+$electronManifest = (Invoke-WebRequest -Uri "$electronBase/SHASUMS256.txt" -TimeoutSec 60).Content
+$electronLine = @($electronManifest -split "`n" | Where-Object { $_.Trim() -match ('^[a-f0-9]{64}\s+\*?' + [regex]::Escape($electronName) + '$') })
+if ($electronLine.Count -ne 1) { throw 'Checksum oficial do Electron não localizado' }
+$electronExpected = ($electronLine[0].Trim() -split '\s+')[0]
+if ((Get-FileHash -Algorithm SHA256 $electronZip).Hash -ne $electronExpected) { throw 'SHA-256 do Electron divergente' }
+Expand-Archive -Path $electronZip -DestinationPath $stage
+Rename-Item (Join-Path $stage 'electron.exe') 'ChessKing.exe'
+Rename-Item (Join-Path $stage 'LICENSE') 'LICENSE.electron.txt'
+$defaultApp = Join-Path $stage 'resources/default_app.asar'
+if (Test-Path $defaultApp) { Remove-Item -Force $defaultApp }
+$desktopApp = Join-Path $stage 'resources/app'
+New-Item -ItemType Directory -Path $desktopApp -Force | Out-Null
+Copy-Item (Join-Path $root 'platforms/desktop/*') $desktopApp
+$desktopVersion = (Get-Content (Join-Path $desktopApp 'package.json') -Raw | ConvertFrom-Json).version
+if ($desktopVersion -ne $appVersion) { throw 'Versão Desktop divergente' }
 $name = "node-$version-win-x64.zip"
 $base = "https://nodejs.org/dist/$version"
 $zip = Join-Path $tmp $name
@@ -66,6 +87,29 @@ try {
   # Only discard the disposable database generated during this CI test.
   $testData = Join-Path $stage 'data'
   if (Test-Path $testData) { Remove-Item -Recurse -Force $testData }
+}
+# Exercise the real packaged Desktop's native window, Local/Host routing,
+# renderer isolation, PDF, private LAN restart, and graceful child shutdown.
+$desktopExe = Join-Path $stage 'ChessKing.exe'
+$desktopResult = Join-Path $stage 'desktop-smoke-result.json'
+$desktopData = Join-Path $stage 'desktop-smoke-data'
+$desktopProc = Start-Process -FilePath $desktopExe -ArgumentList '--desktop-smoke' -PassThru -WorkingDirectory $stage
+try {
+  if (!$desktopProc.WaitForExit(120000)) { throw 'Tempo limite do teste Desktop' }
+  if (!(Test-Path $desktopResult)) { throw 'Desktop não produziu resultado do teste' }
+  $result = Get-Content $desktopResult -Raw | ConvertFrom-Json
+  if (!$result.ok) { throw "Teste Desktop falhou: $($result.error)" }
+  $result.checks | ForEach-Object { Write-Host "Desktop OK: $_" }
+  if ($desktopProc.ExitCode -ne 0) { throw 'Desktop encerrou com erro' }
+  # Validate that both fixed ports are now released.
+  foreach ($port in @(8080,8081)) {
+    $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $port)
+    try { $listener.Start() } finally { $listener.Stop() }
+  }
+} finally {
+  if (!$desktopProc.HasExited) { & taskkill.exe /PID $desktopProc.Id /T /F | Out-Null; $desktopProc.WaitForExit() }
+  if (Test-Path $desktopResult) { Remove-Item -Force $desktopResult }
+  if (Test-Path $desktopData) { Remove-Item -Recurse -Force $desktopData }
 }
 Remove-Item -Recurse -Force $tmp
 Write-Host 'Pacote portátil pronto em dist/portable.'
