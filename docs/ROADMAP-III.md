@@ -29,8 +29,8 @@ Histórico: [Host independente](HOST-HISTORICO.md).
 
 | Versão | Objetivo planejado |
 |---|---|
-| 3.4.0 | Desktop Windows, janela própria e servidor integrado — implementada; CI Windows e validação do mantenedor pendentes |
-| 3.4.1 | Distribuição portátil/instalável e Releases |
+| 3.4.0 | Desktop Windows, janela própria e servidor integrado — validada pelo mantenedor |
+| 3.4.1 | Distribuição portátil/instalável e Releases — implementada; CI Windows e validação do mantenedor pendentes |
 | 3.5.0 | Android experimental com servidor local e SQLite, runtime a validar |
 | 3.5.1 | Testes de hotspot, ciclo de vida, compatibilidade e recuperação |
 | 3.5.2 | Consolidação Host Windows/Android |

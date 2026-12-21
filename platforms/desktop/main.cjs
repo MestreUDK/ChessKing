@@ -3,12 +3,12 @@ const {app,BrowserWindow,Menu,dialog,session,shell}=require('electron');
 const fs=require('node:fs'),path=require('node:path');
 const {ORIGIN,isPage,isResource,isDownload,options}=require('./policy.cjs');
 const {startServer}=require('./child.cjs');
+const {resolveStorage}=require('./storage.cjs');
 const smoke=process.argv.includes('--desktop-smoke');
 const root=app.isPackaged?path.dirname(process.execPath):path.resolve(__dirname,'../..');
-const scratch=smoke?path.join(root,'desktop-smoke-data'):null;
-const data=scratch||path.join(root,'data');
+const storage=resolveStorage(root,{localAppData:process.env.LOCALAPPDATA,smoke});
+const {data,profile}=storage;
 const node=path.join(root,'runtime','node.exe');
-const profile=path.join(data,'desktop-profile');
 const result=path.join(root,'desktop-smoke-result.json');
 const version=require(path.join(root,'package.json')).version;
 let main=null,host=null,lan=false,busy=true,quitting=false,allowQuit=false,transition=null;
@@ -61,7 +61,7 @@ function menu(){
   {label:'Editar',submenu:[{role:'undo',label:'Desfazer'},{role:'redo',label:'Refazer'},{type:'separator'},{role:'cut',label:'Recortar'},{role:'copy',label:'Copiar'},{role:'paste',label:'Colar'},{role:'selectAll',label:'Selecionar tudo'}]},
   {label:'Visualizar',submenu:[{role:'reload',label:'Recarregar',enabled:!busy},{role:'resetZoom',label:'Tamanho original'},{role:'zoomIn',label:'Aumentar zoom'},{role:'zoomOut',label:'Diminuir zoom'},{role:'togglefullscreen',label:'Tela cheia'}]},
   {label:'Documento',submenu:[{label:'Imprimir…',accelerator:'Ctrl+P',enabled:!busy,click:()=>{const w=BrowserWindow.getFocusedWindow();if(w&&isPage(w.webContents.getURL()))w.webContents.print({},(ok,error)=>{if(!ok&&error!=='Print job canceled')showError(error||'Impressão não concluída.');});}},{label:'Salvar página em PDF…',enabled:!busy,click:safe(pdf)}]},
-  {label:'Ajuda',submenu:[{label:'Sobre o ChessKing',click:()=>dialog.showMessageBox({type:'info',title:'Sobre',message:'ChessKing '+version,detail:'Desktop Windows • Local e Host\nProf.º Vinícius de Moraes\nO modo Live ainda não está disponível.'})}]}
+  {label:'Ajuda',submenu:[{label:'Sobre o ChessKing',click:()=>dialog.showMessageBox({type:'info',title:'Sobre',message:'ChessKing '+version,detail:(storage.installed?'Edição instalada':'Edição portátil')+' • Desktop Windows • Local e Host\nProf.º Vinícius de Moraes\nO modo Live ainda não está disponível.'})}]}
  ]));
 }
 async function launch(enabled){
@@ -128,7 +128,8 @@ async function runSmoke(){
  check('Janela auxiliar',isPage(w.webContents.getURL()));w.destroy();
  await host.stop();host=null;
  check('SQLite criado',fs.existsSync(path.join(data,'chessking-host.db')));
- fs.writeFileSync(result,JSON.stringify({ok:true,checks},null,2));
+ check('Pasta de dados da edição',storage.installed?storage.persistent===path.join(process.env.LOCALAPPDATA,'ChessKing','data'):storage.persistent===path.join(root,'data'));
+ fs.writeFileSync(result,JSON.stringify({ok:true,checks,installed:storage.installed,persistent:storage.persistent},null,2));
  allowQuit=true;app.quit();
 }
 try{

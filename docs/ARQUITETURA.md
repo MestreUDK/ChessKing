@@ -1,4 +1,4 @@
-# ChessKing — Organização do código (v3.4.0)
+# ChessKing — Organização do código (v3.4.1)
 
 O Core continua estático, sem build, sem servidor obrigatório e sem dependências externas. O GitHub Pages mantém os endereços existentes. `npm run build:web` gera uma distribuição estática por lista explícita de arquivos, sem servidor, SQLite ou segredos; não muda automaticamente o modo de publicação. As páginas públicas e o manifesto permanecem nos mesmos endereços, preservando o escopo e a identidade da PWA.
 
@@ -49,3 +49,8 @@ server/host/backup-import.js planeja importações sem mutar o banco; a confirma
 ## Desktop Windows (3.4.0)
 
 A pasta platforms/desktop contém o processo principal Electron, a política de navegação e a supervisão do processo Node. O frontend não recebe API nativa nem acesso ao Node; usa os mesmos endpoints e páginas de antes. A administração escuta apenas 127.0.0.1:8080. A colaboração escuta 8081 somente após consentimento. Um canal IPC privado do processo filho sinaliza inicialização e solicita desligamento; o processo filho também encerra ao perder o canal. A interface Local usa o armazenamento persistente do perfil Desktop, separado do SQLite e de navegadores externos.
+
+
+## Distribuição Windows (3.4.1)
+
+scripts/build-windows.ps1 verifica os runtimes, personaliza o EXE com rcedit verificado e testa a edição portátil. scripts/build-installer.ps1 usa o Inno Setup para instalar os mesmos arquivos, excluindo o lançador legado, e verifica instalação, execução, reinstalação e desinstalação no runner Windows hospedado. O marcador chessking-installed.flag distingue a edição instalada. O módulo storage.cjs resolve a pasta persistente fora dos binários; na portátil mantém o caminho histórico. Não há migração automática nem updater.

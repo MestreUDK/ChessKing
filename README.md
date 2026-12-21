@@ -2,19 +2,29 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 3.4.0 · PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 3.4.1 · PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. O modo Local funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. O Host opcional usa Node.js e SQLite na rede local. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
 
 ## Ambientes de trabalho
 
 - **Local:** abra o site ou `index.html`; armazenamento e recursos offline preservados.
-- **Host:** servidor opcional do mesmo repositório, com criação direta de torneios individuais e coletivos, cadastro, eventos, documentos, estatísticas, inscrições e colaboração. Distribuição portátil `ChessKing-v3.4.0-Windows-x64`, com Node.js e SQLite incorporados, acessível pela janela Desktop ou pelo navegador. Crie diretamente no Host ou importe uma competição preparada na Central de Conectividade. Consulte [Guia do Host](docs/HOST.md) e [migração](docs/HOST-INTEGRACAO.md).
+- **Host:** servidor opcional do mesmo repositório, com criação direta de torneios individuais e coletivos, cadastro, eventos, documentos, estatísticas, inscrições e colaboração. Distribuição portátil `ChessKing-v3.4.1-Windows-x64`, com Node.js e SQLite incorporados, acessível pela janela Desktop ou pelo navegador. Crie diretamente no Host ou importe uma competição preparada na Central de Conectividade. Consulte [Guia do Host](docs/HOST.md) e [migração](docs/HOST-INTEGRACAO.md).
 - **Live:** planejado; não há Supabase ativo nem credenciais nesta versão.
 
 A v3.2.1 introduz o contrato de provedores compartilhado, já usado pelo editor Local e pelos painéis Host, árbitro e Display. Veja [protocolo](docs/PROTOCOLO.md).
 
 O modo Simples/Avançado é independente do ambiente de trabalho. A criação direta de torneios individuais e por equipes e os primeiros módulos avançados estão disponíveis. A equivalência funcional e a janela própria serão integradas nas próximas etapas. Não exponha o Host à internet; use rede privada confiável, pois o HTTP da LAN não é criptografado.
+
+## Novidades da v3.4.1 — instalação e distribuição Windows
+
+- O workflow gera dois artifacts: a edição portátil (Windows-x64) e o instalador (Setup-x64). A versão instalada abre um único ChessKing.exe, com atalhos no menu Iniciar e opcionalmente na área de trabalho.
+- Instalação por usuário, sem exigir privilégios administrativos. Os arquivos do programa ficam em %LOCALAPPDATA%/Programs/ChessKing; os torneios e o perfil do modo Local ficam em %LOCALAPPDATA%/ChessKing/data, fora da pasta do programa. Instalar por cima ou desinstalar não remove essa pasta de dados.
+- A edição portátil continua mantendo os dados ao lado do executável e inclui o lançador antigo como alternativa. Não há sincronização automática entre edições.
+- Ícone do ChessKing no executável e instalador, metadados de versão e SHA-256 do instalador. A assinatura digital ainda não foi implementada.
+- Execute manualmente o workflow com preparar_release ativado para criar um rascunho de Release com o instalador, ZIP portátil e checksums. Revise e publique pelo GitHub; nenhuma release existente é sobrescrita.
+
+Consulte o [guia Desktop](docs/DESKTOP.md) para migração e testes.
 
 ## Novidades da v3.4.0 — ChessKing Desktop Windows
 
@@ -240,7 +250,8 @@ As propostas experimentais v2.2.0 e v2.2.1 com integração em nuvem foram desca
 | **3.3.0** | Validada pelo mantenedor | Torneios individuais nativos, inscrições, alternância Local/Host. |
 | **3.3.1** | Validada pelo mantenedor | Equipes, cadastro, eventos, relatórios e backup geral. |
 | **3.3.2** | Validada pelo mantenedor | Importação segura, documentos coletivos, folgas e emparceiramento manual. |
-| 3.4.x | Planejada | Desktop Windows com janela própria e distribuição integrada. |
+| 3.4.0 | Validada pelo mantenedor | Desktop Windows com janela própria e servidor integrado. |
+| 3.4.1 | Implementada; validação Windows pendente | Instalador, distribuição portátil, ícone, dados independentes e Releases. |
 | 3.5.x | Planejada | Android com servidor local e testes multiplataforma. |
 | 3.6.x | Planejada | Live experimental (Supabase), autenticação, RLS, Realtime e integridade. |
 | 3.7.0 | Planejada | Display online e compartilhamento. |

@@ -27,6 +27,19 @@ Write-Host "SHA-256 do Electron verificado: $electronActual"
 Expand-Archive -Path $electronZip -DestinationPath $stage
 Rename-Item (Join-Path $stage 'electron.exe') 'ChessKing.exe'
 Rename-Item (Join-Path $stage 'LICENSE') 'LICENSE.electron.txt'
+# Brand the executable after verifying the original Electron ZIP.
+# The pinned rcedit binary is extracted from the official npm distribution
+# without executing package lifecycle scripts.
+& npm pack rcedit@4.0.1 --ignore-scripts --pack-destination $tmp --silent
+if ($LASTEXITCODE -ne 0) { throw 'Falha ao obter rcedit' }
+& tar.exe -xzf (Join-Path $tmp 'rcedit-4.0.1.tgz') -C $tmp
+if ($LASTEXITCODE -ne 0) { throw 'Falha ao extrair rcedit' }
+$rcedit = Join-Path $tmp 'package/bin/rcedit-x64.exe'
+$rceditExpected = 'b8dda19cd775798beeca7b4bf6fe2d27580d38d7d8c833ea173f7a1ba529d9cb'
+if ((Get-FileHash -Algorithm SHA256 $rcedit).Hash -ne $rceditExpected) { throw 'SHA-256 do rcedit divergente' }
+$desktopIcon = Join-Path $root 'platforms/windows/chessking.ico'
+& $rcedit (Join-Path $stage 'ChessKing.exe') --set-icon $desktopIcon --set-file-version "$appVersion.0" --set-product-version "$appVersion.0" --set-version-string ProductName ChessKing --set-version-string FileDescription 'ChessKing - Gerenciador de Torneios' --set-version-string CompanyName 'Prof. Vinicius de Moraes' --set-version-string OriginalFilename 'ChessKing.exe'
+if ($LASTEXITCODE -ne 0) { throw 'Falha ao aplicar identidade visual ao executável' }
 $defaultApp = Join-Path $stage 'resources/default_app.asar'
 if (Test-Path $defaultApp) { Remove-Item -Force $defaultApp }
 $desktopApp = Join-Path $stage 'resources/app'
@@ -103,6 +116,7 @@ try {
   if (!(Test-Path $desktopResult)) { throw 'Desktop não produziu resultado do teste' }
   $result = Get-Content $desktopResult -Raw | ConvertFrom-Json
   if (!$result.ok) { throw "Teste Desktop falhou: $($result.error)" }
+  if ($result.installed -or $result.persistent -ne (Join-Path $stage 'data')) { throw 'Distribuição portátil usa caminho de dados incorreto' }
   $result.checks | ForEach-Object { Write-Host "Desktop OK: $_" }
   if ($desktopProc.ExitCode -ne 0) { throw 'Desktop encerrou com erro' }
   # Validate that both fixed ports are now released.

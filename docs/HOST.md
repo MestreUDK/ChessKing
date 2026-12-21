@@ -1,6 +1,6 @@
 # ♞ ChessKing Host
 
-**ChessKing v3.4.0 · Host baseado na v0.4.3-dev · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**ChessKing v3.4.1 · Host baseado na v0.4.3-dev · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 Servidor opcional incorporado ao mesmo repositório do [ChessKing](https://mestreudk.github.io/ChessKing/). Cria competições individuais e coletivas diretamente ou importa uma competição individual ou coletiva, guarda a sessão em SQLite e disponibiliza um painel de administração local. Não substitui o Core; não usa Discloud, Supabase nem serviços externos.
 
@@ -16,11 +16,11 @@ Servidor opcional incorporado ao mesmo repositório do [ChessKing](https://mestr
 
 ## Executar no Windows — pacote portátil (x64)
 
-Baixe o artefato **ChessKing-v3.4.0-Windows-x64** do workflow **Compilar ChessKing para Windows**. Extraia o ZIP completo em uma pasta gravável. Abra **ChessKing.exe**, que inicia na janela própria em modo Local. No menu ChessKing selecione Modo Host e, se necessário, Ativar rede local. Veja o [guia Desktop](DESKTOP.md).
+Baixe o artefato **ChessKing-v3.4.1-Windows-x64** do workflow **Compilar ChessKing para Windows**. Extraia o ZIP completo em uma pasta gravável. Abra **ChessKing.exe**, que inicia na janela própria em modo Local. No menu ChessKing selecione Modo Host e, se necessário, Ativar rede local. Veja o [guia Desktop](DESKTOP.md).
 
 O executável alternativo ChessKing-Host.exe permanece disponível: escolha 1 (somente neste PC) ou 2 (rede privada), com painel no navegador padrão. Feche-o com Ctrl+C na janela do terminal. Não execute o Desktop e o Host antigo ao mesmo tempo. Se usar apenas o lançador antigo, portas alternativas continuam aceitas: ChessKing-Host.exe --local --port=18080 ou ChessKing-Host.exe --lan --port=18080 --lan-port=18081.
 
-O banco permanece em data/chessking-host.db. O Desktop acrescenta data/desktop-profile para os dados do Local. Antes de atualizar, feche todos os processos, faça uma cópia da pasta data e preserve-a inteira. O pacote é portátil, não assinado, e não necessita instalação de Node, Go, Electron ou SQLite.
+Na edição portátil, o banco permanece em data/chessking-host.db e o perfil Local em data/desktop-profile. Na edição instalada, ambos ficam em %LOCALAPPDATA%/ChessKing/data. Antes de atualizar, feche todos os processos, faça uma cópia da pasta data e preserve-a inteira. O pacote é portátil, não assinado, e não necessita instalação de Node, Go, Electron ou SQLite.
 
 ### Compilar pelo GitHub
 
