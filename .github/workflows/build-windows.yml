@@ -1,4 +1,4 @@
-name: Compilar Host para Windows
+name: Compilar ChessKing para Windows
 on:
   workflow_dispatch:
   push:
@@ -8,7 +8,7 @@ permissions:
 jobs:
   windows-x64:
     runs-on: windows-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -32,14 +32,14 @@ jobs:
       - name: Testes integrados
         timeout-minutes: 12
         run: npm test
-      - name: Preparar pacote portátil
-        timeout-minutes: 18
+      - name: Preparar e testar pacote Desktop portátil
+        timeout-minutes: 22
         shell: pwsh
         run: ./scripts/build-windows.ps1
       - name: Disponibilizar ZIP para download
         uses: actions/upload-artifact@v6
         with:
-          name: ChessKing-v${{ steps.chessking_version.outputs.version }}-Host-windows-x64
+          name: ChessKing-v${{ steps.chessking_version.outputs.version }}-Windows-x64
           path: dist/portable/
           if-no-files-found: error
           retention-days: 30
