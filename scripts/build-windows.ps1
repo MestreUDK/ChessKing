@@ -11,17 +11,19 @@ $stage = Join-Path $dist 'portable'
 $tmp = Join-Path $dist 'runtime-download'
 if (Test-Path (Join-Path $stage 'data')) { throw 'A pasta de saída contém dados. Preserve-os fora de dist antes de recompilar.' }
 foreach ($p in @($stage,$tmp)) { if (Test-Path $p) { Remove-Item -Recurse -Force $p }; New-Item -ItemType Directory -Path $p -Force | Out-Null }
-# Fixed stable Electron release, official distribution and checksum.
+# Fixed release and SHA-256 from checksums.json in the official electron@45.8.2 npm package.
+# GitHub release assets may be served as application/octet-stream; do not parse
+# Invoke-WebRequest.Content as text (PowerShell can return a byte array).
 $electronVersion = '45.8.2'
 $electronName = "electron-v$electronVersion-win32-x64.zip"
+$electronExpected = '995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3'
 $electronBase = "https://github.com/electron/electron/releases/download/v$electronVersion"
 $electronZip = Join-Path $tmp $electronName
+Write-Host "Baixando $electronName..."
 Invoke-WebRequest -Uri "$electronBase/$electronName" -OutFile $electronZip -TimeoutSec 240
-$electronManifest = (Invoke-WebRequest -Uri "$electronBase/SHASUMS256.txt" -TimeoutSec 60).Content
-$electronLine = @($electronManifest -split "`n" | Where-Object { $_.Trim() -match ('^[a-f0-9]{64}\s+\*?' + [regex]::Escape($electronName) + '$') })
-if ($electronLine.Count -ne 1) { throw 'Checksum oficial do Electron não localizado' }
-$electronExpected = ($electronLine[0].Trim() -split '\s+')[0]
-if ((Get-FileHash -Algorithm SHA256 $electronZip).Hash -ne $electronExpected) { throw 'SHA-256 do Electron divergente' }
+$electronActual = (Get-FileHash -Algorithm SHA256 -Path $electronZip).Hash
+if ($electronActual -ne $electronExpected) { throw "SHA-256 do Electron divergente. Esperado: $electronExpected; obtido: $electronActual" }
+Write-Host "SHA-256 do Electron verificado: $electronActual"
 Expand-Archive -Path $electronZip -DestinationPath $stage
 Rename-Item (Join-Path $stage 'electron.exe') 'ChessKing.exe'
 Rename-Item (Join-Path $stage 'LICENSE') 'LICENSE.electron.txt'
@@ -36,7 +38,9 @@ $name = "node-$version-win-x64.zip"
 $base = "https://nodejs.org/dist/$version"
 $zip = Join-Path $tmp $name
 Invoke-WebRequest -Uri "$base/$name" -OutFile $zip -TimeoutSec 120
-$manifest = (Invoke-WebRequest -Uri "$base/SHASUMS256.txt" -TimeoutSec 30).Content
+$nodeManifest = Join-Path $tmp "node-$version-SHASUMS256.txt"
+Invoke-WebRequest -Uri "$base/SHASUMS256.txt" -OutFile $nodeManifest -TimeoutSec 30
+$manifest = Get-Content -LiteralPath $nodeManifest -Raw -Encoding UTF8
 $line = @($manifest -split "`n" | Where-Object { $_.Trim() -match ('^[a-f0-9]{64}\s+' + [regex]::Escape($name) + '$') })
 if ($line.Count -ne 1) { throw 'Checksum oficial não localizado' }
 $expected = ($line[0].Trim() -split '\s+')[0]
