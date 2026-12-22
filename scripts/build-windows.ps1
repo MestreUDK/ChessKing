@@ -95,9 +95,11 @@ try {
   }
   if (!$ready) { throw 'Servidor portátil não respondeu nas duas portas' }
   $page = Invoke-WebRequest "http://127.0.0.1:${adminPort}/" -TimeoutSec 3
-  if ($page.Content -notmatch 'Central de sess') { throw 'Interface não carregou' }
+  # Identify each interface by its functional element, not translated labels.
+  if ($page.Content -notmatch 'id="new-tournament"') { throw 'Gerenciador não carregou: controle de novo torneio ausente na rota /' }
   $local = Invoke-WebRequest "http://127.0.0.1:${adminPort}/local/" -TimeoutSec 3
-  if ($local.Content -notmatch 'chessking') { throw 'Modo Local não carregou' }
+  if ($local.Content -notmatch 'id="openHost"') { throw 'Local clássico não carregou: controle Host ausente na rota /local/' }
+  Write-Host 'Gerenciador e Local clássico responderam com os controles esperados.'
   if (!(Test-Path (Join-Path $stage 'data/chessking-host.db'))) { throw 'SQLite não criado' }
 } finally {
   if (!$proc.HasExited) { & taskkill.exe /PID $proc.Id /T /F | Out-Null; $proc.WaitForExit() }

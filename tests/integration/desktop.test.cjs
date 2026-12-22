@@ -33,6 +33,26 @@ test('processo filho Desktop inicia Local, persiste SQLite, reinicia LAN e encer
  await child.stop();const admin=await listen(8080),viewer=await listen(8081);
  await close(admin);await close(viewer);
 });
+test('validação HTTP do pacote Windows identifica as duas interfaces por controles, independente dos textos',async t=>{
+ const data=fs.mkdtempSync(path.join(os.tmpdir(),'ck-desktop-build-'));let child;
+ t.after(async()=>{try{await child?.stop();}catch{}fs.rmSync(data,{recursive:true,force:true});});
+ const build=fs.readFileSync(path.join(root,'scripts/build-windows.ps1'),'utf8');
+ // Reuse the actual PowerShell predicates (these simple literal regexes are
+ // compatible with both .NET and JavaScript), so stale checks fail before packaging.
+ const marker=name=>{
+  const m=build.match(new RegExp('\\$'+name+"\\.Content -notmatch '([^']+)'"));
+  assert(m,'Validação de '+name+' ausente no script Windows');
+  return new RegExp(m[1],'i');
+ };
+ const managerMarker=marker('page'),localMarker=marker('local');
+ child=startServer({root,node:process.execPath,data,lan:true});await child.started;
+ const html=async route=>{const r=await fetch(ORIGIN+route,{signal:AbortSignal.timeout(4000)});assert.equal(r.status,200);return r.text();};
+ const manager=await html('/'),local=await html('/local/');
+ assert.match(manager,managerMarker);assert.match(local,localMarker);
+ assert.doesNotMatch(local,managerMarker);assert.doesNotMatch(manager,localMarker);
+ assert.doesNotMatch('<html><title>ChessKing</title>Erro</html>',managerMarker);
+ assert.doesNotMatch('<html><title>ChessKing</title>Erro</html>',localMarker);
+});
 test('Desktop rejeita uma porta ocupada sem conectar à aplicação alheia',async t=>{
  const data=fs.mkdtempSync(path.join(os.tmpdir(),'ck-desktop-occupied-'));const foreign=await listen(8080);
  t.after(async()=>{await close(foreign);fs.rmSync(data,{recursive:true,force:true});});
