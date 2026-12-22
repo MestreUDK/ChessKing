@@ -49,8 +49,8 @@ function menu(){
  const safe=fn=>()=>Promise.resolve().then(fn).catch(e=>showError(e.message));
  Menu.setApplicationMenu(Menu.buildFromTemplate([
   {label:'ChessKing',submenu:[
-   {label:'Modo Local (offline)',enabled:!busy,accelerator:'Ctrl+1',click:safe(()=>openScreen('local'))},
-   {label:'Modo Host (organizador)',enabled:!busy,accelerator:'Ctrl+2',click:safe(()=>openScreen('host'))},
+   {label:'Gerenciador de torneios (offline e rede)',enabled:!busy,accelerator:'Ctrl+1',click:safe(()=>openScreen('host'))},
+   {label:'Local clássico — dados antigos',enabled:!busy,accelerator:'Ctrl+2',click:safe(()=>openScreen('local'))},
    {type:'separator'},
    {label:lan?'Desativar rede local':'Ativar rede local…',enabled:!busy,click:safe(()=>{if(!transition){transition=changeNetwork(!lan).finally(()=>{transition=null;});}return transition;})},
    {label:lan?'Rede privada ativa (porta 8081)':'Rede desativada',enabled:false},
@@ -75,7 +75,10 @@ async function launch(enabled){
 }
 async function changeNetwork(enabled,confirmed=false){
  if(busy||quitting||enabled===lan)return;
- if(!confirmed){const {response}=await dialog.showMessageBox(main,{type:'warning',title:'Rede local ChessKing',buttons:['Cancelar',enabled?'Ativar rede':'Desativar rede'],defaultId:0,cancelId:0,message:enabled?'Ativar colaboração na rede privada?':'Encerrar o acesso pela rede?',detail:'Salve os resultados e avise os árbitros antes de continuar. O servidor será reiniciado; convites e dados persistem. Use somente redes privadas confiáveis. O HTTP não é criptografado. Não encaminhe portas para a internet.'});if(response!==1)return;}
+ const ready=async()=>new URL(main.webContents.getURL()).pathname!=='/'?await main.webContents.executeJavaScript("!document.querySelector('dialog[open]')"):await main.webContents.executeJavaScript("typeof chesskingNetworkReady==='function' && chesskingNetworkReady()");
+ if(!confirmed&&!(await ready())){showError('Salve as seleções, feche os formulários e confira a fila antes de alterar a rede.');return;}
+ if(!confirmed){const {response}=await dialog.showMessageBox(main,{type:'warning',title:'Rede local ChessKing',buttons:['Cancelar',enabled?'Ativar rede':'Desativar rede'],defaultId:0,cancelId:0,message:enabled?'Ativar colaboração na rede privada?':'Encerrar o acesso pela rede?',detail:'O torneio e a base SQLite permanecem os mesmos. Avise os árbitros antes de continuar. O servidor será reiniciado; convites e dados persistem. Use somente redes privadas confiáveis. O HTTP não é criptografado. Não encaminhe portas para a internet.'});if(response!==1)return;}
+ if(!confirmed&&!(await ready())){showError('Uma edição começou. Termine a operação antes de alterar a rede.');return;}
  busy=true;menu();
  // Close report windows before restart; local storage is kept in the persistent profile.
  for(const w of BrowserWindow.getAllWindows())if(w!==main)w.destroy();
@@ -103,6 +106,8 @@ async function runSmoke(){
  const checks=[];
  const check=(name,value)=>{assert(value,name);checks.push(name);};
  const get=async url=>{const r=await fetch(url,{signal:AbortSignal.timeout(3000)});return r.json();};
+ check('Gerenciador principal',await main.webContents.executeJavaScript("!!document.querySelector('#new-tournament')"));
+ await openScreen('local');
  check('Janela Local',await main.webContents.executeJavaScript("document.title.includes('ChessKing') && !!document.querySelector('#openHost')"));
  await main.webContents.executeJavaScript("localStorage.setItem('desktop-smoke','ok')");
  await openScreen('host');
@@ -147,7 +152,7 @@ try{
   app.whenReady().then(async()=>{
    if(!fs.existsSync(node))throw Error('Runtime ausente. Extraia todos os arquivos do pacote.');
    configureSession();menu();await launch(false);createWindow();
-   if(quitting)return;await main.loadURL(ORIGIN+'/local/');main.maximize();main.show();busy=false;menu();
+   if(quitting)return;await main.loadURL(ORIGIN+'/');main.maximize();main.show();busy=false;menu();
    if(smoke)await runSmoke();
   }).catch(async e=>{
    if(smoke){fs.writeFileSync(result,JSON.stringify({ok:false,error:e.stack||e.message}));}

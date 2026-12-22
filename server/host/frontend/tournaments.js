@@ -47,7 +47,7 @@ function openCreation(){
    if(pendingCreation()?.creationId===pending.creationId)localStorage.removeItem(CREATE_KEY);refreshCreationNotice();d.close();
    if(draft())discardResultDrafts($('content'));
    selected=result.id;rendered=null;activeProvider=null;clearShare();
-   status('Torneio criado e gravado no Host.');try{await refresh();workspace.select(result.round?'rounds':'players');}catch(e){status('Torneio gravado. Atualize a lista para abri-lo. '+e.message,true);}
+   status('Torneio criado e gravado no Host.');try{await refresh();workspace.select(result.round?'rounds':'players');rememberView();}catch(e){status('Torneio gravado. Atualize a lista para abri-lo. '+e.message,true);}
   }finally{busy=false;}
  });
  const kind=selectControl('kind',[['individual','Individual'],['team','Por equipes']],pending?.kind??'individual');
@@ -69,9 +69,10 @@ function openCreation(){
  lock();ed.show();
 }
 function renderTournamentHeading(s){
- const node=$('tournament-heading'),title=el('h1',s.name),details=el('p',s.format+' · '+(s.state==='active'?'Sessão ativa':'Sessão encerrada')+' · '+(s.native?'Criado no Host':'Transferido do Local'));
+ const node=$('tournament-heading'),title=el('h1',s.name),details=el('p',s.format+' · '+(s.state==='active'?'Sessão ativa':'Sessão encerrada')+' · '+(s.native?'Gerenciador SQLite':'Transferência com retorno ao Local'));
  node.replaceChildren(title,details);
 }
+const playerQueries=new Map();
 function renderPlayers(s,send){
  const box=$('players');box.replaceChildren();
  if(s.kind!=='individual'){renderTeams(box,s,send);return;}
@@ -84,12 +85,13 @@ function renderPlayers(s,send){
  if(s.canEditPlayers&&s.canGenerate)toolbar.append(btn('Gerar 1ª rodada',()=>{send({type:'generate'});workspace.select('rounds');}));
  if(!s.players.length){box.append(el('p','Nenhum participante inscrito. Adicione jogadores para gerar os confrontos.'));return;}
  const sorted=[...s.players].sort((a,b)=>(b.elo??-1)-(a.elo??-1)||a.seed-b.seed);
+ const search=inputControl('playerSearch','search',playerQueries.get(s.id)||'');search.placeholder='Buscar por nome, clube ou categoria';search.setAttribute('aria-label','Buscar participantes');box.append(search);
  const tableNode=table(['#','Nome','Elo','Turma / clube','Categoria / escola','Idade','Situação','Ações'],sorted.map((p,i)=>[i+1,p.name,p.elo,p.club||'—',[p.category,p.school].filter(Boolean).join(' · ')||'—',p.age,p.active===false?'Inativo':p.nextBye!==undefined?'Folga solicitada ('+p.nextBye+')':'Ativo','']));
  for(const [i,row] of [...tableNode.querySelectorAll('tbody tr')].entries()){
-  const p=sorted[i];if(!s.canEditPlayers){if(s.state==='active')row.lastElementChild.append(btn('Dados de categoria',()=>metadataEditor(p,send),true));continue;}
+  const p=sorted[i];if(s.state==='active'&&s.native)row.lastElementChild.append(btn(p.registryId?'Alterar vínculo':'Vincular cadastro',()=>linkRegistryEditor(s,p,send),true));if(!s.canEditPlayers){if(s.state==='active')row.lastElementChild.append(btn('Dados de categoria',()=>metadataEditor(p,send),true));continue;}
   row.lastElementChild.append(btn('Editar',()=>editPlayer(p,send),true),btn('Remover',()=>{if(confirm('Remover '+p.name+' deste torneio?'))send({type:'removePlayer',id:p.id});},true));
  }
- box.append(tableNode);
+ box.append(tableNode);const apply=()=>{playerQueries.set(s.id,search.value);const q=search.value.trim().toLocaleLowerCase('pt-BR');for(const [i,row] of [...tableNode.querySelectorAll('tbody tr')].entries())row.hidden=![sorted[i].name,sorted[i].club,sorted[i].category,sorted[i].school].join(' ').toLocaleLowerCase('pt-BR').includes(q);};search.oninput=apply;apply();
 }
 function playerEditor(title,submit,p,handler){
  const ed=editor(title,submit,(f,d)=>{

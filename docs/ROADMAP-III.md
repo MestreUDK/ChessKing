@@ -32,6 +32,7 @@ Histórico: [Host independente](HOST-HISTORICO.md).
 | 3.4.0 | Desktop Windows, janela própria e servidor integrado — validada pelo mantenedor |
 | 3.4.1 | Distribuição portátil/instalável e Releases — validada pelo mantenedor |
 | 3.4.2 | Paridade Local/Host: ajustes, histórico, relatórios e auditoria; validar matriz antes de avançar |
+| 3.4.3 | Gerenciador SQLite principal, operação individual/colaborativa na mesma base, migração assistida, TRF e vínculos; aceite Windows pendente |
 | 3.5.0 | Android experimental com servidor local e SQLite, runtime a validar |
 | 3.5.1 | Testes de hotspot, ciclo de vida, compatibilidade e recuperação |
 | 3.5.2 | Consolidação Host Windows/Android |

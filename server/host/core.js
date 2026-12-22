@@ -49,6 +49,10 @@ function apply(payload,kind,cmd,actor="Organizador (Host)"){
    else t.players.splice(i,1);
   }
   N.adjust(t);
+ }else if(op==='linkRegistry'){
+  requireThat(individual&&cmd.confirm===true,'Confirme o vínculo de cadastro.');const p=t.players.find(p=>p.id===cmd.id);requireThat(p,'Jogador não encontrado.');
+  if(cmd.registryId===null)delete p.registryId;
+  else{const reg=R.validate(cmd.record);requireThat(reg.id===cmd.registryId&&!reg.archived,'Cadastro inválido ou arquivado.');R.assertLink(t,reg.id,p);if(!d.registry.some(x=>x.id===reg.id))d.registry.push(reg);p.registryId=reg.id;}
  }else if(op==='availability'){
   requireThat(individual&&!E.fixed(t)&&N.canEnroll(t)&&Array.isArray(cmd.players)&&cmd.players.length<=200,'Disponibilidade somente entre rodadas do suíço.');
   const seen=new Set();for(const entry of cmd.players){const p=t.players.find(p=>p.id===entry.id);requireThat(p&&!seen.has(p.id)&&typeof entry.active==='boolean'&&(entry.points===null||E.validBye(entry.points))&&(entry.active||entry.points===null),'Disponibilidade inválida.');seen.add(p.id);p.active=entry.active;if(entry.points===null)delete p.nextBye;else p.nextBye=entry.points;}N.adjust(t);

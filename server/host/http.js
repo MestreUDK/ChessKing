@@ -28,7 +28,7 @@ function ips(){
  }
  return Object.values(interfaces).flat().filter(x=>x&&x.family==='IPv4'&&!x.internal).map(x=>x.address);
 }
-const staticFiles={'/style.css':['style.css','text/css; charset=utf-8'],'/app.js':['app.js','text/javascript; charset=utf-8'],'/tournaments.js':['tournaments.js','text/javascript; charset=utf-8'],'/advanced.js':['advanced.js','text/javascript; charset=utf-8'],'/viewer.js':['viewer.js','text/javascript; charset=utf-8'],'/common.js':['common.js','text/javascript; charset=utf-8'],'/arbiter.js':['arbiter.js','text/javascript; charset=utf-8']};
+const staticFiles={'/import-sources.js':['import-sources.js','text/javascript; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8'],'/app.js':['app.js','text/javascript; charset=utf-8'],'/tournaments.js':['tournaments.js','text/javascript; charset=utf-8'],'/advanced.js':['advanced.js','text/javascript; charset=utf-8'],'/viewer.js':['viewer.js','text/javascript; charset=utf-8'],'/common.js':['common.js','text/javascript; charset=utf-8'],'/arbiter.js':['arbiter.js','text/javascript; charset=utf-8']};
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=()','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"};
 function send(res,status,body,type='application/json; charset=utf-8',extra={}){res.writeHead(status,{...headers,'Content-Type':type,...extra});res.end(type.startsWith('application/json')&&typeof body!=='string'?JSON.stringify(body):body);}
 function file(res,name,type){send(res,200,fs.readFileSync(path.join(root,name)),type);}
@@ -63,7 +63,7 @@ function createServer(store,{admin=true,lanPort=null,lanAddress=null,eventOption
   if(method==='GET'&&admin&&p==='/host-core/engine.js')return send(res,200,fs.readFileSync(path.join(project,'core/engine.js')),'text/javascript; charset=utf-8');
   if(method==='GET'&&admin&&p==='/host-core/tournament.js')return send(res,200,fs.readFileSync(path.join(project,'core/tournament.js')),'text/javascript; charset=utf-8');
   if(method==='GET'&&p==='/providers.js')return send(res,200,fs.readFileSync(path.join(__dirname,'../../modules/connectivity/providers.js')),'text/javascript; charset=utf-8');
-  if(method==='GET'&&Object.hasOwn(staticFiles,p)&&(!admin?!['/app.js','/tournaments.js','/advanced.js'].includes(p):!['/viewer.js','/arbiter.js'].includes(p)))return file(res,...staticFiles[p]);
+  if(method==='GET'&&Object.hasOwn(staticFiles,p)&&(!admin?!['/app.js','/tournaments.js','/advanced.js','/import-sources.js'].includes(p):!['/viewer.js','/arbiter.js'].includes(p)))return file(res,...staticFiles[p]);
   if(method==='GET'&&p==='/api/v1/health')return send(res,200,{service:'ChessKing Host',version:require('../../package.json').version,core:require('../../package.json').version,host:'0.4.3-dev',mode:admin?'admin':'viewer'});
   if(method==='GET'&&p==='/api/v1/events'){
    if(u.search)throw new HostError('Não envie credenciais na URL.',400);
