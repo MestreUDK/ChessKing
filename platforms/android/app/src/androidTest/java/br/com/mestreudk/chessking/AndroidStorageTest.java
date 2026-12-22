@@ -37,6 +37,20 @@ public class AndroidStorageTest {
   assertFalse(MainActivity.asset(Uri.parse(MainActivity.ORIGIN+MainActivity.PREFIX+"%2e%2e/secret")));
   assertFalse(MainActivity.asset(Uri.parse(MainActivity.ORIGIN+":444"+MainActivity.PREFIX+"index.html")));
  }
+ @Test public void acceptsOnlyPrivateHostLinks(){
+  LanAddress a=LanAddress.parse("192.168.1.10:8081","/arbiter");
+  assertEquals("http://192.168.1.10:8081/arbiter",a.url);
+  assertTrue(a.page("http://192.168.1.10:8081/display"));
+  assertTrue(a.sameOrigin("http://192.168.1.10:8081/api/v1/arbiter"));
+  assertFalse(a.page("http://192.168.1.10:8081/api/v1/arbiter"));
+  assertFalse(a.sameOrigin("http://192.168.1.11:8081/arbiter"));
+  assertFalse(a.sameOrigin("http://192.168.1.10:8080/arbiter"));
+  String token=new String(new char[43]).replace('\0','a');
+  assertEquals("http://10.0.0.2:8081/arbiter#"+token,LanAddress.parse("http://10.0.0.2:8081/arbiter#"+token,"/").url);
+  for(String bad:new String[]{"http://example.org:8081","http://127.0.0.1:8081","http://192.168.1.2:8081/local/","https://192.168.1.2:8081","http://192.168.1.2:8081@8.8.8.8","http://172.32.0.1","http://192.168.1.2:8081/arbiter#bad","http://192.168.1.2:8081/?x=y"}){
+   try{LanAddress.parse(bad,"/");fail("Aceitou endereço inválido");}catch(IllegalArgumentException expected){}
+  }
+ }
  @Test public void opensBundledCoreInWebView() throws Exception {
   try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
    AtomicReference<String> value=new AtomicReference<>();
@@ -45,7 +59,7 @@ public class AndroidStorageTest {
     CountDownLatch latch=new CountDownLatch(1);
     scenario.onActivity(a->{
      WebView w=(WebView)((android.widget.FrameLayout)((android.view.ViewGroup)a.findViewById(android.R.id.content)).getChildAt(0)).getChildAt(0);
-     w.evaluateJavascript("Boolean(window.ChessEngine && window.ChessKingAndroidStorage && document.getElementById('newEvent') && document.getElementById('openHost').hidden)",r->{value.set(r);latch.countDown();});
+     w.evaluateJavascript("Boolean(window.ChessEngine && window.ChessKingAndroidStorage && document.getElementById('newEvent') && !document.getElementById('openHost').hidden && document.getElementById('openHost').textContent === 'Host na rede')",r->{value.set(r);latch.countDown();});
     });
     assertTrue(latch.await(4,TimeUnit.SECONDS));
     if("true".equals(value.get()))return;

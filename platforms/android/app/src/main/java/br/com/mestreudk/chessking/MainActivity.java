@@ -35,6 +35,7 @@ public final class MainActivity extends Activity {
     static final String HOME = ORIGIN + PREFIX + "index.html";
     private static final int PICK=41, SAVE=42;
     private WebView web;
+    private LanPanel lan;
     private SnapshotStore store;
     private ValueCallback<Uri[]> picker;
     private File pending;
@@ -74,6 +75,7 @@ public final class MainActivity extends Activity {
             });
         }
         setContentView(layout);
+        lan=new LanPanel(this,layout,web);
         WebSettings settings=web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -128,6 +130,7 @@ public final class MainActivity extends Activity {
         catch(Exception e){return "{\"ok\":false,\"error\":\"Falha de armazenamento.\"}";}
     }
     public final class Bridge {
+        @JavascriptInterface public void openLan(){runOnUiThread(()->{if(lan!=null&&web!=null&&page(Uri.parse(web.getUrl()==null?"":web.getUrl())))lan.open();});}
         @JavascriptInterface public String readSnapshot(){
             try{return response(true,"raw",store.readRaw());}
             catch(Exception e){return response(false,"error","Não foi possível ler o banco local. Preserve os dados.");}
@@ -202,10 +205,12 @@ public final class MainActivity extends Activity {
         super.onSaveInstanceState(state);
     }
     @Override public void onBackPressed(){
+        if(lan!=null&&lan.visible()){lan.hide();return;}
         if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();
     }
     @Override protected void onDestroy(){
         if(picker!=null){picker.onReceiveValue(null);picker=null;}
+        if(lan!=null){lan.destroy();lan=null;}
         if(web!=null){web.removeJavascriptInterface("ChessKingNative");if(web.getParent() instanceof android.view.ViewGroup)((android.view.ViewGroup)web.getParent()).removeView(web);web.destroy();web=null;}
         if(store!=null)store.close();
         super.onDestroy();

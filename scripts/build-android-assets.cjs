@@ -15,7 +15,7 @@ function buildAndroidAssets(target){
  for(const page of ['index.html','documents.html','statistics.html','display.html']){
   const f=path.join(www,page);let source=fs.readFileSync(f,'utf8');
   source=source.replace('<head>','<head><script src="android-bridge.js"></script>');
-  if(page==='index.html')source=source.replace('id="openHost"','id="openHost" hidden').replace('TORNEIOS DE XADREZ · LOCAL','TORNEIOS DE XADREZ · ANDROID');
+  if(page==='index.html')source=source.replace('TORNEIOS DE XADREZ · LOCAL','TORNEIOS DE XADREZ · ANDROID');
   fs.writeFileSync(f,source);
  }
  return out;
