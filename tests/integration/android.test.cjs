@@ -37,3 +37,16 @@ test('manifesto Android não concede internet nem acesso amplo e a versão vem d
  assert.doesNotMatch(manifest,/<uses-permission/);assert.match(manifest,/android:allowBackup="false"/);assert.match(manifest,/android:usesCleartextTraffic="false"/);
  const gradle=fs.readFileSync(path.join(root,'platforms/android/app/build.gradle'),'utf8');assert.match(gradle,/versionName meta.version/);assert.match(gradle,/applicationId 'br.com.mestreudk.chessking'/);
 });
+
+test('workflows executam builds só manualmente e provisionam SDK antes da compilação',()=>{
+ const read=name=>fs.readFileSync(path.join(root,'.github/workflows',name),'utf8');
+ const triggers=s=>s.split(/^permissions:/m)[0].split(/^on:\s*$/m)[1];
+ for(const file of ['build-windows.yml','build-android.yml']){
+  const block=triggers(read(file));assert.match(block,/^  workflow_dispatch:/m);assert.doesNotMatch(block,/^  (push|pull_request|schedule|workflow_run):/m);
+ }
+ const checks=triggers(read('tests.yml'));assert.match(checks,/^  push:/m);assert.match(checks,/^  pull_request:/m);
+ const android=read('build-android.yml');
+ const setup=android.indexOf('uses: android-actions/setup-android@v4'),sdk=android.indexOf('sdkmanager --sdk_root='),gradle=android.indexOf('run: gradle --no-daemon');
+ assert(setup>=0&&setup<sdk&&sdk<gradle);
+ assert.match(android,/platforms;android-35/);assert.match(android,/build-tools;35\.0\.0/);
+});

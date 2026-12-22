@@ -7,7 +7,7 @@ Esta etapa entrega a base do aplicativo Android instalado. Empacota diretamente 
 ## Gerar APK pelo GitHub Actions
 
 1. Atualize o repositório com a v3.5.0.
-2. Em Actions, escolha **Compilar ChessKing para Android** → Run workflow.
+2. Em Actions, escolha **Compilar ChessKing para Android** → Run workflow. O workflow instala explicitamente o SDK e as ferramentas Android 35; não depende de sdkmanager pré-instalado no runner. As compilações Android e Windows são manuais; somente os testes compartilhados são disparados por commits.
 3. Para o primeiro teste, use a variante debug; opcionalmente marque testar_emulador, que executa testes de SQLite, isolamento e carregamento do Core em API 35.
 4. Baixe ChessKing-v3.5.0-Android-debug (ou release se a assinatura estiver configurada), extraia o arquivo APK e confira SHA256SUMS.txt. Instale no aparelho. O Android pode pedir autorização para instalar a partir da origem escolhida.
 5. Não desinstale uma versão que contém torneios sem primeiro exportar backup JSON e validar a cópia fora do aplicativo.
