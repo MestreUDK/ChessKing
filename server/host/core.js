@@ -8,6 +8,7 @@ const T=require('../../modules/teams/teams.js');
 const A=require('../../modules/arbitration/arbitration.js');
 const F=require('../../modules/connectivity/transfer.js');
 const B=require('../../modules/backup/backup.js');
+const X=require('../../modules/exchange/exchange.js');
 const competition=(d,kind)=>kind==='individual'?d.events[0]:d.teamEvents[0];
 const clone=x=>JSON.parse(JSON.stringify(x));
 const requireThat=(v,m)=>{if(!v)throw Error(m)};
@@ -61,6 +62,26 @@ function apply(payload,kind,cmd,actor="Organizador (Host)"){
   }else{requireThat(cmd.replace!==true&&t.format==='swiss','Emparceiramento coletivo manual somente para a próxima rodada suíça.');T.generate(t,cmd.games.map(g=>[g.white,g.black]));}
  }else if(op==='editBye'){
   requireThat(individual&&!E.fixed(t)&&r&&r.no===cmd.round&&Number.isInteger(cmd.game)&&E.validBye(cmd.points),'Folga inválida.');A.assertEditable(t,r);const g=r.games[cmd.game];requireThat(g&&!g.black,'Mesa não é folga.');g.byePoints=cmd.points;
+ }else if(op==='tournamentSettings'){
+  requireThat(individual,'Ajustes individuais.');N.updateSettings(t,cmd.settings??{});
+ }else if(op==='arbitrationSettings'){
+  requireThat(individual&&typeof cmd.required==='boolean','Configuração de arbitragem inválida.');
+  A.get(t).required=cmd.required;
+ }else if(op==='exchangeSettings'){
+  requireThat(individual&&cmd.metadata&&typeof cmd.metadata==='object'&&!Array.isArray(cmd.metadata),'Metadados inválidos.');
+  t.exchange=X.metadata(cmd.metadata);
+ }else if(op==='reportSettings'){
+  requireThat(individual&&Array.isArray(cmd.columns),'Colunas inválidas.');t.reportColumns=[...cmd.columns];C.validateEvent(t);
+ }else if(op==='historicalResult'){
+  requireThat(individual&&['rr','rr2'].includes(E.format(t))&&cmd.confirm===true&&Number.isInteger(cmd.game),'Correção histórica exclusiva do todos contra todos.');const rd=t.rounds.find(x=>x.no===cmd.round);requireThat(rd&&rd!==r,'Selecione uma rodada anterior.');A.assertEditable(t,rd);const g=rd.games[cmd.game];requireThat(g?.black&&Object.hasOwn(E.RESULTS,cmd.result)&&cmd.result!=='BYE','Resultado inválido.');g.result=cmd.result;
+ }else if(op==='playerMetadata'){
+  requireThat(individual&&cmd.player&&typeof cmd.player==='object','Dados de participante inválidos.');const p=t.players.find(p=>p.id===cmd.id);requireThat(p,'Jogador não encontrado.');const fields=playerFields({...p,...cmd.player,name:p.name,elo:p.elo});Object.assign(p,{club:fields.club,category:fields.category,school:fields.school,age:fields.age});
+ }else if(op==='undoRound'){
+  requireThat(individual&&r&&cmd.round===r.no&&cmd.confirm===true,'Confirme a remoção da última rodada.');A.assertEditable(t,r);E.restoreRequests(t,t.rounds.pop());
+ }else if(op==='swapColors'){
+  requireThat(individual&&!E.fixed(t)&&r&&cmd.round===r.no&&Number.isInteger(cmd.game),'Inversão exclusiva da rodada suíça atual.');A.assertEditable(t,r);const g=r.games[cmd.game];requireThat(g?.black&&!g.result,'Inverta cores somente antes do resultado.');[g.white,g.black]=[g.black,g.white];r.warnings??=[];if(!r.warnings.includes('Cores alteradas manualmente: confira o equilíbrio.'))r.warnings.push('Cores alteradas manualmente: confira o equilíbrio.');
+ }else if(op==='clearResult'){
+  requireThat(individual&&r&&cmd.round===r.no&&cmd.confirm===true&&Number.isInteger(cmd.game),'Confirme a retirada do resultado.');A.assertEditable(t,r);const g=r.games[cmd.game];requireThat(g?.black&&g.result,'Resultado não encontrado.');g.result=null;delete g.advance;
  }else if(op==='awardSettings'){
   requireThat(individual&&Array.isArray(cmd.groups)&&typeof cmd.exclusive==='boolean'&&cmd.groups.length<=100,'Configuração de premiação inválida.');
   t.awards=cmd.groups.map(g=>({id:g.id,name:g.name,type:g.type,top:g.top,...(['category','school','club'].includes(g.type)?{value:g.value}:g.type==='age'?{min:g.min,max:g.max}:{})}));t.exclusiveAwards=cmd.exclusive;C.validateEvent(t);
@@ -75,9 +96,9 @@ function apply(payload,kind,cmd,actor="Organizador (Host)"){
    else{requireThat(typeof cmd.result==='string'&&Object.hasOwn(E.RESULTS,cmd.result)&&cmd.result!=='BYE'&&(!r.knockout||cmd.result!=='0F-0F'),'Resultado inválido.');if(g.result&&g.result!==cmd.result)requireThat(cmd.confirm===true,'Confirme a correção do resultado.');if(g.result!==cmd.result){delete g.advance;g.result=cmd.result;}}
   }else{requireThat(op==='result'&&Number.isInteger(cmd.board)&&cmd.board>=0,'Tabuleiro inválido.');const g=r.matches[cmd.game]?.boards[cmd.board];requireThat(g&&T.RESULTS.includes(cmd.result),'Resultado ou tabuleiro inválido.');if(g.result&&g.result!==cmd.result)requireThat(cmd.confirm===true,'Confirme a correção do resultado.');g.result=cmd.result;}
  }else if(op==='review'||op==='reopen'){
-  requireThat(individual&&r&&cmd.round===r.no,'Conferência indisponível.');
-  if(op==='review'){requireThat(!A.reviewed(t,r),'Rodada já conferida.');A.review(t,r,actor,'Conferência no ChessKing Host.');}
-  else A.reopen(t,r,cmd.reason);
+  const rd=individual&&t.rounds.find(x=>x.no===cmd.round);requireThat(rd,'Conferência indisponível.');
+  if(op==='review'){requireThat(!A.reviewed(t,rd),'Rodada já conferida.');A.review(t,rd,actor,'Conferência no ChessKing Host.');}
+  else A.reopen(t,rd,cmd.reason);
  }else if(op==='incident'){
   requireThat(individual,'Ocorrências compatíveis com o Core são exclusivas de torneios individuais.');
   requireThat(typeof cmd.description==='string'&&cmd.description.trim()&&cmd.description.length<=1000,'Informe a descrição (até 1.000 caracteres).');
