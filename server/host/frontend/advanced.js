@@ -54,7 +54,7 @@ function renderAwards(parent,s,send){
  parent.querySelector('#award-summary')?.remove();const box=el('div');box.id='award-summary';parent.append(box);
  box.append(el('h3','Premiação por grupos'));
  if(s.state==='active')box.append(btn('Configurar premiação',()=>awardEditor(s,send),true));
- for(const g of s.awardReport??[]){box.append(el('h4',g.name),table(['Posição no grupo','Jogador','Pontos','Prêmio'],g.rows.map(p=>[p.position,p.name,p.points,p.award===null?'—':p.award+'º'])));}
+ const cols=s.settings?.reportColumns??[];for(const g of s.awardReport??[]){box.append(el('h4',g.name),table(['Posição no grupo','Jogador','Pontos','Prêmio',...cols.map(k=>ChessCategories.COLUMNS[k])],g.rows.map(p=>[p.position,p.name,p.points,p.award===null?'—':p.award+'º',...cols.map(k=>p[k])])));}
 }
 function awardEditor(s,send){
  const rows=[];
