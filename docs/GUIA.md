@@ -1,6 +1,6 @@
-# ♞ ChessKing — Guia de utilização v3.4.3
+# ♞ ChessKing — Guia de utilização v3.4.4
 
-**Desktop 3.4.3:** o Gerenciador é o ambiente principal, com rede desligada por padrão. Para dados antigos, use Dados e relatórios → Importar competições → Local clássico deste navegador. O guia abaixo também documenta a PWA clássica.
+**Desktop 3.4.4:** o Gerenciador é o ambiente principal, com rede desligada por padrão. Para dados antigos, use Dados e relatórios → Importar competições → Local clássico deste navegador. O guia abaixo também documenta a PWA clássica.
 
 [**Abrir o ChessKing**](https://mestreudk.github.io/ChessKing/)
 

@@ -1,10 +1,10 @@
-# ChessKing 3.4.3 — matriz de aceite Local / Host
+# ChessKing 3.4.4 — matriz de aceite Local / Host
 
 O aplicativo Windows abre o Gerenciador SQLite como ambiente principal, tanto offline quanto na LAN. O Host pode funcionar em localhost, **sem internet**, e somente exige rede para colaboradores. O modo Local clássico (PWA) preserva seu armazenamento próprio. Não existe sincronização automática entre eles: um torneio deve ter uma única autoridade de edição.
 
 ## Matriz de recursos
 
-| Recurso | Local | Host 3.4.3 | Critério de aceite |
+| Recurso | Local | Host 3.4.4 | Critério de aceite |
 |---|---|---|---|
 | Inscrição individual, em lote, tardia, disponibilidade | Sim | Sim | Mesmos participantes e folgas |
 | Suíço, RR/RR2, eliminatórias individual e equipes | Sim | Sim | Mesmos resultados com os mesmos dados |
@@ -30,7 +30,7 @@ A matriz não constitui homologação FIDE nem garantia de ausência de defeitos
 
 ## Roteiro de teste no Windows (Setup x64)
 
-1. Exporte backup de seus torneios antes da atualização. Instale por cima da v3.4.2, não apague a pasta de dados. Confirme o número 3.4.3.
+1. Exporte backup de seus torneios antes da atualização. Instale por cima da v3.4.2, não apague a pasta de dados. Confirme o número 3.4.4.
 2. No Host, crie uma competição suíça individual com 4 jogadores e 3 rodadas. Sem usar a internet, altere nome, K, desempates e pontos de folga em Ajustes. Veja a classificação. Teste antes e após início, incluindo confirmação.
 3. Exija conferência, gere rodada, inverta cores em uma mesa pendente, lance resultados; confira e tente retirar um resultado. Reabra com justificativa, retire e lance novamente.
 4. Abra histórico de rodadas, telão e rotação, tabela cruzada CSV, classificação CSV e TRF. Compare com o mesmo torneio no Local usando backup JSON; não mantenha dois originais em edição.
@@ -47,6 +47,11 @@ A matriz não constitui homologação FIDE nem garantia de ausência de defeitos
 - Alternar Simples/Avançado, buscar participantes/mesas, filtrar pendentes; verificar que a seleção de resultados permanece ao filtrar.
 - Vincular/desvincular inscrição de cadastro existente, conferir que Elo inicial e placares não foram alterados.
 - Ativar e desativar rede no menu ChessKing durante um torneio; conferir a mesma sessão, a aba e os resultados. A rede começa desligada em cada nova abertura. O servidor interno reinicia brevemente; aguarde reconexão. Convites existentes continuam sujeitos a validade e revogação.
+
+## Roteiro adicional 3.4.4
+
+- Criar e editar convite: selecionar/desmarcar todos os privilégios disponíveis, alterar individualmente, conferir as restrições de mesas e competições coletivas.
+- Conferir a versão dos dois artifacts e a tag v3.4.4, sem substituir a Release anterior.
 
 ## Portão do roadmap
 

@@ -1,4 +1,4 @@
-# Integração e segurança — ChessKing v3.4.3
+# Integração e segurança — ChessKing v3.4.4
 
 ## Estado atual
 

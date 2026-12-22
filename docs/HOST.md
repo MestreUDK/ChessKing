@@ -1,6 +1,6 @@
 # ♞ ChessKing Host
 
-**ChessKing v3.4.3 · Host baseado na v0.4.3-dev · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**ChessKing v3.4.4 · Host baseado na v0.4.3-dev · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 Servidor opcional incorporado ao mesmo repositório do [ChessKing](https://mestreudk.github.io/ChessKing/). Cria competições individuais e coletivas diretamente ou importa uma competição individual ou coletiva, guarda a sessão em SQLite e disponibiliza um painel de administração local. Não substitui o Core; não usa Discloud, Supabase nem serviços externos.
 
@@ -16,7 +16,7 @@ Servidor opcional incorporado ao mesmo repositório do [ChessKing](https://mestr
 
 ## Executar no Windows — pacote portátil (x64)
 
-Baixe o artefato **ChessKing-v3.4.3-Windows-x64** do workflow **Compilar ChessKing para Windows**. Extraia o ZIP completo em uma pasta gravável. Abra **ChessKing.exe**, que inicia na janela própria no Gerenciador SQLite. No menu ChessKing, se necessário, selecione Ativar rede local; a competição permanece na mesma base. Veja o [guia Desktop](DESKTOP.md).
+Baixe o artefato **ChessKing-v3.4.4-Windows-x64** do workflow **Compilar ChessKing para Windows**. Extraia o ZIP completo em uma pasta gravável. Abra **ChessKing.exe**, que inicia na janela própria no Gerenciador SQLite. No menu ChessKing, se necessário, selecione Ativar rede local; a competição permanece na mesma base. Veja o [guia Desktop](DESKTOP.md).
 
 O executável alternativo ChessKing-Host.exe permanece disponível: escolha 1 (somente neste PC) ou 2 (rede privada), com painel no navegador padrão. Feche-o com Ctrl+C na janela do terminal. Não execute o Desktop e o Host antigo ao mesmo tempo. Se usar apenas o lançador antigo, portas alternativas continuam aceitas: ChessKing-Host.exe --local --port=18080 ou ChessKing-Host.exe --lan --port=18080 --lan-port=18081.
 
