@@ -2,19 +2,27 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 3.4.1 · PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 3.4.2 · PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. O modo Local funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. O Host opcional usa Node.js e SQLite na rede local. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
 
 ## Ambientes de trabalho
 
 - **Local:** abra o site ou `index.html`; armazenamento e recursos offline preservados.
-- **Host:** servidor opcional do mesmo repositório, com criação direta de torneios individuais e coletivos, cadastro, eventos, documentos, estatísticas, inscrições e colaboração. Distribuição portátil `ChessKing-v3.4.1-Windows-x64`, com Node.js e SQLite incorporados, acessível pela janela Desktop ou pelo navegador. Crie diretamente no Host ou importe uma competição preparada na Central de Conectividade. Consulte [Guia do Host](docs/HOST.md) e [migração](docs/HOST-INTEGRACAO.md).
+- **Host:** servidor opcional do mesmo repositório, com criação direta de torneios individuais e coletivos, cadastro, eventos, documentos, estatísticas, inscrições e colaboração. Distribuição portátil `ChessKing-v3.4.2-Windows-x64`, com Node.js e SQLite incorporados, acessível pela janela Desktop ou pelo navegador. Crie diretamente no Host ou importe uma competição preparada na Central de Conectividade. Consulte [Guia do Host](docs/HOST.md) e [migração](docs/HOST-INTEGRACAO.md).
 - **Live:** planejado; não há Supabase ativo nem credenciais nesta versão.
 
 A v3.2.1 introduz o contrato de provedores compartilhado, já usado pelo editor Local e pelos painéis Host, árbitro e Display. Veja [protocolo](docs/PROTOCOLO.md).
 
 O modo Simples/Avançado é independente do ambiente de trabalho. A criação direta de torneios individuais e por equipes e os primeiros módulos avançados estão disponíveis. A equivalência funcional e a janela própria serão integradas nas próximas etapas. Não exponha o Host à internet; use rede privada confiável, pois o HTTP da LAN não é criptografado.
+
+## Novidades da v3.4.2 — consolidação de paridade
+
+- Ajustes individuais no Host (regras, critérios e modelo de desempate, K, folga, conferência obrigatória), com validação compartilhada com o Core.
+- Histórico de rodadas, correção anterior em RR/RR2, reabertura de conferências, retirada de resultado, inversão de cores e desfazer última rodada protegidos por revisão.
+- Classificação detalhada, colunas de premiação, edição de categoria/escola/idade após o início, tabela cruzada, TRF e telão reutilizando módulos do Local.
+- O Host funciona também sem rede externa. O Local clássico mantém seus dados separados; não há migração ou sincronização automática.
+- Antes do Android, validar a [matriz de paridade](docs/PARIDADE.md). Permanecem diferenças e a validação Windows deve ser realizada pelo mantenedor.
 
 ## Novidades da v3.4.1 — instalação e distribuição Windows
 
@@ -251,7 +259,8 @@ As propostas experimentais v2.2.0 e v2.2.1 com integração em nuvem foram desca
 | **3.3.1** | Validada pelo mantenedor | Equipes, cadastro, eventos, relatórios e backup geral. |
 | **3.3.2** | Validada pelo mantenedor | Importação segura, documentos coletivos, folgas e emparceiramento manual. |
 | 3.4.0 | Validada pelo mantenedor | Desktop Windows com janela própria e servidor integrado. |
-| 3.4.1 | Implementada; validação Windows pendente | Instalador, distribuição portátil, ícone, dados independentes e Releases. |
+| 3.4.2 | Consolidação de paridade; validação pendente | Regras, rodadas, relatórios e critérios de aceite. |
+| 3.4.1 | Validada pelo mantenedor | Instalador, distribuição portátil, ícone, dados independentes e Releases. |
 | 3.5.x | Planejada | Android com servidor local e testes multiplataforma. |
 | 3.6.x | Planejada | Live experimental (Supabase), autenticação, RLS, Realtime e integridade. |
 | 3.7.0 | Planejada | Display online e compartilhamento. |
