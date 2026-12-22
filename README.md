@@ -2,7 +2,7 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 3.4.4 · PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 3.5.0 · Android experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. O modo Local funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. O Host opcional usa Node.js e SQLite na rede local. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
 
@@ -15,6 +15,15 @@ O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pens
 A v3.2.1 introduz o contrato de provedores compartilhado, já usado pelo editor Local e pelos painéis Host, árbitro e Display. Veja [protocolo](docs/PROTOCOLO.md).
 
 O modo Simples/Avançado é independente do ambiente de trabalho. A criação direta de torneios individuais e por equipes e os primeiros módulos avançados estão disponíveis. O Desktop agora oferece o Gerenciador único para operação individual e colaboração; a PWA clássica permanece independente. Não exponha o Host à internet; use rede privada confiável, pois o HTTP da LAN não é criptografado.
+
+## Novidades da v3.5.0 — Android experimental
+
+- APK independente com recursos do Core Local empacotados, SQLite nativo do Android e seleção de arquivos do sistema.
+- Não precisa de servidor, internet ou conta. Backup JSON e transferências permanecem compatíveis com o Core/Host, sem sincronização automática.
+- Exportação pelo seletor de destino Android, impressão/PDF pelo sistema e páginas auxiliares no aplicativo.
+- O APK usa a interface Local clássica compartilhada nesta primeira fase. Host LAN no telefone e o Gerenciador unificado ainda não foram portados, e Live permanece planejado.
+- Workflow manual para APK debug ou assinado com chave do mantenedor e testes instrumentados opcionais. [Guia Android](docs/ANDROID.md).
+- Windows 3.4.4 permanece como distribuição estável já validada; o repositório compartilhado passa a indicar 3.5.0.
 
 ## Novidades da v3.4.4 — revisão final do Desktop
 
@@ -274,6 +283,7 @@ As propostas experimentais v2.2.0 e v2.2.1 com integração em nuvem foram desca
 | **3.3.1** | Validada pelo mantenedor | Equipes, cadastro, eventos, relatórios e backup geral. |
 | **3.3.2** | Validada pelo mantenedor | Importação segura, documentos coletivos, folgas e emparceiramento manual. |
 | 3.4.0 | Validada pelo mantenedor | Desktop Windows com janela própria e servidor integrado. |
+| 3.5.0 | Android experimental; validação em aparelho pendente | Core offline, SQLite nativo e workflow APK. |
 | 3.4.4 | Revisão de distribuição | Seleção coletiva de privilégios, correção de build e nova tag. |
 | 3.4.3 | Gerenciador unificado; validada pelo mantenedor | Uma base SQLite, migração assistida, TRF, vínculos, modos e filtros. |
 | 3.4.2 | Consolidação de paridade; validada pelo mantenedor | Regras, rodadas, relatórios e critérios de aceite. |

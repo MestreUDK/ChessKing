@@ -6,7 +6,7 @@ const {buildWeb,entries}=require('../../scripts/build-web.cjs');
 test('Host usa os mesmos objetos CommonJS do Core, sem cópia vendorizada',()=>{
  for(const [key,file] of Object.entries({E:'core/engine.js',T:'modules/teams/teams.js',A:'modules/arbitration/arbitration.js',F:'modules/connectivity/transfer.js',B:'modules/backup/backup.js'}))assert.strictEqual(H[key],require(path.join(root,file)),key);
  assert(!fs.existsSync(path.join(root,'vendor/chessking')));
- assert.equal(require('../../package.json').version,'3.4.4');
+ assert.equal(require('../../package.json').version,'3.5.0');
 });
 test('versão da distribuição coincide entre Desktop, PWA e interfaces do Host',()=>{
  const version=require('../../package.json').version;
@@ -28,7 +28,7 @@ test('HTTP integrado mantém painel administrativo separado da LAN e não serve 
  t.after(async()=>{try{await Promise.all([admin,lan].map(s=>new Promise(r=>{s.close(r);s.closeAllConnections();})));}finally{store.stop();}});
  await Promise.all([admin,lan].map(s=>new Promise((r,j)=>{s.once('error',j);s.listen(0,'127.0.0.1',r);})));const base=s=>'http://127.0.0.1:'+s.address().port;
  const get=(s,p)=>fetch(base(s)+p,{signal:AbortSignal.timeout(5000)});
- const health=await(await get(admin,'/api/v1/health')).json();assert.equal(health.version,'3.4.4');assert.equal(health.host,'0.4.3-dev');assert.equal(health.mode,'admin');
+ const health=await(await get(admin,'/api/v1/health')).json();assert.equal(health.version,'3.5.0');assert.equal(health.host,'0.4.3-dev');assert.equal(health.mode,'admin');
  assert.match(await(await get(admin,'/')).text(),/Meus torneios/);assert.match(await(await get(lan,'/')).text(),/ChessKing Display/);
  for(const s of [admin,lan])for(const p of ['/server.js','/package.json','/core/engine.js','/data/chessking-host.db','/vendor/qr/QRCode/index.js'])assert([403,404].includes((await get(s,p)).status),p);
  assert.equal((await get(lan,'/api/v1/config')).status,403);assert.equal((await get(admin,'/reports/display.html')).status,200);assert.equal((await get(admin,'/import-sources.js')).status,200);assert([403,404].includes((await get(lan,'/import-sources.js')).status));assert([403,404].includes((await get(lan,'/reports/display.html')).status));

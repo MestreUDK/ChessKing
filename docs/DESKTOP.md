@@ -1,5 +1,7 @@
 # ChessKing Desktop — Windows x64 (v3.4.4)
 
+A edição Windows aprovada é a v3.4.4. O código compartilhado passa a indicar 3.5.0 para iniciar o Android; se recompilar o Windows a partir desse commit, os artifacts terão a nova numeração. Nenhuma nova distribuição Windows é necessária nesta etapa.
+
 ## Escolher a edição
 
 - **Instalada (recomendada)**: baixe o artifact ChessKing-v3.4.4-Setup-x64, extraia o instalador EXE e execute. Escolha se deseja atalho na área de trabalho. O menu Iniciar recebe ChessKing. Não é necessário administrador; a instalação é por usuário. O instalador também atualiza a mesma edição.

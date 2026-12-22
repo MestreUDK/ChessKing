@@ -1,0 +1,57 @@
+package br.com.mestreudk.chessking;
+import android.content.Context;
+import android.net.Uri;
+import android.webkit.WebView;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import static org.junit.Assert.*;
+
+@RunWith(AndroidJUnit4.class)
+public class AndroidStorageTest {
+ @Test public void sqlitePersistsLargeUnicodeAndRejectsStaleWrites(){
+  Context c=InstrumentationRegistry.getInstrumentation().getTargetContext();
+  String name="ck-test-"+System.nanoTime()+".db";
+  SnapshotStore first=new SnapshotStore(c,name);
+  try{
+   assertNull(first.readRaw());
+   StringBuilder b=new StringBuilder();for(int i=0;i<800000;i++)b.append("♞漢");
+   String large=b.toString();
+   assertTrue(first.writeRaw(large,null));assertFalse(first.writeRaw("stale",null));
+   assertEquals(large,first.readRaw());first.close();
+   try(SnapshotStore second=new SnapshotStore(c,name)){
+    assertEquals(large,second.readRaw());assertTrue(second.writeRaw("novo",large));assertEquals("novo",second.readRaw());
+   }
+  }finally{first.close();c.deleteDatabase(name);}
+ }
+ @Test public void rejectsForeignAndNonPageNavigation(){
+  assertTrue(MainActivity.page(Uri.parse(MainActivity.HOME)));
+  assertTrue(MainActivity.page(Uri.parse(MainActivity.ORIGIN+MainActivity.PREFIX+"documents.html?event=1")));
+  assertFalse(MainActivity.page(Uri.parse("https://example.org/index.html")));
+  assertFalse(MainActivity.page(Uri.parse(MainActivity.ORIGIN+MainActivity.PREFIX+"core/app.js")));
+  assertFalse(MainActivity.asset(Uri.parse(MainActivity.ORIGIN+MainActivity.PREFIX+"%2e%2e/secret")));
+  assertFalse(MainActivity.asset(Uri.parse(MainActivity.ORIGIN+":444"+MainActivity.PREFIX+"index.html")));
+ }
+ @Test public void opensBundledCoreInWebView() throws Exception {
+  try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
+   AtomicReference<String> value=new AtomicReference<>();
+   // Poll resource loading from the test thread without blocking the UI thread.
+   for(int i=0;i<80;i++){
+    CountDownLatch latch=new CountDownLatch(1);
+    scenario.onActivity(a->{
+     WebView w=(WebView)((android.widget.FrameLayout)((android.view.ViewGroup)a.findViewById(android.R.id.content)).getChildAt(0)).getChildAt(0);
+     w.evaluateJavascript("Boolean(window.ChessEngine && window.ChessKingAndroidStorage && document.getElementById('newEvent') && document.getElementById('openHost').hidden)",r->{value.set(r);latch.countDown();});
+    });
+    assertTrue(latch.await(4,TimeUnit.SECONDS));
+    if("true".equals(value.get()))return;
+    Thread.sleep(250);
+   }
+   fail("Core offline não carregou");
+  }
+ }
+}

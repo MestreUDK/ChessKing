@@ -1,4 +1,4 @@
-# ChessKing — Organização do código (v3.4.4)
+# ChessKing — Organização do código (v3.5.0)
 
 O Core continua estático, sem build, sem servidor obrigatório e sem dependências externas. O GitHub Pages mantém os endereços existentes. `npm run build:web` gera uma distribuição estática por lista explícita de arquivos, sem servidor, SQLite ou segredos; não muda automaticamente o modo de publicação. As páginas públicas e o manifesto permanecem nos mesmos endereços, preservando o escopo e a identidade da PWA.
 
@@ -54,3 +54,5 @@ A pasta platforms/desktop contém o processo principal Electron, a política de 
 ## Distribuição Windows (3.4.1)
 
 scripts/build-windows.ps1 verifica os runtimes, personaliza o EXE com rcedit verificado e testa a edição portátil. scripts/build-installer.ps1 usa o Inno Setup para instalar os mesmos arquivos, excluindo o lançador legado, e verifica instalação, execução, reinstalação e desinstalação no runner Windows hospedado. O marcador chessking-installed.flag distingue a edição instalada. O módulo storage.cjs resolve a pasta persistente fora dos binários; na portátil mantém o caminho histórico. Não há migração automática nem updater.
+
+A plataforma Android em `platforms/android/` empacota o Core diretamente via `scripts/build-android-assets.cjs` e adapta o provedor Local para um snapshot SQLite nativo, sem duplicar motores. O Host relacional continua no servidor Node; veja [Android](ANDROID.md).

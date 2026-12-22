@@ -1,0 +1,54 @@
+plugins { id 'com.android.application' }
+def repoRoot = rootProject.projectDir.parentFile.parentFile
+def meta = new groovy.json.JsonSlurper().parse(new File(repoRoot, 'package.json'))
+def parts = meta.version.tokenize('.').collect { it.toInteger() }
+def signed = System.getenv('CK_ANDROID_KEYSTORE') != null
+android {
+    namespace 'br.com.mestreudk.chessking'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'br.com.mestreudk.chessking'
+        minSdk 26
+        targetSdk 35
+        versionCode parts[0]*10000 + parts[1]*100 + parts[2]
+        versionName meta.version
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+    signingConfigs {
+        if (signed) {
+            release {
+                storeFile file(System.getenv('CK_ANDROID_KEYSTORE'))
+                storePassword System.getenv('CK_ANDROID_STORE_PASSWORD')
+                keyAlias System.getenv('CK_ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('CK_ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (signed) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/chesskingAssets')
+}
+tasks.register('stageChessKingAssets', Exec) {
+    workingDir repoRoot
+    commandLine 'node', 'scripts/build-android-assets.cjs', layout.buildDirectory.dir('generated/chesskingAssets').get().asFile.absolutePath
+    inputs.files(new File(repoRoot,'package.json'),new File(repoRoot,'scripts/build-android-assets.cjs'),new File(repoRoot,'scripts/build-web.cjs'),new File(repoRoot,'platforms/android/bridge.js'),new File(repoRoot,'index.html'),new File(repoRoot,'display.html'),new File(repoRoot,'documents.html'),new File(repoRoot,'statistics.html'),new File(repoRoot,'manifest.webmanifest'),new File(repoRoot,'sw.js'),new File(repoRoot,'.nojekyll'))
+    inputs.dir(new File(repoRoot,'core'))
+    inputs.dir(new File(repoRoot,'modules'))
+    inputs.dir(new File(repoRoot,'assets'))
+    outputs.dir(layout.buildDirectory.dir('generated/chesskingAssets'))
+}
+tasks.named('preBuild').configure { dependsOn 'stageChessKingAssets' }
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test:core:1.6.1'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+}

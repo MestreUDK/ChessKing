@@ -34,8 +34,8 @@ Histórico: [Host independente](HOST-HISTORICO.md).
 | 3.4.2 | Paridade Local/Host: ajustes, histórico, relatórios e auditoria; validar matriz antes de avançar |
 | 3.4.3 | Gerenciador SQLite principal, operação individual/colaborativa na mesma base, migração assistida, TRF e vínculos; aceite Windows informado pelo mantenedor |
 | 3.4.4 | Revisão de distribuição: seleção coletiva de privilégios e nova tag, sem alterar dados ou regras |
-| 3.5.0 | Android experimental com servidor local e SQLite, runtime a validar |
-| 3.5.1 | Testes de hotspot, ciclo de vida, compatibilidade e recuperação |
+| 3.5.0 | Android experimental: Core Local em APK com SQLite nativo e importação/exportação; gerenciador e runtime Host ainda pendentes |
+| 3.5.1 | Avaliar e integrar runtime do Host/Gerenciador no Android; testes de hotspot, ciclo de vida, compatibilidade e recuperação |
 | 3.5.2 | Consolidação Host Windows/Android |
 
 ## Live e consolidação
@@ -54,3 +54,5 @@ O projeto Supabase está reservado pelo mantenedor, mas ainda não configurado. 
 ## Contratos e autoridade
 
 Cada campeonato tem uma autoridade de gravação por vez. O Core usa `chessking-v1`, backup JSON v10 e transferência v1; Host usa SQLite, permissões, revisões por partida, transações e SSE. O Live deverá usar HTTPS, transações e autorização no servidor, com Realtime como notificação. Nenhuma troca automática de autoridade durante falha de rede. A transferência manual continua disponível para migração/recuperação. A unificação da interface virá por comandos explícitos, não por sobrescrita remota indiscriminada de snapshots. Veja [protocolo](PROTOCOLO.md), [API do Host](HOST-API.md) e [migração](HOST-INTEGRACAO.md).
+
+Após a validação de Live, voltar ao Windows e Android para validar o modo online nos mesmos aplicativos.
