@@ -22,5 +22,15 @@
   adjust(t);return t;
  }
  const canEnroll=t=>E.fixed(t)?!t.rounds.length:(!t.rounds.length||E.roundDone(t.rounds.at(-1)))&&t.rounds.length<t.limit;
- return {settings,create,adjust,canEnroll};
+ function updateSettings(t,s){
+  const started=t.rounds.length>0,fixed=s.format!=='swiss',name=typeof s.name==='string'?s.name.trim():'';
+  check(name&&name.length<=100&&Object.hasOwn(E.FORMATS,s.format),'Nome ou sistema inválido.');
+  check(!started||s.format===E.format(t)&&s.firstWhite===t.firstWhite,'Sistema e cor inicial não podem mudar após o início.');
+  check(fixed||Number.isInteger(s.limit)&&s.limit>=Math.max(1,t.rounds.length)&&s.limit<=50,'Número de rodadas inválido.');
+  check(typeof s.firstWhite==='boolean'&&E.validBye(s.byePoints)&&[10,20,40].includes(s.k)&&E.validOrder(s.tieOrder)&&['legacy','fide2026'].includes(s.tieModel),'Regras ou desempates inválidos.');
+  if(started&&(s.limit!==t.limit||s.byePoints!==t.byePoints||s.k!==t.k||s.tieModel!==(t.tieModel||'legacy')||JSON.stringify(s.tieOrder)!==JSON.stringify(E.tieOrder(t))))check(s.confirm===true,'Confirme a alteração de regras após o início.');
+  Object.assign(t,{name,format:s.format,limit:fixed?E.planned({...t,format:s.format}):s.limit,auto:!fixed&&t.auto&&s.limit===t.limit,tieOrder:[...s.tieOrder],tieModel:s.tieModel,byePoints:s.byePoints,k:s.k,firstWhite:s.firstWhite});
+  if(!started){if(fixed)t.players.forEach(p=>delete p.nextBye);adjust(t);}return t;
+ }
+ return {settings,create,adjust,canEnroll,updateSettings};
 });
