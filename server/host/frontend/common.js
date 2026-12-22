@@ -96,6 +96,15 @@ function commandRequest(path,body,headers){const ac=new AbortController(),timer=
 function table(headers,rows){const wrap=el('div',undefined,'table-wrap'),t=el('table'),head=el('thead'),hr=el('tr');headers.forEach(h=>hr.append(el('th',h)));head.append(hr);t.append(head);const body=el('tbody');rows.forEach(row=>{const tr=el('tr');row.forEach(v=>tr.append(el('td',String(v??'—'))));body.append(tr);});t.append(body);wrap.append(t);return wrap;}
 const permissionLabels={result:'Lançar resultados pendentes',correct:'Corrigir resultados registrados',advance:'Decidir avanço em eliminatórias',review:'Conferir rodada',reopen:'Reabrir conferência',generate:'Gerar próxima rodada',incident:'Registrar ocorrências',resolveIncident:'Resolver ou reabrir ocorrências'};
 const permissionText=p=>p?.length?p.map(k=>permissionLabels[k]||k).join(' · '):'Somente consulta';
+// The master checkbox reflects only operations allowed for the chosen scope.
+function bindPermissionSelectAll(master,checks){
+ const enabled=()=>Object.values(checks).filter(c=>!c.disabled);
+ function sync(){const available=enabled(),count=available.filter(c=>c.checked).length;master.disabled=!available.length;master.checked=!!available.length&&count===available.length;master.indeterminate=count>0&&count<available.length;}
+ master.addEventListener('change',()=>{const value=master.checked;for(const c of enabled())c.checked=value;sync();});
+ for(const c of Object.values(checks))c.addEventListener('change',sync);
+ sync();return sync;
+}
+
 const results=['1-0','½-½','0-1','1F-0F','0F-1F','0F-0F'];
 // Keep the actual select and button nodes mounted for unchanged matches, including
 // while the native mobile picker is open. Only changed cards are replaced.

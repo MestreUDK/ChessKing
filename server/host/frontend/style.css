@@ -49,3 +49,5 @@ header{background:#152c27;color:#f5f7ef;padding:14px max(18px,calc((100vw - 1100
 .host-organizer textarea{background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:10px;resize:vertical}
 .host-organizer .bulk-options{display:flex;flex-wrap:wrap;gap:0 12px}
 @media(max-width:540px){.host-organizer header{flex-wrap:wrap;padding:10px}.host-organizer header strong{font-size:20px}.host-organizer .section-head{align-items:flex-start}}
+
+.permission-all{border-bottom:1px solid var(--line);margin-bottom:.25rem;padding-bottom:.65rem}
