@@ -1,9 +1,9 @@
-# ChessKing Desktop — Windows x64 (v3.4.1)
+# ChessKing Desktop — Windows x64 (v3.4.2)
 
 ## Escolher a edição
 
-- **Instalada (recomendada)**: baixe o artifact ChessKing-v3.4.1-Setup-x64, extraia o instalador EXE e execute. Escolha se deseja atalho na área de trabalho. O menu Iniciar recebe ChessKing. Não é necessário administrador; a instalação é por usuário. O instalador também atualiza a mesma edição.
-- **Portátil**: baixe o artifact ChessKing-v3.4.1-Windows-x64, extraia todos os arquivos e inicie ChessKing.exe, como na v3.4.0. Inclui o antigo ChessKing-Host.exe.
+- **Instalada (recomendada)**: baixe o artifact ChessKing-v3.4.2-Setup-x64, extraia o instalador EXE e execute. Escolha se deseja atalho na área de trabalho. O menu Iniciar recebe ChessKing. Não é necessário administrador; a instalação é por usuário. O instalador também atualiza a mesma edição.
+- **Portátil**: baixe o artifact ChessKing-v3.4.2-Windows-x64, extraia todos os arquivos e inicie ChessKing.exe, como na v3.4.0. Inclui o antigo ChessKing-Host.exe.
 
 O aplicativo e instalador têm ícone e metadados próprios. Ainda não são assinados digitalmente; o Windows pode exibir aviso de editor desconhecido. Confira a origem e o checksum antes de executar.
 
@@ -16,13 +16,13 @@ O programa ocupa %LOCALAPPDATA%/Programs/ChessKing. O armazenamento persistente 
 Se já usa a v3.4.0 portátil, faça a migração apenas uma vez:
 
 1. Encerre todas as janelas do ChessKing, inclusive o lançador Host, e faça backup da pasta data da edição portátil.
-2. Instale a v3.4.1 sem abrir o programa ao terminar. Se já abriu, feche-o completamente.
+2. Instale a v3.4.2 sem abrir o programa ao terminar. Se já abriu, feche-o completamente.
 3. Abra %LOCALAPPDATA%/ChessKing pelo Explorador de Arquivos. Se a pasta data já contém torneios ou perfil que você deseja manter, não sobrescreva; use exportação/importação JSON para combinar competições. Se for uma instalação vazia, renomeie a pasta data existente para data-antes-da-migracao (se houver) e copie a pasta data inteira da edição portátil.
 4. Abra o ChessKing instalado e confira o modo Local e o Host. Preserve a cópia original até validar. Para atualizar a edição instalada depois disso, basta executar o novo instalador com o ChessKing fechado; não repita a migração.
 
 ## Iniciar (edição portátil)
 
-1. Na aba Actions do GitHub, abra **Compilar ChessKing para Windows**, aguarde sucesso e baixe o artifact ChessKing-v3.4.1-Windows-x64.
+1. Na aba Actions do GitHub, abra **Compilar ChessKing para Windows**, aguarde sucesso e baixe o artifact ChessKing-v3.4.2-Windows-x64.
 2. Extraia todo o arquivo para uma pasta em que possa gravar (por exemplo, Documentos/ChessKing). Não execute de dentro do ZIP nem mova apenas o EXE.
 3. Feche quaisquer instâncias antigas do Host e abra **ChessKing.exe**. O servidor interno inicia na porta 8080 (somente neste computador); a janela própria abre o modo Local. Não é necessário navegador, Node ou internet.
 4. No menu ChessKing: Ctrl+1 abre Local; Ctrl+2 abre Host. Em Host, selecione **Ativar rede local…** para aceitar convites e espectadores na rede privada. A confirmação reinicia o servidor, fecha janelas auxiliares e abre o painel Host; salve alterações antes. A rede começa desligada sempre que abrir o aplicativo.
@@ -53,7 +53,7 @@ O Desktop carrega apenas a origem administrativa local. Não concede Node ao ren
 - Ativar rede; convidar um árbitro e abrir Display em outro dispositivo; desativar rede e confirmar que convidados perdem acesso.
 - Abrir documentos/estatísticas, salvar PDF, exportar CSV/JSON e conferir os arquivos.
 - Fechar a janela principal e confirmar que as portas 8080 e 8081 não permanecem ocupadas. Reabrir e verificar que a rede começa desativada.
-- Conferir o artifact e o número 3.4.1 no rodapé.
+- Conferir o artifact e o número 3.4.2 no rodapé.
 
 
 ## Distribuição e Releases
