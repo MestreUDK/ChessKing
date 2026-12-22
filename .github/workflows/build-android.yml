@@ -1,0 +1,109 @@
+name: Compilar ChessKing para Android
+on:
+  workflow_dispatch:
+    inputs:
+      testar_emulador:
+        description: "Executar testes instrumentados em Android (mais demorado)"
+        type: boolean
+        default: false
+        required: false
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.x'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Preparar SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Testes compartilhados
+        run: npm test
+        timeout-minutes: 12
+      - name: Versão e assinatura
+        id: meta
+        env:
+          CK_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          CK_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          CK_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          CK_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ -n "$CK_KEYSTORE_B64" || -n "$CK_STORE_PASSWORD" || -n "$CK_KEY_ALIAS" || -n "$CK_KEY_PASSWORD" ]]; then
+            [[ -n "$CK_KEYSTORE_B64" && -n "$CK_STORE_PASSWORD" && -n "$CK_KEY_ALIAS" && -n "$CK_KEY_PASSWORD" ]] || { echo 'Configure os quatro secrets de assinatura.'; exit 1; }
+            umask 077
+            printf '%s' "$CK_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/chessking-release.jks"
+            echo "CK_ANDROID_KEYSTORE=$RUNNER_TEMP/chessking-release.jks" >> "$GITHUB_ENV"
+            echo "variant=release" >> "$GITHUB_OUTPUT"
+            echo "task=assembleRelease" >> "$GITHUB_OUTPUT"
+          else
+            echo 'APK experimental com chave debug do runner. Não serve para atualizações contínuas.'
+            echo "variant=debug" >> "$GITHUB_OUTPUT"
+            echo "task=assembleDebug" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Compilar APK e testes instrumentados
+        working-directory: platforms/android
+        env:
+          CK_ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          CK_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          CK_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: gradle --no-daemon :app:${{ steps.meta.outputs.task }} :app:assembleDebugAndroidTest
+      - name: Permitir KVM para emulador
+        if: inputs.testar_emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Testes no emulador
+        if: inputs.testar_emulador
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          CK_ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          CK_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          CK_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          script: gradle -p platforms/android --no-daemon :app:connectedDebugAndroidTest
+      - name: Validar assinatura e preparar artifact
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          VARIANT: ${{ steps.meta.outputs.variant }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist/android
+          apk="platforms/android/app/build/outputs/apk/$VARIANT/app-$VARIANT.apk"
+          test -f "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
+          badging=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk")
+          printf '%s\n' "$badging" | sed -n '1,20p'
+          [[ "$badging" == *"name='br.com.mestreudk.chessking'"* && "$badging" == *"versionName='$VERSION'"* ]]
+          name="ChessKing-v$VERSION-Android-$VARIANT.apk"
+          cp "$apk" "dist/android/$name"
+          (cd dist/android && sha256sum "$name" > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ChessKing-v${{ steps.meta.outputs.version }}-Android-${{ steps.meta.outputs.variant }}
+          path: dist/android/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Limpar chave temporária
+        if: always()
+        run: rm -f "$RUNNER_TEMP/chessking-release.jks"
