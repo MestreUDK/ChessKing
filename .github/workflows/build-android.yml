@@ -17,8 +17,8 @@ permissions:
 jobs:
   runtime:
     if: inputs.incluir_host
-    runs-on: ubuntu-latest
-    timeout-minutes: 180
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
@@ -30,7 +30,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: android-runtime
-          key: ck-android-node-${{ matrix.abi }}-${{ hashFiles('scripts/build-android-runtime.sh') }}
+          key: ck-android-node-u24-${{ matrix.abi }}-${{ hashFiles('scripts/build-android-runtime.sh', 'scripts/patch-android-v8.py') }}
       - name: Provisionar NDK 28c
         if: steps.cache.outputs.cache-hit != 'true'
         uses: android-actions/setup-android@v4
@@ -38,12 +38,40 @@ jobs:
           cmdline-tools-version: '12266719'
           packages: 'ndk;28.2.13676358'
           log-accepted-android-sdk-licenses: false
+      - name: Instalar cache de compilador
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          if ! command -v ccache >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ccache
+          fi
+          mkdir -p "${{ runner.temp }}/ck-node-ccache"
+      - name: Recuperar objetos de compilação anteriores
+        id: object-cache
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/ck-node-ccache
+          key: ck-node-ccache-u24-r28c-24.24.0-${{ matrix.abi }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ck-node-ccache-u24-r28c-24.24.0-${{ matrix.abi }}-
+          # ccache validates source, compiler and options before reusing objects.
       - name: Compilar runtime Node para Android (experimental)
         if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          CK_RUNTIME_CCACHE: '1'
+          CCACHE_DIR: ${{ runner.temp }}/ck-node-ccache
+          CCACHE_MAXSIZE: '2G'
         run: |
           set -euo pipefail
           export ANDROID_NDK_HOME="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/ndk/28.2.13676358"
           bash scripts/build-android-runtime.sh "${{ matrix.abi }}" "$PWD/android-runtime"
+      - name: Salvar objetos mesmo se a compilação falhar
+        if: always() && !cancelled() && steps.object-cache.outcome == 'success'
+        uses: actions/cache/save@v5
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/ck-node-ccache
+          key: ${{ steps.object-cache.outputs.cache-primary-key }}
       - name: Conferir runtime e proveniência
         run: |
           cd android-runtime
