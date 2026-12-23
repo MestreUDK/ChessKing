@@ -1,6 +1,6 @@
 # ChessKing Desktop — Windows x64 (v3.4.4)
 
-A edição Windows aprovada é a v3.4.4. O código compartilhado passa a indicar 3.5.3 para evoluir o Android; se recompilar o Windows a partir desse commit, os artifacts terão a nova numeração. Nenhuma nova distribuição Windows é necessária nesta etapa.
+A edição Windows aprovada é a v3.4.4. O código compartilhado indica 3.5.4 e inicia a paridade com a PWA. O Windows v3.4.4 continua sendo a distribuição estável; para testar a atualização, compile manualmente o Windows x64 e use o instalador v3.5.4 com backup prévio. Não é necessário publicar uma Release a cada incremento. Consulte PARIDADE-UNIFICACAO.md.
 
 ## Escolher a edição
 

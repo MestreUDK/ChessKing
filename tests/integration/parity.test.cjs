@@ -30,3 +30,28 @@ test('histórico RR preserva calendário e só muda resultado não conferido',as
  const p=s.get(x.id).players[0];cmd({type:'playerMetadata',id:p.id,player:{club:'7A',category:'Sub-14',school:'Escola',age:13}});assert.equal(s.get(x.id).players[0].category,'Sub-14');
  assert(isPage(ORIGIN+'/reports/display.html?event=x'));assert(isDownload(ORIGIN+'/api/v1/sessions/'+x.id+'/cross'));
 });
+
+test('Pausar/Ativar usa a regra compartilhada, não remove histórico e rejeita comandos desatualizados',async t=>{
+ const s=openStore(':memory:');t.after(()=>s.stop());let x=await s.createNative({creationId:randomUUID(),settings:creation});
+ const cmd=c=>x=s.command(x.id,x.revision,c,randomUUID().replaceAll('-',''));
+ const data=()=>B.parse(s.exportData(x.id,'backup')).events[0];
+ cmd({type:'enroll',list:'Ana\nBeto\nCris\nDani',columns:[]});
+ const id=data().players[0].id;cmd({type:'availability',players:[{id,active:true,points:.5}]});
+ const local=data(),rev=x.revision;N.setActive(local,id,false);cmd({type:'playerActive',id,active:false});
+ assert.deepEqual(data().players,local.players);assert.equal(data().players[0].nextBye,undefined);
+ assert.throws(()=>s.command(x.id,rev,{type:'playerActive',id,active:true}),/Revisão/);
+ assert.equal(s.get(x.id).canSetActive,true);cmd({type:'playerActive',id,active:true});cmd({type:'generate'});
+ assert.equal(s.get(x.id).canSetActive,false);assert.throws(()=>cmd({type:'playerActive',id,active:false}),/Conclua/);
+ for(const g of x.games)if(g.black)cmd({type:'result',round:1,game:g.game,result:'1-0'});
+ const rounds=data().rounds;cmd({type:'playerActive',id,active:false});assert.deepEqual(data().rounds,rounds);
+ cmd({type:'generate'});assert(!data().rounds[1].games.some(g=>g.white===id||g.black===id));
+});
+test('Pausar/Ativar antes do início em RR, bloqueado depois do calendário',async t=>{
+ const s=openStore(':memory:');t.after(()=>s.stop());let x=await s.createNative({creationId:randomUUID(),settings:{...creation,format:'rr'}});
+ const cmd=c=>x=s.command(x.id,x.revision,c,randomUUID().replaceAll('-',''));
+ cmd({type:'enroll',list:'A\nB\nC\nD',columns:[]});const id=s.get(x.id).players[0].id;
+ cmd({type:'playerActive',id,active:false});assert.equal(s.get(x.id).players[0].active,false);
+ cmd({type:'playerActive',id,active:true});cmd({type:'generate'});
+ for(const g of x.games)if(g.black)cmd({type:'result',round:1,game:g.game,result:'1-0'});
+ assert.equal(s.get(x.id).canSetActive,false);assert.throws(()=>cmd({type:'playerActive',id,active:false}),/lista é fixa/);
+});

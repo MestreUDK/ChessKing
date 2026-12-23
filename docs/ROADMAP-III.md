@@ -37,7 +37,21 @@ Histórico: [Host independente](HOST-HISTORICO.md).
 | 3.5.0 | Android experimental: Core Local em APK com SQLite nativo e importação/exportação; gerenciador e runtime Host ainda pendentes |
 | 3.5.1 | Cliente Host Android integrado (árbitro, espectador e telão); aprovado pelo mantenedor. |
 | 3.5.2 | Implementação experimental do runtime Node/SQLite e painel Gerenciador com servidor LAN no telefone; cross-build e hospedagem física aprovados pelo mantenedor. |
-| 3.5.3 | Gerenciador SQLite por padrão, Local/LAN na mesma base, migração assistida, impressão e recuperação Local. Implementado; validação física pendente. Serviço persistente em segundo plano e paridade dos downloads de imagens ficam para consolidação futura. |
+| 3.5.3 | Gerenciador SQLite por padrão, Local/LAN na mesma base, migração assistida, impressão e recuperação Local. Validação física aprovada pelo mantenedor. Serviço persistente em segundo plano e paridade dos downloads de imagens ficam para consolidação futura. |
+
+## Paridade funcional e visual — etapa obrigatória pré-Live
+
+A PWA é a referência de recursos e identidade visual. A aprovação de Android Host não encerra a paridade. O Gerenciador compartilhado por Windows e Android deve alcançar a equivalência, mantendo SQLite e os recursos de colaboração. A interface comum será construída sobre os provedores, sem duplicar regras ou substituir o armazenamento relacional por snapshots.
+
+| Versão proposta | Objetivo |
+|---|---|
+| 3.5.4 | Inventário, Pausar/Ativar por jogador e regra compartilhada — implementado, aceite físico pendente |
+| 3.5.5 | Participantes, perfis, estrutura visual e preferências conforme PWA |
+| 3.5.6 | Rodadas, classificação, quadro visual, premiação, arbitragem e ajustes |
+| 3.5.7 | Módulos avançados e paridade de arquivos, relatórios e recuperação |
+| 3.5.8 | Consolidação e aceite comparativo nas três plataformas |
+
+Inventário, divergências, critérios visuais e portão de aceite: [Paridade e unificação](PARIDADE-UNIFICACAO.md). As versões intermediárias podem ser subdivididas. **3.6.0 só após aprovação da paridade pelo mantenedor.**
 
 ## Live e consolidação
 

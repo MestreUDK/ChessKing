@@ -1,4 +1,4 @@
-# ChessKing — Organização do código (v3.5.3)
+# ChessKing — Organização do código (v3.5.4)
 
 O Core continua estático, sem build, sem servidor obrigatório e sem dependências externas. O GitHub Pages mantém os endereços existentes. `npm run build:web` gera uma distribuição estática por lista explícita de arquivos, sem servidor, SQLite ou segredos; não muda automaticamente o modo de publicação. As páginas públicas e o manifesto permanecem nos mesmos endereços, preservando o escopo e a identidade da PWA.
 
@@ -8,7 +8,7 @@ O Core continua estático, sem build, sem servidor obrigatório e sem dependênc
 | `display.html`, `documents.html`, `statistics.html` | Entradas públicas dos módulos de apresentação, documentos e estatísticas |
 | `core/app.js` | Orquestração da interface e edição dos torneios |
 | `core/engine.js` | Motor de competições individuais |
-| `core/tournament.js` | Configuração, construção e inscrições individuais compartilhadas |
+| `core/tournament.js` | Configuração, construção, inscrições e situação ativa de jogadores compartilhadas |
 | `core/interface.js` | Preferências, quadros visuais e utilitários de interface |
 | `modules/players/` | Cadastro permanente, Elo, categorias e premiações |
 | `modules/teams/`, `modules/events/` | Competições coletivas e agrupamentos multicategorias |

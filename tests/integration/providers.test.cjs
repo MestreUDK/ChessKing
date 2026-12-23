@@ -88,3 +88,19 @@ test('sem permissão para listar interfaces o painel abre, sem autorizar novos e
   assert.equal((await fetch(lan+'/api/v1/health')).status,200);
   assert.equal((await fetch(lan+'/api/v1/config')).status,403);
 });
+
+test('situação do jogador passa pelo provedor HTTP administrativo, com recibo e sem acesso LAN',async t=>{
+ const {store,admin,lan}=await setup(t);
+ const x=await store.createNative({creationId:crypto.randomUUID(),settings:{name:'Paridade',format:'swiss',mode:'manual',limit:2,color:'white'}});
+ store.command(x.id,x.revision,{type:'enroll',list:'Ana\nBeto\nCris',columns:[]},'a'.repeat(32));
+ const org=await client(admin,'/'),{csrf}=await org.api('/config'),host=org.sessionProvider('admin',write=>write?{'X-ChessKing-CSRF':csrf}:{},x.id);
+ const {data,revision}=await host.read(),id=data.players[0].id;
+ const request={revision,operationId:'b'.repeat(32),command:{type:'playerActive',id,active:false}};
+ await host.execute(request);
+ assert.equal((await host.read()).data.players[0].active,false);
+ const retry=await host.execute(request);assert.equal(retry.operation.replayed,true);
+ const invite=store.invite(x.id,store.get(x.id).revision,null,null,['result']),member=store.join(invite.token,'Árbitro');
+ const arb=await client(lan,'/arbiter'),guest=arb.sessionProvider('arbiter',()=>({Authorization:'Bearer '+member.token}));
+ await assert.rejects(guest.execute({...request,operationId:'c'.repeat(32),command:{type:'playerActive',id,active:true}}));
+ assert.equal(store.get(x.id).players[0].active,false);
+});

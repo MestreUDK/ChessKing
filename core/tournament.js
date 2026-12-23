@@ -22,6 +22,13 @@
   adjust(t);return t;
  }
  const canEnroll=t=>E.fixed(t)?!t.rounds.length:(!t.rounds.length||E.roundDone(t.rounds.at(-1)))&&t.rounds.length<t.limit;
+ const canSetActive=t=>!t.rounds.length||(!E.fixed(t)&&E.roundDone(t.rounds.at(-1)));
+ function setActive(t,id,active){
+  check(typeof active==='boolean','Situação de jogador inválida.');
+  check(canSetActive(t),E.fixed(t)?'A lista é fixa após o início neste sistema. Registre ausências por W.O.':'Conclua a rodada primeiro.');
+  const p=t.players.find(p=>p.id===id);check(p,'Jogador não encontrado.');
+  p.active=active;if(!active)delete p.nextBye;adjust(t);return t;
+ }
  function updateSettings(t,s){
   const started=t.rounds.length>0,fixed=s.format!=='swiss',name=typeof s.name==='string'?s.name.trim():'';
   check(name&&name.length<=100&&Object.hasOwn(E.FORMATS,s.format),'Nome ou sistema inválido.');
@@ -32,5 +39,5 @@
   Object.assign(t,{name,format:s.format,limit:fixed?E.planned({...t,format:s.format}):s.limit,auto:!fixed&&t.auto&&s.limit===t.limit,tieOrder:[...s.tieOrder],tieModel:s.tieModel,byePoints:s.byePoints,k:s.k,firstWhite:s.firstWhite});
   if(!started){if(fixed)t.players.forEach(p=>delete p.nextBye);adjust(t);}return t;
  }
- return {settings,create,adjust,canEnroll,updateSettings};
+ return {settings,create,adjust,canEnroll,canSetActive,setActive,updateSettings};
 });

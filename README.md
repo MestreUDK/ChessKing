@@ -2,7 +2,7 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 3.5.3 · Android experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 3.5.4 · Android experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. O modo Local funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. O Host opcional usa Node.js e SQLite na rede local. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
 
@@ -16,13 +16,19 @@ A v3.2.1 introduz o contrato de provedores compartilhado, já usado pelo editor 
 
 O modo Simples/Avançado é independente do ambiente de trabalho. A criação direta de torneios individuais e por equipes e os primeiros módulos avançados estão disponíveis. O Desktop e a edição Android Host oferecem o Gerenciador único para operação individual e colaboração; a PWA e a edição Android Cliente permanecem independentes. Não exponha o Host à internet; use rede privada confiável, pois o HTTP da LAN não é criptografado.
 
+## Novidades da v3.5.4 — início da paridade PWA / Android / Desktop
+
+- Pausar e reativar participante diretamente na tabela, com regra compartilhada e gravação transacional no Host.
+- A ação preserva resultados, limpa folga pendente ao pausar e respeita o bloqueio de rodada aberta e de formato fixo iniciado.
+- A paridade completa de recursos e aparência ainda está em andamento; Live aguardará o aceite. Consulte [inventário e plano de paridade](docs/PARIDADE-UNIFICACAO.md).
+
 ## Novidades da v3.5.3 — Android unificado
 - Gerenciador SQLite abre por padrão na edição Host, inclusive sem Wi-Fi ou internet.
 - Rede LAN opcional: alternância conserva o banco existente e os convites.
 - Dados antigos: prévia, mesclagem sem sobrescrever e exportação do snapshot anterior.
 - Cliente LAN separado, impressão de relatórios e recuperação Local ao falhar a ativação de rede.
 - Runtime e chave de cache preservados; variante Cliente continua com Local clássico.
-- Validação física da unificação pendente. Live é a próxima fase após aprovação.
+- Unificação validada pelo mantenedor. Antes do Live, etapa de paridade funcional e visual.
 
 ## Novidades da v3.5.2 — Host no Android (histórico)
 

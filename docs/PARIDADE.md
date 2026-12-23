@@ -1,4 +1,6 @@
-# ChessKing 3.4.4 — matriz de aceite Local / Host
+# ChessKing 3.4.4 — matriz histórica de aceite Local / Host
+
+**Atualização:** o aceite anterior não encerra a paridade. Consulte [a nova etapa obrigatória](PARIDADE-UNIFICACAO.md) para as diferenças levantadas na v3.5.3 e os critérios atuais.
 
 O aplicativo Windows abre o Gerenciador SQLite como ambiente principal, tanto offline quanto na LAN. O Host pode funcionar em localhost, **sem internet**, e somente exige rede para colaboradores. O modo Local clássico (PWA) preserva seu armazenamento próprio. Não existe sincronização automática entre eles: um torneio deve ter uma única autoridade de edição.
 
