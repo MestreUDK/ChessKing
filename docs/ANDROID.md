@@ -85,3 +85,5 @@ A variante Host compila Node 24.24.0 upstream para Android API 26 com NDK r28c, 
 Referências: https://github.com/nodejs/node/blob/main/BUILDING.md#android ; https://developer.android.com/about/versions/10/behavior-changes-10#execute-permission ; https://developer.android.com/guide/practices/page-sizes
 
 A validação em emulador opcional executa o binário Node e SQLite; ela não comprova hotspot físico. O APK cliente funciona sem o binário. Não publique como versão estável antes de aprovar a execução no aparelho e o roteiro de recuperação.
+
+**Correção de compilação da v3.5.2:** no ARM64, a receita compila a implementação de cpufeatures do próprio NDK e comprova a resolução de `android_getCpuFeatures` em uma pequena ligação de teste antes de compilar Node. O objeto é passado somente ao linker dos alvos Android (incluindo openssl-cli); ferramentas do host permanecem separadas. A alteração da receita invalida o cache anterior. A compilação completa e a execução no aparelho ainda precisam ser confirmadas.

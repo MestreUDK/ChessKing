@@ -40,3 +40,17 @@ test('runtime Android opcional usa binário empacotado e não expõe ponte nativ
  const workflow=fs.readFileSync(path.join(root,'.github/workflows/build-android.yml'),'utf8');
  assert.match(workflow,/incluir_host:/);assert.match(workflow,/needs: runtime/);assert.match(workflow,/lib\/arm64-v8a\/libchessking_node.so/);
 });
+
+test('receita ARM64 liga cpufeatures do NDK aos alvos Android e preserva ferramentas host',()=>{
+ const recipe=fs.readFileSync(path.join(root,'scripts/build-android-runtime.sh'),'utf8');
+ const workflow=fs.readFileSync(path.join(root,'.github/workflows/build-android.yml'),'utf8');
+ assert.match(recipe,/if \[\[ "\$abi" == arm64-v8a \]\]; then/);
+ assert.match(recipe,/cpu_dir="\$ndk\/sources\/android\/cpufeatures"/);
+ assert.match(recipe,/"\$CC" -O2 -fPIC .*"\$cpu_dir\/cpu-features.c" -o "\$cpu_obj"/);
+ assert.match(recipe,/android_getCpuFeatures\(\)/);
+ assert.match(recipe,/"\$CC" .*"\$work\/ck-cpu-probe.c" "\$cpu_obj" -ldl -o/);
+ assert.match(recipe,/target_ldflags="\$target_ldflags \$cpu_obj -ldl"/);
+ assert.match(recipe,/make -j.*"LDFLAGS.target=\$target_ldflags"/);
+ assert.doesNotMatch(recipe,/export LDFLAGS=.*cpu_obj|LDFLAGS.host=.*cpu_obj/);
+ assert.match(workflow,/hashFiles\('scripts\/build-android-runtime.sh'\)/);
+});

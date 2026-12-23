@@ -31,7 +31,32 @@ export CC_host=gcc CXX_host=g++ AR_host=ar
 export LDFLAGS="${LDFLAGS:-} -Wl,-z,max-page-size=16384"
 ./android-configure "$ndk" 26 "$arch"
 test -f config.gypi
-make -j"${CK_RUNTIME_JOBS:-4}"
+# zlib in the upstream Android ARM64 build calls the legacy NDK
+# android_getCpuFeatures API. Its implementation is not part of Bionic.
+# Compile the NDK's own implementation and pass the object to GYP target
+# links (including openssl-cli), never to host tools such as ICU.
+target_ldflags="$LDFLAGS"
+if [[ "$abi" == arm64-v8a ]]; then
+  cpu_dir="$ndk/sources/android/cpufeatures"
+  if [[ ! -f "$cpu_dir/cpu-features.c" || ! -f "$cpu_dir/cpu-features.h" || ! -f "$cpu_dir/NOTICE" ]]; then
+    echo "NDK cpufeatures sources not found: $cpu_dir" >&2
+    exit 1
+  fi
+  cpu_obj="$work/ck-android-cpufeatures.o"
+  "$CC" -O2 -fPIC -I"$cpu_dir" -c "$cpu_dir/cpu-features.c" -o "$cpu_obj"
+  # Fail before the expensive Node build if the missing symbol cannot link.
+  cat > "$work/ck-cpu-probe.c" <<'EOF'
+#include <cpu-features.h>
+int main(void) { return android_getCpuFeatures() == 0; }
+EOF
+  "$CC" -I"$cpu_dir" "$work/ck-cpu-probe.c" "$cpu_obj" -ldl -o "$work/ck-cpu-probe"
+  "$toolchain/bin/llvm-readelf" -h "$work/ck-cpu-probe" | grep -F "$machine"
+  target_ldflags="$target_ldflags $cpu_obj -ldl"
+  echo 'NDK cpufeatures: ARM64 link probe passed.'
+fi
+# GNU make propagates this variable to recursive GYP makes; the host linker
+# has its own LDFLAGS.host, so the ARM64 object cannot leak into host tools.
+make -j"${CK_RUNTIME_JOBS:-4}" "LDFLAGS.target=$target_ldflags"
 node=out/Release/node
 test -f "$node"
 "$toolchain/bin/llvm-readelf" -h "$node" | grep -F "$machine"
@@ -44,5 +69,8 @@ if "$toolchain/bin/llvm-readelf" -d "$node" | grep -q 'libc++_shared.so'; then
  cp "$toolchain/sysroot/usr/lib/$triplet/libc++_shared.so" "$dest/jniLibs/$abi/"
 fi
 cp LICENSE "$dest/assets/node-license/LICENSE-$abi.txt"
+if [[ "$abi" == arm64-v8a ]]; then
+  cp "$cpu_dir/NOTICE" "$dest/assets/node-license/NOTICE-ndk-cpufeatures-$abi.txt"
+fi
 printf 'Node.js %s | Android API 26 | %s | NDK r28c\n' "$version" "$abi" > "$dest/assets/node-license/runtime-$abi.txt"
 (cd "$dest" && sha256sum "jniLibs/$abi/"*.so > "SHA256SUMS-$abi.txt")
