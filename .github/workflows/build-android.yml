@@ -2,6 +2,11 @@ name: Compilar ChessKing para Android
 on:
   workflow_dispatch:
     inputs:
+      incluir_host:
+        description: "Incluir runtime experimental para hospedar no celular (ARM64; x86_64 se emulador)"
+        type: boolean
+        default: true
+        required: false
       testar_emulador:
         description: "Executar testes instrumentados em Android (mais demorado)"
         type: boolean
@@ -10,7 +15,49 @@ on:
 permissions:
   contents: read
 jobs:
+  runtime:
+    if: inputs.incluir_host
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: ${{ fromJSON(inputs.testar_emulador && '["arm64-v8a","x86_64"]' || '["arm64-v8a"]') }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Cache do runtime experimental
+        id: cache
+        uses: actions/cache@v5
+        with:
+          path: android-runtime
+          key: ck-android-node-${{ matrix.abi }}-${{ hashFiles('scripts/build-android-runtime.sh') }}
+      - name: Provisionar NDK 28c
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: android-actions/setup-android@v4
+        with:
+          cmdline-tools-version: '12266719'
+          packages: 'ndk;28.2.13676358'
+          log-accepted-android-sdk-licenses: false
+      - name: Compilar runtime Node para Android (experimental)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          export ANDROID_NDK_HOME="${ANDROID_SDK_ROOT:-$ANDROID_HOME}/ndk/28.2.13676358"
+          bash scripts/build-android-runtime.sh "${{ matrix.abi }}" "$PWD/android-runtime"
+      - name: Conferir runtime e proveniência
+        run: |
+          cd android-runtime
+          sha256sum -c "SHA256SUMS-${{ matrix.abi }}.txt"
+          test -s "assets/node-license/LICENSE-${{ matrix.abi }}.txt"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ck-runtime-${{ matrix.abi }}
+          path: android-runtime/
+          if-no-files-found: error
+          retention-days: 1
   android:
+    needs: runtime
+    if: always() && !cancelled() && (needs.runtime.result == 'success' || (!inputs.incluir_host && needs.runtime.result == 'skipped'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -74,6 +121,13 @@ jobs:
             echo "variant=debug" >> "$GITHUB_OUTPUT"
             echo "task=assembleDebug" >> "$GITHUB_OUTPUT"
           fi
+      - name: Incorporar runtime assinado no APK
+        if: inputs.incluir_host
+        uses: actions/download-artifact@v6
+        with:
+          pattern: ck-runtime-*
+          merge-multiple: true
+          path: platforms/android/app/src/hostRuntime
       - name: Compilar APK e testes instrumentados
         working-directory: platforms/android
         env:
@@ -108,16 +162,20 @@ jobs:
           mkdir -p dist/android
           apk="platforms/android/app/build/outputs/apk/$VARIANT/app-$VARIANT.apk"
           test -f "$apk"
+          if [[ "${{ inputs.incluir_host }}" == "true" ]]; then
+            unzip -Z1 "$apk" | grep -Fx 'lib/arm64-v8a/libchessking_node.so'
+          fi
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
           badging=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk")
           printf '%s\n' "$badging" | sed -n '1,20p'
           [[ "$badging" == *"name='br.com.mestreudk.chessking'"* && "$badging" == *"versionName='$VERSION'"* ]]
-          name="ChessKing-v$VERSION-Android-$VARIANT.apk"
+          if [[ "${{ inputs.incluir_host }}" == "true" ]]; then mode=Host; else mode=Cliente; fi
+          name="ChessKing-v$VERSION-Android-$mode-$VARIANT.apk"
           cp "$apk" "dist/android/$name"
           (cd dist/android && sha256sum "$name" > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v6
         with:
-          name: ChessKing-v${{ steps.meta.outputs.version }}-Android-${{ steps.meta.outputs.variant }}
+          name: ChessKing-v${{ steps.meta.outputs.version }}-Android-${{ inputs.incluir_host && 'Host' || 'Cliente' }}-${{ steps.meta.outputs.variant }}
           path: dist/android/
           if-no-files-found: error
           retention-days: 30
