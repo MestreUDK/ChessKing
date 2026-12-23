@@ -70,3 +70,12 @@ test('runtime Android aplica fallback V8 antes de configurar e preserva cache em
  assert.match(workflow,/always\(\) && !cancelled\(\) && steps.object-cache.outcome == 'success'/);
  assert.match(workflow,/actions\/cache\/save@v5/);
 });
+
+test('painel Host Android utiliza CookieManager do WebView, sem imports Java ambíguos',()=>{
+ const panel=fs.readFileSync(path.join(root,'platforms/android/app/src/main/java/br/com/mestreudk/chessking/HostPanel.java'),'utf8');
+ assert.match(panel,/^import android\.webkit\.CookieManager;$/m);
+ assert.doesNotMatch(panel,/^import (java\.net\.(?:\*|CookieManager)|android\.webkit\.\*);$/m);
+ assert.match(panel,/CookieManager cm=CookieManager\.getInstance\(\)/);
+ assert.match(panel,/CookieManager\.getInstance\(\)\.setCookie/);
+ assert.match(panel,/cm\.setAcceptThirdPartyCookies\(admin,false\)/);
+});
