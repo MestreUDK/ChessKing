@@ -1,15 +1,15 @@
-# ChessKing Android — v3.5.2 experimental
+# ChessKing Android — v3.5.3
 
-O aplicativo Android oferece Core offline, cliente LAN e hospedagem experimental quando o runtime é incluído no APK. Empacota diretamente os arquivos do Core Local existentes; não depende de GitHub Pages, internet, servidor externo, Termux ou conta. O banco SQLite nativo privado mantém um snapshot JSON compatível com o Core, com gravação condicional (CAS) transacional. Os módulos de documentos, estatísticas e telão consultam a mesma origem. Tema e preferências de interface continuam no armazenamento privado do WebView. Android 8.0 (API 26) ou superior, com Android System WebView atualizado.
+A edição Android Host abre o Gerenciador relacional SQLite também offline, com rede LAN opcional. A edição Cliente, sem runtime embarcado, mantém o Core clássico offline e o cliente LAN. Ambas funcionam sem GitHub Pages, Termux ou conta. O snapshot JSON do Local clássico permanece no SQLite nativo privado para migração, sem gravações pela edição Host. Android 8.0 (API 26) ou superior, com Android System WebView atualizado.
 
-**Limites:** o Local clássico usa snapshot; o novo Gerenciador usa o banco relacional do Host. Não copie arquivos .db entre plataformas. Migração por backup JSON, com prévia. A autoridade do torneio permanece no dispositivo que o hospeda. O servidor no celular é experimental e depende do runtime incluído no APK, rede privada e aplicativo aberto. O modo Live/Supabase permanece no roadmap; a integração será revalidada no Desktop e Android.
+**Limites:** o Local clássico usa snapshot; o novo Gerenciador usa o banco relacional do Host. Não copie arquivos .db entre plataformas. Migração por backup JSON, com prévia. A autoridade do torneio permanece no dispositivo que o hospeda. O Gerenciador no celular é experimental e depende do runtime incluído no APK e do aplicativo aberto; a rede privada é necessária somente para colaboração LAN. O modo Live/Supabase permanece no roadmap; a integração será revalidada no Desktop e Android.
 
 ## Gerar APK pelo GitHub Actions
 
-1. Atualize o repositório com a v3.5.2.
+1. Atualize o repositório com a v3.5.3.
 2. Em Actions, escolha **Compilar ChessKing para Android** → Run workflow. O workflow instala explicitamente o SDK e as ferramentas Android 35; não depende de sdkmanager pré-instalado no runner. As compilações Android e Windows são manuais; somente os testes compartilhados são disparados por commits.
 3. Mantenha incluir_host marcado para gerar a variante experimental Host (ARM64; x86_64 também se marcar testar_emulador). A primeira compilação cross-platform pode demorar bastante; se não conseguir compilar, desmarque incluir_host para gerar o cliente e envie o log da etapa runtime. Se já configurou os quatro secrets de assinatura, use a variante release com a mesma chave da instalação; opcionalmente marque testar_emulador, que executa testes de SQLite, isolamento e carregamento do Core em API 35.
-4. Baixe ChessKing-v3.5.2-Android-Host-release (ou Host-debug, ou Cliente conforme as opções), extraia o arquivo APK e confira SHA256SUMS.txt. Instale no aparelho. O Android pode pedir autorização para instalar a partir da origem escolhida.
+4. Baixe ChessKing-v3.5.3-Android-Host-release (ou Host-debug, ou Cliente conforme as opções), extraia o arquivo APK e confira SHA256SUMS.txt. Instale no aparelho. O Android pode pedir autorização para instalar a partir da origem escolhida.
 5. Não desinstale uma versão que contém torneios sem primeiro exportar backup JSON e validar a cópia fora do aplicativo.
 
 O APK debug é assinado com a chave temporária do runner. Novos builds debug podem ter chaves diferentes e não instalar por cima. Para preservar atualizações contínuas é recomendável configurar a chave permanente **antes de começar a cadastrar dados reais**.
@@ -34,11 +34,11 @@ Com os quatro definidos, o workflow produz APK release assinado com a chave do m
 ## Dados e recuperação
 
 - O organizador cria e edita torneios offline; o SQLite fica na área privada do aplicativo. Não é necessária permissão de armazenamento ampla. A permissão INTERNET é usada pelo cliente LAN; o Core continua isolado e offline.
-- O tamanho máximo do snapshot é 32 MiB. Se uma gravação falhar, o Core exibe aviso e permite exportar JSON para recuperação.
+- No Local clássico, o tamanho máximo do snapshot é 32 MiB. Se uma gravação falhar, o Core exibe aviso e permite exportar JSON para recuperação.
 - Em Dados e backups, exporte o arquivo e escolha pasta pelo seletor do Android. Confirme que o arquivo realmente foi salvo; o lembrete de backup do Core não comprova que o seletor foi concluído.
 - Para migrar do Windows: exporte backup JSON do Gerenciador, copie o arquivo para o telefone, importe e confira prévia. Para voltar ao Windows: exporte JSON do Android e importe em Dados e relatórios → Importar competições. A edição simultânea das duas cópias não é sincronizada.
 - Não limpe os dados do aplicativo nem desinstale sem backup. A chave de assinatura não é chave de criptografia dos torneios.
-- Para impressão/PDF, o app abre o serviço de impressão do Android (disponibilidade depende do aparelho). Exportações HTML/CSV/PNG/SVG/TRF/JSON passam pelo seletor de destino; arquivos acima de 32 MiB não são aceitos por essa ponte nesta etapa.
+- Para impressão/PDF, o app abre o serviço de impressão do Android (disponibilidade depende do aparelho). O Local clássico exporta HTML/CSV/PNG/SVG/TRF/JSON pelo seletor; o Gerenciador oferece downloads HTTP autorizados de JSON/CSV e impressão, mas ainda não salva blobs/PNG. Arquivos acima de 32 MiB não são aceitos pela ponte nesta etapa.
 
 ## Roteiro de teste em aparelho
 
@@ -52,9 +52,9 @@ Com os quatro definidos, o workflow produz APK release assinado com a chave do m
 
 ## Desenvolvimento
 
-Java 17, Android SDK 35, Android Gradle Plugin 8.7.3 e Gradle 8.9. Em platforms/android: `gradle :app:assembleDebug`; o build usa Node para gerar os recursos offline a partir da raiz. Não copie os módulos manualmente. `gradle :app:connectedDebugAndroidTest` com um emulador ou aparelho de teste conectado. O build não exige bibliotecas nativas por arquitetura; WebView e SQLite vêm do sistema.
+Java 17, Android SDK 35, Android Gradle Plugin 8.7.3 e Gradle 8.9. Em platforms/android: `gradle :app:assembleDebug`; o build usa Node para gerar os recursos offline a partir da raiz. Não copie os módulos manualmente. `gradle :app:connectedDebugAndroidTest` com um emulador ou aparelho de teste conectado. O build Cliente não exige runtime por arquitetura; a edição Host incorpora o runtime Node compilado para as ABIs selecionadas pelo workflow.
 
-Esta base deve passar pelos testes no aparelho antes de ser considerada estável. A integração da autoridade relacional do Host no Android exige uma avaliação separada do runtime Node/SQLite e ciclo de vida do servidor.
+Esta base deve passar pelos testes no aparelho antes de ser considerada estável. A unificação do Gerenciador relacional no Android exige validação física da alternância LAN/Local e do ciclo de vida do servidor.
 
 ## Cliente Host na rede — v3.5.1
 
@@ -67,7 +67,15 @@ Esta base deve passar pelos testes no aparelho antes de ser considerada estável
 
 O cliente aceita endereços IPv4 RFC1918 (10/8, 172.16/12, 192.168/16), HTTP, portas 1024–65535 e caminhos /, /arbiter, /display. Não recebe domínios públicos, DNS, IPs públicos ou a interface administrativa. O acesso usa HTTP sem criptografia e sem autenticação de transporte; use somente um Host e rede confiáveis. O WebView do cliente não recebe ponte nativa e bloqueia navegações fora da origem selecionada; o Core conserva o filtro de assets. Isso não constitui uma VPN ou firewall de rede. Não exponha o Host na internet.
     
-## Hospedar torneio neste celular — v3.5.2 experimental
+## Gerenciador unificado — v3.5.3
+
+A edição Host abre diretamente o Gerenciador no endereço loopback privado, sem exigir Wi-Fi ou internet. O banco existente em `files/host-data/chessking-host.db` permanece intacto. Use **Rede → Ativar Host na rede** e selecione um IPv4 privado. Para voltar ao Local, use **Rede → Desativar rede**; a base, os torneios e os convites persistem. O processo é reiniciado de forma controlada, com verificação de fila e restauração offline caso a abertura da LAN falhe. O administrador continua protegido por cookie aleatório e sem ponte JavaScript. O cliente de outro Host continua separado.
+
+**Dados antigos:** toque **Dados antigos → Migrar para o Gerenciador** (rede desativada). Confira a prévia e confirme. Competições com identidade/origem já existente são preservadas, nunca sobrescritas; se houver versões divergentes, exporte o backup antigo e analise manualmente as cópias. O snapshot antigo não é excluído; use **Exportar backup antigo** para guardá-lo. A edição Cliente, sem runtime, continua usando o Local clássico e pode exportar para a edição Host.
+
+**Teste:** instale sobre a v3.5.2 com mesma assinatura, em modo avião confira os antigos torneios Host, crie um torneio, registre placares e reabra. Migre dados antigos e repita a migração para verificar que não duplica. Ligue Wi-Fi/hotspot, ative LAN, registre placares simultâneos e desative LAN; confira o mesmo torneio no Local. Teste relatório e impressão via Rede, exportação JSON/CSV, cliente remoto e interrupção/reabertura. O app não promete manter o servidor ativo indefinidamente em segundo plano.
+
+## Hospedar torneio neste celular — histórico v3.5.2
 
 1. Instale a variante Host assinada com sua chave existente. Ligue o Wi-Fi ou hotspot e mantenha a tela aberta. Não é preciso internet nem computador para hospedar após a instalação.
 2. Toque Host na rede → Hospedar neste celular. Selecione o IPv4 mostrado (prefira a interface Wi-Fi/hotspot). Confirme. O Gerenciador original abre no painel protegido local.

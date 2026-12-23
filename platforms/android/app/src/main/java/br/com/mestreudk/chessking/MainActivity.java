@@ -117,7 +117,7 @@ public final class MainActivity extends Activity {
         web.setDownloadListener((url,agent,disposition,mime,length)->message("Use os controles de exportação do ChessKing."));
         web.addJavascriptInterface(new Bridge(),"ChessKingNative");
         // Reopen Home on process recreation, not a stale WebView history or form.
-        web.loadUrl(HOME);
+        if(host.available())host.open();else web.loadUrl(HOME);
     }
 
     boolean chooseFile(ValueCallback<Uri[]> callback,boolean trusted){
@@ -131,10 +131,25 @@ public final class MainActivity extends Activity {
         if(bytes.length>SnapshotStore.MAX_BYTES)return false;
         return new Bridge().saveFile(name,mime,Base64.encodeToString(bytes,Base64.NO_WRAP));
     }
+    WebView managerView(){return host==null?null:host.managerView();}
+    String legacyRaw(){return store.readRaw();}
+    void exportLegacy(){
+        new Thread(()->{
+            try{String raw=LegacyMigration.envelope(legacyRaw());if(!saveHostFile("ChessKing-Local-antigo.json","application/json",raw.getBytes(java.nio.charset.StandardCharsets.UTF_8)))throw new IOException("Conclua a exportação anterior.");}
+            catch(Exception e){message(e.getMessage());}
+        },"ChessKing-legacy-export").start();
+    }
+    void openRemoteHost(){if(lan!=null)lan.open();}
+    void returnFromLan(){if(host!=null&&host.available())host.open();else if(web!=null)web.setVisibility(android.view.View.VISIBLE);}
+    void printHost(WebView view){
+        if(view==null||!HostPanel.page(view.getUrl()))return;
+        try{PrintManager manager=(PrintManager)getSystemService(Context.PRINT_SERVICE);manager.print("ChessKing",view.createPrintDocumentAdapter("ChessKing"),null);}
+        catch(Exception e){message("Impressão indisponível neste aparelho.");}
+    }
     private void hostMenu(){
-        if(host!=null&&host.active()){host.open();return;}
+        if(host!=null&&host.available()){host.open();return;}
         new android.app.AlertDialog.Builder(this).setTitle("ChessKing Host")
-          .setItems(new String[]{"Hospedar neste celular","Conectar a outro Host"},(d,i)->{if(i==0)host.open();else lan.open();})
+          .setItems(new String[]{"Conectar a outro Host","Sobre a edição Host"},(d,i)->{if(i==0)lan.open();else host.open();})
           .setNegativeButton("Cancelar",null).show();
     }
     private void message(String text){runOnUiThread(()->Toast.makeText(this,text,Toast.LENGTH_LONG).show());}
@@ -149,7 +164,7 @@ public final class MainActivity extends Activity {
             catch(Exception e){return response(false,"error","Não foi possível ler o banco local. Preserve os dados.");}
         }
         @JavascriptInterface public String writeSnapshot(String raw,String expected,boolean initial){
-            try{return response(true,"saved",store.writeRaw(raw,initial?null:expected));}
+            try{if(host!=null&&host.available())return response(false,"error","Use o Gerenciador SQLite. Os dados antigos ficam preservados para migração.");return response(true,"saved",store.writeRaw(raw,initial?null:expected));}
             catch(Exception e){return response(false,"error","Não foi possível gravar o torneio. Verifique o armazenamento e o limite de 32 MiB.");}
         }
         @JavascriptInterface public boolean saveFile(String name,String mime,String encoded){
@@ -218,13 +233,10 @@ public final class MainActivity extends Activity {
         super.onSaveInstanceState(state);
     }
     @Override public void onBackPressed(){
-        if(host!=null&&host.visible()){host.hide();return;}
         if(lan!=null&&lan.visible()){lan.hide();return;}
+        if(host!=null&&host.visible()){host.back();return;}
         if(web!=null&&web.canGoBack())web.goBack();
-        else if(host!=null&&host.active()){
-            new android.app.AlertDialog.Builder(this).setTitle("Host em execução").setMessage("Abra o painel e pare o servidor antes de sair, para não interromper os participantes.")
-                .setNegativeButton("Cancelar",null).setPositiveButton("Abrir Host",(d,w)->host.open()).show();
-        }else super.onBackPressed();
+        else super.onBackPressed();
     }
     @Override protected void onDestroy(){
         if(picker!=null){picker.onReceiveValue(null);picker=null;}

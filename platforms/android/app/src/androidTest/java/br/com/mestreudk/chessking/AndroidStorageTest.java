@@ -64,6 +64,18 @@ public class AndroidStorageTest {
   try{assertTrue("Runtime não terminou",p.waitFor(30,TimeUnit.SECONDS));assertEquals(0,p.exitValue());}
   finally{if(p.isAlive())p.destroyForcibly();}
  }
+ @Test public void hostEditionOpensManagerWithoutLan() throws Exception {
+  Context c=InstrumentationRegistry.getInstrumentation().getTargetContext();
+  org.junit.Assume.assumeTrue("APK cliente sem runtime",new MobileHostRuntime(c).available());
+  try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
+   for(int i=0;i<80;i++){
+    AtomicReference<String> result=new AtomicReference<>();CountDownLatch latch=new CountDownLatch(1);
+    scenario.onActivity(a->{WebView w=a.managerView();if(w==null){latch.countDown();return;}w.evaluateJavascript("Boolean(document.getElementById('new-tournament') && document.getElementById('network-pill').textContent === 'Somente neste dispositivo')",r->{result.set(r);latch.countDown();});});
+    assertTrue(latch.await(4,TimeUnit.SECONDS));if("true".equals(result.get()))return;Thread.sleep(250);
+   }
+   fail("Gerenciador Local não carregou");
+  }
+ }
  @Test public void organizerNavigationIsRestrictedToLoopback(){
   assertTrue(HostPanel.page("http://127.0.0.1:8080/"));
   assertTrue(HostPanel.page("http://127.0.0.1:8080/reports/documents.html?event=1"));
@@ -73,7 +85,16 @@ public class AndroidStorageTest {
   assertTrue(HostPanel.download("http://127.0.0.1:8080/api/v1/catalog/backup"));
   assertFalse(HostPanel.download("http://192.168.1.10:8080/api/v1/catalog/backup"));
  }
+ @Test public void legacyMigrationEnvelopePreservesData() throws Exception {
+  String raw="{\"events\":[{\"name\":\"♞\"}],\"registry\":[],\"teamEvents\":[],\"meetings\":[]}";
+  org.json.JSONObject envelope=new org.json.JSONObject(LegacyMigration.envelope(raw));
+  assertEquals("ChessKing",envelope.getString("format"));assertEquals(10,envelope.getInt("version"));
+  assertEquals("♞",envelope.getJSONArray("events").getJSONObject(0).getString("name"));
+  assertEquals(0,envelope.getJSONArray("meetings").length());
+ }
  @Test public void opensBundledCoreInWebView() throws Exception {
+  Context c=InstrumentationRegistry.getInstrumentation().getTargetContext();
+  org.junit.Assume.assumeFalse("APK Host abre o Gerenciador",new MobileHostRuntime(c).available());
   try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
    AtomicReference<String> value=new AtomicReference<>();
    // Poll resource loading from the test thread without blocking the UI thread.

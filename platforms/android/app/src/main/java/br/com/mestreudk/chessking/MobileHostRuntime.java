@@ -65,13 +65,13 @@ final class MobileHostRuntime {
     synchronized String start(String ip)throws Exception{
         if(process!=null)throw new IOException("Host já iniciado.");
         if(!available())throw new IOException("Este APK não contém o runtime Host para a arquitetura do aparelho.");
-        if(!addresses(app).contains(ip))throw new IOException("Endereço local indisponível. Conecte o Wi-Fi ou hotspot.");
+        if(ip!=null&&!addresses(app).contains(ip))throw new IOException("Endereço local indisponível. Conecte o Wi-Fi ou hotspot.");
         byte[] key=new byte[32];new SecureRandom().nextBytes(key);StringBuilder hex=new StringBuilder();for(byte b:key)hex.append(String.format(Locale.ROOT,"%02x",b&255));secret=hex.toString();
         File data=new File(app.getFilesDir(),"host-data");if(!data.mkdirs()&&!data.isDirectory())throw new IOException("Banco indisponível.");
         code=File.createTempFile("ck-host-",".tmp",app.getCacheDir());if(!code.delete()||!code.mkdir())throw new IOException("Não foi possível preparar os módulos.");
         try{
             copy("host",code);
-            ProcessBuilder pb=new ProcessBuilder(executable().getAbsolutePath(),"--jitless",new File(code,"host-entry.cjs").getAbsolutePath(),data.getAbsolutePath(),ip);
+            ProcessBuilder pb=new ProcessBuilder(executable().getAbsolutePath(),"--jitless",new File(code,"host-entry.cjs").getAbsolutePath(),data.getAbsolutePath(),ip==null?"offline":ip);
             pb.directory(code);pb.redirectErrorStream(true);
             pb.environment().put("HOME",app.getFilesDir().getAbsolutePath());
             pb.environment().put("TMPDIR",app.getCacheDir().getAbsolutePath());
@@ -102,12 +102,13 @@ final class MobileHostRuntime {
     }
     synchronized String cookie(){return "ck_mobile_admin="+secret;}
     synchronized boolean running(){return process!=null&&process.isAlive();}
-    synchronized void stop(){
-        Process child=process;process=null;
+    synchronized boolean stop(){
+        Process child=process;
         if(child!=null){
             try{child.getOutputStream().close();if(!child.waitFor(7,TimeUnit.SECONDS)){child.destroy();if(!child.waitFor(5,TimeUnit.SECONDS)){child.destroyForcibly();child.waitFor(3,TimeUnit.SECONDS);}}}
             catch(Exception e){child.destroyForcibly();}
         }
-        secret=null;remove(code);code=null;
+        if(child!=null&&child.isAlive())return false;
+        process=null;secret=null;remove(code);code=null;return true;
     }
 }

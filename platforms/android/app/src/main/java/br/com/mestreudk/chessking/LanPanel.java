@@ -81,11 +81,11 @@ final class LanPanel {
         root.addView(panel,new FrameLayout.LayoutParams(-1,-1));local.setVisibility(View.GONE);
         remote.loadUrl(a.url);
     }
-    void hide(){if(panel!=null){panel.setVisibility(View.GONE);local.setVisibility(View.VISIBLE);}}
+    void hide(){if(panel!=null){panel.setVisibility(View.GONE);activity.returnFromLan();}}
     private void confirmClose(){
         new AlertDialog.Builder(activity).setTitle("Encerrar acesso no aparelho?")
             .setMessage("Confira a fila de operações no painel de árbitro antes de encerrar. Pode ser necessário um novo convite para acessar novamente. Para voltar ao modo Local sem perder a sessão em memória, use Local.")
-            .setNegativeButton("Cancelar",null).setPositiveButton("Encerrar",(d,w)->{destroy();local.setVisibility(View.VISIBLE);}).show();
+            .setNegativeButton("Cancelar",null).setPositiveButton("Encerrar",(d,w)->{destroy();activity.returnFromLan();}).show();
     }
     void destroy(){
         if(dialog!=null){dialog.dismiss();dialog=null;}

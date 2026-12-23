@@ -51,38 +51,103 @@ final class HostPanel {
     private TextView status;
     private String activeIp;
     private String credential;
+    private int generation;
     HostPanel(MainActivity activity,FrameLayout root,WebView local){this.activity=activity;this.root=root;this.local=local;runtime=new MobileHostRuntime(activity);}
     boolean visible(){return panel!=null&&panel.getVisibility()==View.VISIBLE;}
     boolean active(){return panel!=null||busy;}
+    boolean available(){return runtime.available();}
     void open(){
         if(panel!=null){local.setVisibility(View.GONE);panel.setVisibility(View.VISIBLE);return;}
-        if(busy)return;
-        if(!runtime.available()){notice("Este APK não inclui o runtime Host. Gere a variante experimental com Host para seu aparelho.");return;}
-        List<String> ips=MobileHostRuntime.addresses(activity);
-        if(ips.isEmpty()){notice("Nenhum IPv4 privado detectado. Conecte o Wi-Fi ou ative um hotspot antes de iniciar.");return;}
-        prompt=new AlertDialog.Builder(activity).setTitle("Hospedar torneio · rede privada")
-            .setItems(ips.toArray(new String[0]),(d,i)->confirm(ips.get(i)))
-            .setNegativeButton("Cancelar",null).create();
-        // List dialog cannot combine a message with items.
-        prompt.show();
-    }
-    private void confirm(String ip){
-        prompt=new AlertDialog.Builder(activity).setTitle("Iniciar Host neste celular?")
-            .setMessage("Endereço para participantes: http://"+ip+":8081\n\nUse apenas uma rede privada confiável (HTTP sem criptografia). Mantenha o aplicativo aberto e o Wi-Fi/hotspot ativo. Os torneios do Gerenciador ficam em uma base separada do Local clássico; importe por backup JSON.")
-            .setNegativeButton("Cancelar",null).setPositiveButton("Iniciar",(d,w)->start(ip)).create();prompt.show();
-    }
-    private void notice(String text){if(!destroyed)new AlertDialog.Builder(activity).setTitle("ChessKing Host").setMessage(text).setPositiveButton("OK",null).show();}
-    private Button button(String label,Runnable action){Button b=new Button(activity);b.setAllCaps(false);b.setText(label);b.setOnClickListener(v->action.run());return b;}
-    private void start(String ip){
-        if(busy||destroyed)return;busy=true;activeIp=ip;
-        activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if(!available()){notice("Este APK não inclui o runtime Host. Use a edição Host para ter o Gerenciador unificado.");return;}
         panel=new LinearLayout(activity);panel.setOrientation(LinearLayout.VERTICAL);panel.setBackgroundColor(android.graphics.Color.WHITE);
         LinearLayout bar=new LinearLayout(activity);
-        bar.addView(button("Local",this::hide));bar.addView(button("Parar Host",this::requestStop));bar.addView(button("Início",()->{if(admin!=null&&!MobileHostRuntime.ORIGIN.concat("/").equals(admin.getUrl()))admin.loadUrl(MobileHostRuntime.ORIGIN+"/");}));
-        panel.addView(bar);status=new TextView(activity);status.setText("Preparando servidor…");panel.addView(status);root.addView(panel,new FrameLayout.LayoutParams(-1,-1));local.setVisibility(View.GONE);
+        bar.addView(button("Início",()->{if(!busy&&admin!=null&&!MobileHostRuntime.ORIGIN.concat("/").equals(admin.getUrl()))ready(()->admin.loadUrl(MobileHostRuntime.ORIGIN+"/"));}));
+        bar.addView(button("Rede",this::networkMenu));bar.addView(button("Dados antigos",this::legacyMenu));
+        panel.addView(bar);status=new TextView(activity);panel.addView(status);
+        root.addView(panel,new FrameLayout.LayoutParams(-1,-1));local.setVisibility(View.GONE);
+        start(null);
+    }
+    private void networkMenu(){
+        if(busy){notice("Aguarde a operação em andamento.");return;}
+        if(admin==null){start(null);return;}
+        String[] options={activeIp==null?"Ativar Host na rede":"Desativar rede (continuar Local)","Conectar a outro Host","Imprimir / salvar PDF","Recarregar painel"};
+        prompt=new AlertDialog.Builder(activity).setTitle("Rede e ferramentas").setItems(options,(d,i)->{
+            if(i==0){if(activeIp==null)chooseNetwork();else confirmChange(null);}
+            else if(i==1)activity.openRemoteHost();
+            else if(i==2&&admin!=null&&page(admin.getUrl()))activity.printHost(admin);
+            else if(i==3)new AlertDialog.Builder(activity).setTitle("Recarregar painel?").setMessage("Seleções ainda não salvas podem ser descartadas. As operações confirmadas permanecem no banco.").setNegativeButton("Cancelar",null).setPositiveButton("Recarregar",(dialog,w)->{if(!busy&&admin!=null)admin.loadUrl(MobileHostRuntime.ORIGIN+"/");}).show();
+        }).setNegativeButton("Cancelar",null).create();prompt.show();
+    }
+    private void chooseNetwork(){
+        List<String> ips=MobileHostRuntime.addresses(activity);
+        if(ips.isEmpty()){notice("Nenhum IPv4 privado detectado. Conecte o Wi-Fi ou ative um hotspot antes de ativar a rede.");return;}
+        prompt=new AlertDialog.Builder(activity).setTitle("Hospedar torneio · rede privada").setItems(ips.toArray(new String[0]),(d,i)->confirmChange(ips.get(i))).setNegativeButton("Cancelar",null).create();prompt.show();
+    }
+    private void ready(Runnable action){
+        if(busy||admin==null){notice("Aguarde o Gerenciador ficar disponível.");return;}
+        admin.evaluateJavascript("location.pathname === '/' ? (typeof chesskingNetworkReady==='function' && chesskingNetworkReady()) : !document.querySelector('dialog[open]')",value->{
+            if(!destroyed&&"true".equals(value)&&!busy)action.run();
+            else if(!destroyed)notice("Feche formulários, salve os resultados e confira a fila antes de continuar.");
+        });
+    }
+    private void confirmChange(String ip){
+        ready(()->{
+            prompt=new AlertDialog.Builder(activity).setTitle(ip==null?"Desativar rede local?":"Ativar Host neste celular?")
+                .setMessage((ip==null?"Os participantes serão desconectados.":"Endereço: http://"+ip+":8081. Use apenas rede privada confiável (HTTP sem criptografia).")+"\n\nO mesmo banco SQLite será mantido. Os torneios, resultados e convites permanecem.")
+                .setNegativeButton("Cancelar",null).setPositiveButton("Confirmar",(d,w)->ready(()->start(ip))).create();prompt.show();
+        });
+    }
+    private void notice(String text){if(!destroyed)new AlertDialog.Builder(activity).setTitle("ChessKing").setMessage(text).setPositiveButton("OK",null).show();}
+    private Button button(String label,Runnable action){Button b=new Button(activity);b.setAllCaps(false);b.setText(label);b.setOnClickListener(v->action.run());return b;}
+    private void start(String ip){
+        if(busy||destroyed)return;busy=true;generation++;handler.removeCallbacks(monitor);closeAdmin();status.setText("Preparando Gerenciador…");
         worker.submit(()->{
-            try{String key=runtime.start(ip);handler.post(()->{if(destroyed)return;credential=key;busy=false;openAdmin();});}
-            catch(Exception e){handler.post(()->{if(destroyed)return;busy=false;clear();notice(e.getMessage());});}
+            try{
+                if(!runtime.stop())throw new IOException("O servidor anterior ainda está ativo. Tente novamente.");
+                String key=runtime.start(ip);
+                handler.post(()->{if(destroyed)return;activeIp=ip;credential=key;openAdmin();});
+            }catch(Exception e){
+                if(ip!=null&&runtime.stop()){
+                    try{String key=runtime.start(null);handler.post(()->{if(destroyed)return;activeIp=null;credential=key;openAdmin();notice("Falha ao ativar rede. Gerenciador restaurado em modo Local.");});return;}catch(Exception ignored){}
+                }
+                handler.post(()->{if(destroyed)return;busy=false;activeIp=null;activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);status.setText("Gerenciador indisponível. Toque Rede para tentar novamente.");notice(e.getMessage());});
+            }
+        });
+    }
+    private String modeLabel(){return activeIp==null?"Local · SQLite · rede desativada":"Host ativo · http://"+activeIp+":8081";}
+    private void legacyMenu(){
+        if(busy){notice("Aguarde a operação em andamento.");return;}
+        prompt=new AlertDialog.Builder(activity).setTitle("Dados antigos do Android").setItems(new String[]{"Migrar para o Gerenciador","Exportar backup antigo"},(d,i)->{
+            if(i==0){if(activeIp!=null){notice("Desative a rede antes de migrar dados antigos.");return;}ready(this::previewLegacy);}
+            else activity.exportLegacy();
+        }).setNegativeButton("Cancelar",null).create();prompt.show();
+    }
+    private void migrationBusy(boolean value){
+        busy=value;if(admin!=null)admin.setVisibility(value?View.INVISIBLE:View.VISIBLE);
+        status.setText(value?"Processando migração…":modeLabel());
+    }
+    private void previewLegacy(){
+        migrationBusy(true);final String key=credential;
+        worker.submit(()->{
+            try{
+                String raw=LegacyMigration.envelope(activity.legacyRaw());LegacyMigration api=new LegacyMigration(key);
+                org.json.JSONObject preview=api.preview(raw);
+                String summary=LegacyMigration.summary(preview),token=preview.getString("token");
+                handler.post(()->{
+                    if(destroyed)return;migrationBusy(false);
+                    prompt=new AlertDialog.Builder(activity).setTitle("Prévia de migração")
+                        .setMessage(summary+"\n\nMesclar sem sobrescrever. A cópia antiga ficará preservada, mas somente o Gerenciador será usado para operar torneios.")
+                        .setNegativeButton("Cancelar",null).setPositiveButton("Migrar",(d,w)->ready(()->commitLegacy(raw,token,key))).create();prompt.show();
+                });
+            }catch(Exception e){handler.post(()->{if(!destroyed){migrationBusy(false);notice(e.getMessage());}});}
+        });
+    }
+    private void commitLegacy(String raw,String token,String key){
+        if(!key.equals(credential)||activeIp!=null){notice("A configuração mudou. Faça uma nova prévia.");return;}
+        migrationBusy(true);worker.submit(()->{
+            try{String result=LegacyMigration.summary(new LegacyMigration(key).commit(raw,token));
+                handler.post(()->{if(destroyed)return;migrationBusy(false);if(admin!=null)admin.loadUrl(MobileHostRuntime.ORIGIN+"/");notice("Migração concluída.\n"+result);});}
+            catch(Exception e){handler.post(()->{if(!destroyed){migrationBusy(false);notice("Confira o Gerenciador e faça nova prévia se necessário. "+e.getMessage());}});}
         });
     }
     static boolean origin(String raw){
@@ -104,7 +169,7 @@ final class HostPanel {
         // HttpOnly cookie authenticates every HTTP request on the private loopback port.
         cm.setCookie(MobileHostRuntime.ORIGIN,"ck_mobile_admin="+credential+"; Path=/; HttpOnly; SameSite=Strict",ok->{
             if(destroyed||panel==null)return;
-            if(!ok){stopNow();notice("Não foi possível autenticar o painel local.");return;}
+            if(!ok){worker.submit(()->runtime.stop());busy=false;status.setText("Falha de autenticação. Toque Rede para tentar novamente.");notice("Não foi possível autenticar o painel local.");return;}
             admin=new WebView(activity);
             WebSettings s=admin.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);
             s.setAllowFileAccess(false);s.setAllowContentAccess(true);s.setAllowFileAccessFromFileURLs(false);s.setAllowUniversalAccessFromFileURLs(false);
@@ -113,7 +178,7 @@ final class HostPanel {
             admin.setWebViewClient(new WebViewClient(){
                 @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){
                     String url=r.getUrl().toString();if(!r.isForMainFrame())return true;
-                    if(origin(url)&&"/local/".equals(r.getUrl().getPath())){hide();return true;}
+                    if(origin(url)&&"/local/".equals(r.getUrl().getPath())){legacyMenu();return true;}
                     if(download(url)){export(url,null);return true;}return !page(url);
                 }
                 @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){
@@ -127,21 +192,22 @@ final class HostPanel {
                 @Override public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> cb,FileChooserParams params){return activity.chooseFile(cb,page(w.getUrl()));}
             });
             admin.setDownloadListener((url,agent,disposition,mime,len)->{if(download(url))export(url,disposition);else notice("Exportação deste formato ainda não disponível no painel experimental. Use o backup JSON ou CSV.");});
-            panel.addView(admin,new LinearLayout.LayoutParams(-1,0,1));status.setText("Host ativo · http://"+activeIp+":8081");
+            panel.addView(admin,new LinearLayout.LayoutParams(-1,0,1));busy=false;status.setText(modeLabel());
+            if(activeIp!=null)activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);else activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             admin.loadUrl(MobileHostRuntime.ORIGIN+"/");
             handler.postDelayed(monitor,2500);
         });
     }
     private final Runnable monitor=new Runnable(){public void run(){
-        if(destroyed||panel==null||busy)return;
+        if(destroyed||panel==null)return;if(busy){handler.postDelayed(this,2500);return;}
+        final int runGeneration=generation;
         worker.submit(()->{boolean live=runtime.running();handler.post(()->{
-            if(destroyed||panel==null||busy)return;
-            if(!live){stopNow();notice("O runtime parou. Os dados persistidos foram preservados; reinicie o Host.");}
-            else if(!MobileHostRuntime.addresses(activity).contains(activeIp)){status.setText("Endereço da rede mudou ou caiu. Retorne à mesma rede ou pare e reinicie o Host.");handler.postDelayed(this,2500);}
-            else{status.setText("Host ativo · http://"+activeIp+":8081");handler.postDelayed(this,2500);}
+            if(destroyed||panel==null||runGeneration!=generation)return;if(busy){handler.postDelayed(this,2500);return;}
+            if(!live){start(null);notice("O runtime parou. Tentando recuperar o Gerenciador Local.");}
+            else if(activeIp!=null&&!MobileHostRuntime.addresses(activity).contains(activeIp)){status.setText("Endereço da rede mudou ou caiu. Retorne à mesma rede ou pare e reinicie o Host.");handler.postDelayed(this,2500);}
+            else{status.setText(modeLabel());handler.postDelayed(this,2500);}
         });});
     }};
-    void hide(){if(panel!=null){panel.setVisibility(View.GONE);local.setVisibility(View.VISIBLE);}}
     private void export(String url,String disposition){
         if(!download(url)||busy||credential==null)return;
         final String key=credential;
@@ -160,26 +226,31 @@ final class HostPanel {
             }catch(Exception e){handler.post(()->notice(e.getMessage()));}finally{if(c!=null)c.disconnect();}
         });
     }
-    private void requestStop(){
-        if(busy){notice("Aguarde a inicialização.");return;}
-        if(admin==null){stopNow();return;}
-        admin.evaluateJavascript("location.pathname !== '/' || (typeof chesskingNetworkReady==='function' && chesskingNetworkReady())",value->{
-            if(!"true".equals(value)){notice("Feche formulários e confira a fila antes de parar o Host.");return;}
-            new AlertDialog.Builder(activity).setTitle("Parar servidor?")
-              .setMessage("Os participantes perderão a conexão. Os torneios e convites continuam no banco. Confirme os resultados e avise os árbitros.")
-              .setNegativeButton("Cancelar",null).setPositiveButton("Parar",(d,w)->stopNow()).show();
-        });
+    void back(){
+        if(busy){notice("Aguarde a operação em andamento.");return;}
+        if(admin!=null&&page(admin.getUrl())&&!MobileHostRuntime.ORIGIN.concat("/").equals(admin.getUrl())){admin.loadUrl(MobileHostRuntime.ORIGIN+"/");return;}
+        if(admin==null&&!busy){new AlertDialog.Builder(activity).setTitle("Sair?").setNegativeButton("Cancelar",null).setPositiveButton("Sair",(d,w)->shutdown()).show();return;}
+        ready(()->new AlertDialog.Builder(activity).setTitle("Sair do ChessKing?")
+            .setMessage("Os dados gravados permanecem no SQLite. Se a rede estiver ativa, os participantes serão desconectados.")
+            .setNegativeButton("Cancelar",null).setPositiveButton("Sair",(d,w)->shutdown()).show());
     }
-    private void stopNow(){
-        if(busy)return;busy=true;handler.removeCallbacks(monitor);
-        if(status!=null)status.setText("Encerrando servidor…");
-        worker.submit(()->{runtime.stop();handler.post(()->{if(destroyed)return;busy=false;clear();});});
+    private void shutdown(){
+        if(busy)return;busy=true;generation++;handler.removeCallbacks(monitor);closeAdmin();status.setText("Encerrando Gerenciador…");
+        worker.submit(()->{boolean stopped=runtime.stop();handler.post(()->{
+            if(destroyed)return;busy=false;
+            if(stopped)activity.finish();else{status.setText("Servidor ainda ativo. Tente novamente.");notice("Não foi possível encerrar o servidor com segurança.");}
+        });});
     }
-    private void clear(){
+    WebView managerView(){return admin;}
+    private void closeAdmin(){
         if(admin!=null){admin.stopLoading();panel.removeView(admin);admin.destroy();admin=null;}
+        credential=null;
+    }
+    void destroy(){
+        destroyed=true;handler.removeCallbacks(monitor);if(prompt!=null)prompt.dismiss();closeAdmin();
         if(panel!=null){root.removeView(panel);panel=null;}
         CookieManager.getInstance().setCookie(MobileHostRuntime.ORIGIN,"ck_mobile_admin=; Path=/; HttpOnly; Max-Age=0; SameSite=Strict");
-        credential=null;activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);local.setVisibility(View.VISIBLE);
+        activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        worker.submit(()->runtime.stop());worker.shutdown();
     }
-    void destroy(){destroyed=true;handler.removeCallbacks(monitor);if(prompt!=null)prompt.dismiss();clear();worker.submit(runtime::stop);worker.shutdown();}
 }

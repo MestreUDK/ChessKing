@@ -56,7 +56,7 @@ test('Android mantém o Core em origem empacotada e abre o Host em WebView separ
  const main=fs.readFileSync(path.join(base,'MainActivity.java'),'utf8'),lan=fs.readFileSync(path.join(base,'LanPanel.java'),'utf8');
  assert.match(main,/if\(!asset\(uri\)/);assert.match(main,/web.addJavascriptInterface\(new Bridge\(\),"ChessKingNative"\)/);
  assert.match(lan,/remote=new WebView\(activity\)/);assert.doesNotMatch(lan,/addJavascriptInterface|evaluateJavascript|setAllowFileAccess\(true\)|setAllowContentAccess\(true\)/);
- assert.match(lan,/a.sameOrigin/);assert.match(lan,/a.page/);assert.match(lan,/local.setVisibility\(View.VISIBLE\)/);
+ assert.match(lan,/a.sameOrigin/);assert.match(lan,/a.page/);assert.match(lan,/activity.returnFromLan\(\)/);
 });
 test('botão Android encaminha o acesso LAN sem executar o modal Host de PC',()=>{
  let cb,opened=0,prevented=false,stopped=false;

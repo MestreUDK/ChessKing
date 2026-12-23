@@ -79,3 +79,56 @@ test('painel Host Android utiliza CookieManager do WebView, sem imports Java amb
  assert.match(panel,/CookieManager\.getInstance\(\)\.setCookie/);
  assert.match(panel,/cm\.setAcceptThirdPartyCookies\(admin,false\)/);
 });
+
+test('runtime unificado abre sem rede, importa legado sem apagar e reabre a mesma base em LAN e Local',async t=>{
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'ck-mobile-unified-')),target=buildAndroidAssets(path.join(tmp,'chesskingAssets'));
+ const {run,privateIp}=require(path.join(target,'host/host-entry.cjs'));
+ const {PassThrough}=require('node:stream'),{randomUUID}=require('node:crypto'),net=require('node:net');
+ const {N,E,B}=require('../../server/host/core');
+ const data=path.join(tmp,'persistent'),secret='c'.repeat(64);
+ let instance; t.after(async()=>{if(instance)await instance.stop();fs.rmSync(tmp,{recursive:true,force:true});});
+ async function start(ip=null,lanPort=8081){instance=await run({data,ip,secret,port:0,lanPort,stdin:new PassThrough()});return 'http://127.0.0.1:'+instance.port;}
+ async function stop(){await instance.stop();instance=null;}
+ const cookies={Cookie:'ck_mobile_admin='+secret};
+ async function get(base,p){const res=await fetch(base+'/api/v1/'+p,{headers:cookies});assert.equal(res.status,200);return res.json();}
+ async function post(base,p,body){const {csrf}=await get(base,'config');const res=await fetch(base+'/api/v1/'+p,{method:'POST',headers:{...cookies,Origin:base,'Content-Type':'application/json','X-ChessKing-CSRF':csrf},body:typeof body==='string'?body:JSON.stringify(body)});const result=await res.json();assert(res.ok,result.error);return result;}
+ let base=await start();assert.equal((await get(base,'config')).lanEnabled,false);
+ assert.equal((await fetch(base+'/api/v1/catalog')).status,403);
+ let created=await post(base,'sessions/create',{creationId:randomUUID(),settings:{name:'Host anterior',format:'swiss',mode:'manual',limit:2,color:'white'}});
+ for(const command of [{type:'enroll',list:'Ana\nBruno',columns:[]},{type:'generate'},{type:'result',round:1,game:0,result:'1-0'}])created=await post(base,'sessions/'+created.id+'/command',{revision:created.revision,operationId:randomUUID().replaceAll("-",""),command});
+ const nativeId=created.id;
+ const legacy=N.create({name:'Local antigo',format:'swiss',mode:'manual',limit:1,color:'white'},'old-local');
+ legacy.players=[{id:'p1',name:'Carla',seed:1,elo:1500,club:'',active:true},{id:'p2',name:'Davi',seed:2,elo:1500,club:'',active:true}];
+ legacy.rounds.push(E.nextRound(legacy));legacy.rounds[0].games[0].result='0-1';
+ const raw=JSON.stringify(B.envelope({events:[legacy],registry:[],teamEvents:[],meetings:[]}));
+ let preview=await post(base,'catalog/backup-preview?mode=merge',raw);assert.equal(preview.stats.individualAdded,1);assert.equal((await get(base,'sessions')).length,1);
+ const operation=randomUUID();await post(base,'catalog/backup-import?mode=merge&preview='+preview.token+'&operation='+operation,raw);
+ assert.equal((await get(base,'catalog/backup-receipt?operation='+operation)).committed,true);
+ preview=await post(base,'catalog/backup-preview?mode=merge',raw);assert.equal(preview.stats.competitionsSkipped,1);
+ await post(base,'catalog/backup-import?mode=merge&preview='+preview.token+'&operation='+randomUUID(),raw);
+ assert.equal((await get(base,'sessions')).length,2);
+ await stop();
+ let ip;try{ip=Object.values(os.networkInterfaces()).flat().find(x=>x&&privateIp(x.address))?.address;}catch{}
+ if(ip){
+  const socket=net.createServer();await new Promise((r,j)=>{socket.once('error',j);socket.listen(0,ip,r);});const p=socket.address().port;await new Promise(r=>socket.close(r));
+  base=await start(ip,p);assert.equal((await get(base,'config')).lanEnabled,true);
+  assert.equal((await get(base,'sessions/'+nativeId)).games[0].result,'1-0');
+  assert.equal((await fetch('http://'+ip+':'+p+'/api/v1/catalog')).status,403);
+  await stop();
+ }else t.diagnostic('Sem IPv4 privado no executor; alternância LAN física pendente.');
+ base=await start();let catalog=await get(base,'catalog/data');
+ assert.equal(catalog.events.length,2);assert.equal(catalog.events.find(x=>x.id===nativeId).rounds[0].games[0].result,'1-0');
+ assert.equal(catalog.events.find(x=>x.ratingSource==='old-local').rounds[0].games[0].result,'0-1');
+ assert.equal((await get(base,'config')).lanEnabled,false);
+ await stop();
+});
+
+test('Android Host inicia Gerenciador sem Wi-Fi, protege snapshot antigo e usa protocolo de migração existente',()=>{
+ const java=path.join(root,'platforms/android/app/src/main/java/br/com/mestreudk/chessking');
+ const main=fs.readFileSync(path.join(java,'MainActivity.java'),'utf8'),panel=fs.readFileSync(path.join(java,'HostPanel.java'),'utf8'),migration=fs.readFileSync(path.join(java,'LegacyMigration.java'),'utf8');
+ assert.match(main,/if\(host.available\(\)\)host.open\(\);else web.loadUrl\(HOME\)/);
+ assert.match(main,/if\(host!=null&&host.available\(\)\)return response\(false/);
+ assert.match(panel,/start\(null\)/);assert.match(panel,/runtime.stop\(\)/);assert.match(panel,/chesskingNetworkReady/);
+ assert.match(migration,/backup-preview\?mode=merge/);assert.match(migration,/backup-import\?mode=merge/);assert.match(migration,/backup-receipt/);
+ assert.doesNotMatch(migration,/writeRaw|deleteDatabase|addJavascriptInterface/);
+});

@@ -91,7 +91,7 @@ function createServer(store,{admin=true,lanPort=null,lanAddress=null,adminSecret
     limit(req,'command',120);protectedRead(req,()=>store.eventSession('arbiter',bearer(req)));const b=await json(req);return send(res,200,protectedRead(req,()=>store.arbiterCommand(bearer(req),b.revision,b.command,b.operationId)));}
    throw new HostError('Acesso não autorizado nesta porta.',403);}
 
-  if(method==='GET'&&p==='/api/v1/config')return send(res,200,{csrf,lanEnabled:!!lanPort,lan:lanPort?lanIps().map(ip=>`http://${ip}:${lanPort}`):[]});
+  if(method==='GET'&&p==='/api/v1/config')return send(res,200,{csrf,lanEnabled:!!lanPort,lan:lanPort?lanIps().map(ip=>`http://${ip}:${lanPort}`):[],...(adminSecret!==null?{mobile:true}:{})});
   if(method==='GET'&&p==='/api/v1/catalog')return send(res,200,store.catalog());
   if(method==='GET'&&p==='/api/v1/catalog/data')return send(res,200,store.catalogData());
   if(method==='GET'&&p==='/api/v1/catalog/backup')return send(res,200,store.catalogData(),'application/json; charset=utf-8',{'Content-Disposition':'attachment; filename="ChessKing-Host-competicoes.json"'});
