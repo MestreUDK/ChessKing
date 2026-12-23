@@ -29,6 +29,14 @@
   const p=t.players.find(p=>p.id===id);check(p,'Jogador não encontrado.');
   p.active=active;if(!active)delete p.nextBye;adjust(t);return t;
  }
+ function playerProfile(t,id){
+  const player=t.players.find(p=>p.id===id);check(player,'Jogador não encontrado.');
+  const rows=E.standings(t),row=rows.find(p=>p.id===id);
+  check(row,'Classificação indisponível.');
+  return {player,position:rows.indexOf(row)+1,points:row.points,wins:row.wins,draws:row.draws,losses:row.losses,
+   rounds:t.rounds.map(r=>{const c=row.cells.find(c=>c.round===r.no);return {no:r.no,opponent:!c?'Ausente / não inscrito':c.opp?t.players.find(p=>p.id===c.opp)?.name??'—':c.byeKind==='requested'?'Folga solicitada':'BYE',color:c?.color??'—',points:c?.points??null,result:c?.result??null};}),
+   ties:Object.keys(E.CRITERIA).map(k=>({key:k,label:E.CRITERIA[k].label,value:row[k]??null}))};
+ }
  function updateSettings(t,s){
   const started=t.rounds.length>0,fixed=s.format!=='swiss',name=typeof s.name==='string'?s.name.trim():'';
   check(name&&name.length<=100&&Object.hasOwn(E.FORMATS,s.format),'Nome ou sistema inválido.');
@@ -39,5 +47,5 @@
   Object.assign(t,{name,format:s.format,limit:fixed?E.planned({...t,format:s.format}):s.limit,auto:!fixed&&t.auto&&s.limit===t.limit,tieOrder:[...s.tieOrder],tieModel:s.tieModel,byePoints:s.byePoints,k:s.k,firstWhite:s.firstWhite});
   if(!started){if(fixed)t.players.forEach(p=>delete p.nextBye);adjust(t);}return t;
  }
- return {settings,create,adjust,canEnroll,canSetActive,setActive,updateSettings};
+ return {settings,create,adjust,canEnroll,canSetActive,setActive,playerProfile,updateSettings};
 });

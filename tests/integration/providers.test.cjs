@@ -104,3 +104,18 @@ test('situação do jogador passa pelo provedor HTTP administrativo, com recibo 
  await assert.rejects(guest.execute({...request,operationId:'c'.repeat(32),command:{type:'playerActive',id,active:true}}));
  assert.equal(store.get(x.id).players[0].active,false);
 });
+
+test('perfil consulta backup autorizado e correção de nome usa comando idempotente; paleta compartilhada é servida',async t=>{
+ const {store,admin,lan}=await setup(t);
+ const x=await store.createNative({creationId:crypto.randomUUID(),settings:{name:'Perfil',format:'swiss',mode:'manual',limit:2,color:'white'}});
+ store.command(x.id,x.revision,{type:'enroll',list:'Ana;1500\nBeto;1500',columns:['elo']},'a'.repeat(32));
+ let s=store.get(x.id);store.command(x.id,s.revision,{type:'generate'},'b'.repeat(32));s=store.get(x.id);const p=s.players[0];
+ const org=await client(admin,'/'),{csrf}=await org.api('/config'),host=org.sessionProvider('admin',write=>write?{'X-ChessKing-CSRF':csrf}:{},x.id);
+ const change={revision:s.revision,operationId:'c'.repeat(32),command:{type:'editPlayer',id:p.id,player:{...p,name:'Ana corrigida'}}};
+ await host.execute(change);assert.equal((await host.execute(change)).operation.replayed,true);
+ const data=await org.api('/sessions/'+x.id+'/backup');assert.equal(data.events[0].players.find(q=>q.id===p.id).name,'Ana corrigida');
+ assert.equal((await fetch(lan+'/api/v1/sessions/'+x.id+'/backup')).status,403);
+ const theme=fs.readFileSync(require('node:path').join(__dirname,'../../assets/css/theme.css'),'utf8');
+ for(const base of [admin,lan])assert.equal(await (await fetch(base+'/theme.css')).text(),theme);
+ assert.equal(await (await fetch(admin+'/local/assets/css/theme.css')).text(),theme);
+});

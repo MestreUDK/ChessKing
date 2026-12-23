@@ -2,7 +2,7 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 3.5.4 · Android experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 3.5.5 · Android experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. O modo Local funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. O Host opcional usa Node.js e SQLite na rede local. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
 
@@ -15,6 +15,14 @@ O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pens
 A v3.2.1 introduz o contrato de provedores compartilhado, já usado pelo editor Local e pelos painéis Host, árbitro e Display. Veja [protocolo](docs/PROTOCOLO.md).
 
 O modo Simples/Avançado é independente do ambiente de trabalho. A criação direta de torneios individuais e por equipes e os primeiros módulos avançados estão disponíveis. O Desktop e a edição Android Host oferecem o Gerenciador único para operação individual e colaboração; a PWA e a edição Android Cliente permanecem independentes. Não exponha o Host à internet; use rede privada confiável, pois o HTTP da LAN não é criptografado.
+
+## Novidades da v3.5.5 — interface e participantes
+
+- Gerenciador Android Host e Desktop com estrutura visual baseada na PWA, paleta em arquivo CSS compartilhado, seletor de torneio, métricas e três abas essenciais separadas das ferramentas.
+- Preferências Simples/Avançado personalizáveis: cadastro, eventos, arbitragem, premiação e atalhos de intercâmbio, documentos, telão, estatísticas e conectividade. Ajustes, dados, colaboração e fila permanecem disponíveis.
+- Nome do jogador abre perfil com histórico, posição, pontos, desempenho e desempates; cálculo compartilhado com o Core. Cadastro permanente abre perfil com histórico e rating local.
+- Editar nome, clube, categoria, escola e idade após o início; Elo inicial, exclusão, IDs e resultados protegidos. Folga individual na tabela, além do editor coletivo.
+- Testes automatizados e verificação funcional por HTTP; validação visual e física ainda pendentes. A paridade completa de rodadas/relatórios seguirá nas próximas versões. Veja [plano de paridade](docs/PARIDADE-UNIFICACAO.md).
 
 ## Novidades da v3.5.4 — início da paridade PWA / Android / Desktop
 

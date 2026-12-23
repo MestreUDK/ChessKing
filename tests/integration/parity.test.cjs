@@ -55,3 +55,30 @@ test('Pausar/Ativar antes do início em RR, bloqueado depois do calendário',asy
  for(const g of x.games)if(g.black)cmd({type:'result',round:1,game:g.game,result:'1-0'});
  assert.equal(s.get(x.id).canSetActive,false);assert.throws(()=>cmd({type:'playerActive',id,active:false}),/lista é fixa/);
 });
+
+test('edição após início permite nome e metadados, preserva Elo, ID, vínculos, resultados e revisão',async t=>{
+ const s=openStore(':memory:');t.after(()=>s.stop());let x=await s.createNative({creationId:randomUUID(),settings:creation});
+ const cmd=c=>x=s.command(x.id,x.revision,c,randomUUID().replaceAll('-',''));
+ cmd({type:'enroll',list:'Ana;1500\nBeto;1600\nCris;1400\nDani;1300',columns:['elo']});cmd({type:'generate'});
+ const p=s.get(x.id).players[0],before=B.parse(s.exportData(x.id,'backup')).events[0],rev=x.revision;
+ assert.throws(()=>cmd({type:'editPlayer',id:p.id,player:{...p,name:'Ana Corrigida',elo:1600}}),/Elo inicial/);
+ cmd({type:'editPlayer',id:p.id,player:{...p,name:'Ana Corrigida',club:'8º A',category:'Sub-14',age:13}});
+ assert.throws(()=>s.command(x.id,rev,{type:'editPlayer',id:p.id,player:p}),/Revisão/);
+ assert.throws(()=>cmd({type:'removePlayer',id:p.id}),/primeira rodada/);
+ const after=B.parse(s.exportData(x.id,'backup')).events[0],changed=after.players.find(q=>q.id===p.id);
+ assert.equal(changed.name,'Ana Corrigida');assert.equal(changed.elo,p.elo);assert.equal(changed.seed,p.seed);assert.deepEqual(before.rounds,after.rounds);
+ const view=N.playerProfile(after,p.id);assert.equal(view.player.name,'Ana Corrigida');assert.equal(view.rounds.length,1);assert.equal(view.ties.length,Object.keys(E.CRITERIA).length);
+ assert.equal(s.get(x.id).rankDetails.find(q=>q.id===p.id).name,'Ana Corrigida');
+ for(const g of x.games)if(g.black)cmd({type:'result',round:1,game:g.game,result:'1-0'});
+ cmd({type:'availability',players:[{id:p.id,active:true,points:.5}]});const other=B.parse(s.exportData(x.id,'backup')).events[0];
+ assert.equal(other.players.find(q=>q.id===p.id).nextBye,.5);assert.equal(other.players.filter(q=>q.id!==p.id&&q.nextBye!==undefined).length,0);
+ cmd({type:'generate'});const final=B.parse(s.exportData(x.id,'backup')).events[0];assert.equal(final.players.find(q=>q.id===p.id).nextBye,undefined);assert.equal(N.playerProfile(final,p.id).rounds[1].points,.5);
+});
+test('perfil do cadastro usa histórico e cálculo de rating compartilhados',async t=>{
+ const s=openStore(':memory:');t.after(()=>s.stop());let x=await s.createNative({creationId:randomUUID(),settings:{...creation,limit:1}});
+ const id=randomUUID();s.catalogCommand({revision:0,operationId:randomUUID(),command:{type:'saveRegistry',record:{id,name:'Ana',club:'',baseElo:1500,archived:false}}});
+ const cmd=c=>x=s.command(x.id,x.revision,c,randomUUID().replaceAll('-',''));
+ cmd({type:'enrollRegistry',registryId:id});cmd({type:'addPlayer',player:{name:'Beto',elo:1500}});cmd({type:'generate'});
+ let reg=s.catalog().registry[0];assert.equal(reg.events,0);assert.equal(reg.history.length,1);assert.equal(reg.history[0].counted,false);
+ cmd({type:'result',round:1,game:0,result:'1-0'});reg=s.catalog().registry[0];assert.equal(reg.events,1);assert.equal(reg.played,1);assert.equal(reg.history[0].counted,true);
+});

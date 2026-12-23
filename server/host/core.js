@@ -43,9 +43,9 @@ function apply(payload,kind,cmd,actor="Organizador (Host)"){
    let seed=Math.max(0,...t.players.map(p=>p.seed));
    for(const p of rows)t.players.push({...p,id:randomUUID(),seed:++seed,active:true});
   }else{
-   requireThat(!t.rounds.length,'Edite ou remova participantes somente antes da primeira rodada.');
+   requireThat(op==='editPlayer'||!t.rounds.length,'Remova participantes somente antes da primeira rodada.');
    const i=t.players.findIndex(p=>p.id===cmd.id);requireThat(i>=0,'Jogador não encontrado.');
-   if(op==='editPlayer')Object.assign(t.players[i],playerFields(cmd.player));
+   if(op==='editPlayer'){const old=t.players[i],fields=playerFields(cmd.player);requireThat(!t.rounds.length||fields.elo===(old.elo??null),'Elo inicial protegido após a primeira rodada.');Object.assign(old,fields);}
    else t.players.splice(i,1);
   }
   N.adjust(t);

@@ -39,6 +39,6 @@ function apply(catalog,command,sessions){
 }
 function report(catalog,sessions){
  const d=aggregate(catalog,sessions),ratings=R.summaries(d);
- return {...catalog,registry:catalog.registry.map(p=>({...p,rating:ratings.get(p.id)?.rating??p.baseElo,events:ratings.get(p.id)?.events??0})),meetings:catalog.meetings.map(g=>{const rows=M.rows(d,g);return {...g,rows:rows.map(({t,...r})=>({...r,name:t.name})),overlaps:M.overlaps(rows).map(([a,b])=>[a.t.name,b.t.name]),conflicts:M.conflicts(rows),tables:M.tableRows(rows),awards:M.awards(rows)};})};
+ return {...catalog,registry:catalog.registry.map(p=>({...p,...ratings.get(p.id)})),meetings:catalog.meetings.map(g=>{const rows=M.rows(d,g);return {...g,rows:rows.map(({t,...r})=>({...r,name:t.name})),overlaps:M.overlaps(rows).map(([a,b])=>[a.t.name,b.t.name]),conflicts:M.conflicts(rows),tables:M.tableRows(rows),awards:M.awards(rows)};})};
 }
 module.exports={aggregate,apply,report,uuid};

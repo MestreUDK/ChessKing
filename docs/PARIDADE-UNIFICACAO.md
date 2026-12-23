@@ -2,6 +2,10 @@
 
 Base auditada: código entregue pelo mantenedor em ChessKing v3.5.3. A hospedagem móvel, SQLite e a alternância Local/LAN foram aprovadas em aparelho pelo mantenedor. A aprovação não implica paridade das interfaces. A PWA é a referência funcional e visual; as funções adicionais do Host não podem ser perdidas.
 
+## Progresso da v3.5.5
+
+A v3.5.4 foi testada e aprovada pelo mantenedor. A v3.5.5 acrescenta a base visual: paleta CSS única (assets/css/theme.css), seletor de torneio, métricas, três abas principais e linha de utilidades, mantendo avisos e fila. A preferência de modos reutiliza ChessInterface, com personalização de módulos já suportados. Perfil do participante usa ChessTournament.playerProfile, compartilhado com a PWA, e perfil permanente consulta as mesmas estatísticas de ChessRegistry. A edição após início mantém Elo original, ID, vínculo e partidas; a folga individual usa o comando transacional de disponibilidade. Os testes Node/HTTP foram executados; renderização no navegador local não foi possível por ausência do executável Chromium. O aceite visual/físico permanece obrigatório. A tabela abaixo é o inventário histórico da base v3.5.3, não o status atual de todas as funcionalidades.
+
 ## Diagnóstico de arquitetura
 
 - PWA: `index.html`, `assets/css/style.css`, `core/app.js`, `core/interface.js` e módulos de UI em `modules/`. A UI muta o objeto local e grava snapshot pelo adaptador (`modules/connectivity/local.js`); não é seguro apontar esse editor diretamente para SQLite ou Supabase.

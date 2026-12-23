@@ -71,6 +71,7 @@ function createServer(store,{admin=true,lanPort=null,lanAddress=null,adminSecret
   if(method==='GET'&&admin&&p.startsWith('/reports/')&&serveLocal(res,p,'/reports/'))return;
   if(method==='GET'&&admin&&p==='/host-core/engine.js')return send(res,200,fs.readFileSync(path.join(project,'core/engine.js')),'text/javascript; charset=utf-8');
   if(method==='GET'&&admin&&p==='/host-core/tournament.js')return send(res,200,fs.readFileSync(path.join(project,'core/tournament.js')),'text/javascript; charset=utf-8');
+  if(method==='GET'&&p==='/theme.css')return send(res,200,fs.readFileSync(path.join(project,'assets/css/theme.css')),'text/css; charset=utf-8');
   if(method==='GET'&&p==='/providers.js')return send(res,200,fs.readFileSync(path.join(__dirname,'../../modules/connectivity/providers.js')),'text/javascript; charset=utf-8');
   if(method==='GET'&&Object.hasOwn(staticFiles,p)&&(!admin?!['/app.js','/tournaments.js','/advanced.js','/import-sources.js'].includes(p):!['/viewer.js','/arbiter.js'].includes(p)))return file(res,...staticFiles[p]);
   if(method==='GET'&&p==='/api/v1/health')return send(res,200,{service:'ChessKing Host',version:require('../../package.json').version,core:require('../../package.json').version,host:'0.4.3-dev',mode:admin?'admin':'viewer',...(adminSecret!==null?{mobile:true}:{})});
