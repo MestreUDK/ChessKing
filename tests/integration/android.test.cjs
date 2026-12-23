@@ -32,9 +32,9 @@ test('ponte Android conserva dados Unicode, conflitos e erros reportados pelo ar
  assert.equal(p.readRaw(),null);const value='{"events":[{"name":"♞ João"}]}';p.writeRaw(value,null);assert.equal(p.readRaw(),value);
  assert.throws(()=>p.writeRaw('outro',null),/mudaram/);broken=true;assert.throws(()=>p.readRaw(),/Banco indisponível/);
 });
-test('manifesto Android concede só internet para cliente LAN e a versão vem do pacote principal',()=>{
+test('manifesto Android concede somente rede para Host e cliente LAN e a versão vem do pacote principal',()=>{
  const manifest=fs.readFileSync(path.join(root,'platforms/android/app/src/main/AndroidManifest.xml'),'utf8');
- assert.deepEqual([...manifest.matchAll(/<uses-permission android:name="([^"]+)"/g)].map(m=>m[1]),['android.permission.INTERNET']);assert.match(manifest,/android:allowBackup="false"/);assert.match(manifest,/android:usesCleartextTraffic="true"/);
+ assert.deepEqual([...manifest.matchAll(/<uses-permission android:name="([^"]+)"/g)].map(m=>m[1]),['android.permission.INTERNET','android.permission.ACCESS_NETWORK_STATE']);assert.match(manifest,/android:allowBackup="false"/);assert.match(manifest,/android:usesCleartextTraffic="true"/);
  const gradle=fs.readFileSync(path.join(root,'platforms/android/app/build.gradle'),'utf8');assert.match(gradle,/versionName meta.version/);assert.match(gradle,/applicationId 'br.com.mestreudk.chessking'/);
 });
 

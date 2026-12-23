@@ -18,6 +18,11 @@ function buildAndroidAssets(target){
   if(page==='index.html')source=source.replace('TORNEIOS DE XADREZ · LOCAL','TORNEIOS DE XADREZ · ANDROID');
   fs.writeFileSync(f,source);
  }
+ const host=path.join(out,'host');
+ if(fs.existsSync(host))fs.rmSync(host,{recursive:true,force:true});
+ buildWeb(host);
+ for(const item of ['server','vendor','package.json','LICENSE'])fs.cpSync(path.join(root,item),path.join(host,item),{recursive:true});
+ fs.copyFileSync(path.join(root,'platforms/android/host-entry.cjs'),path.join(host,'host-entry.cjs'));
  return out;
 }
 if(require.main===module){if(!process.argv[2])throw Error('Informe o destino dos assets');console.log(buildAndroidAssets(process.argv[2]));}

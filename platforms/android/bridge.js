@@ -31,7 +31,7 @@
  HTMLAnchorElement.prototype.click=function(){if(!intercept(this))return original.call(this);};
  document.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(a&&intercept(a))e.preventDefault();},true);
  document.addEventListener('DOMContentLoaded',()=>{
-  const host=document.getElementById('openHost');if(host){host.hidden=false;host.textContent='Host na rede';host.title='Conectar como árbitro, espectador ou telão';host.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();bridge.openLan();},true);}
+  const host=document.getElementById('openHost');if(host){host.hidden=false;host.textContent='Host na rede';host.title='Hospedar neste celular ou conectar a outro Host';host.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();bridge.openLan();},true);}
   const install=document.getElementById('install');if(install)install.hidden=true;
   if(!location.pathname.endsWith('/index.html')){
    const header=document.querySelector('header');if(header){const back=document.createElement('button');back.type='button';back.textContent='Voltar ao torneio';back.onclick=()=>history.length>1?history.back():open('index.html');header.append(back);}

@@ -51,6 +51,28 @@ public class AndroidStorageTest {
    try{LanAddress.parse(bad,"/");fail("Aceitou endereço inválido");}catch(IllegalArgumentException expected){}
   }
  }
+ @Test public void embeddedRuntimeCanExecuteSqlite() throws Exception {
+  Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+  MobileHostRuntime runtime=new MobileHostRuntime(context);
+  org.junit.Assume.assumeTrue("APK cliente sem runtime",runtime.executable().isFile());
+  assertTrue(runtime.available());
+  java.lang.ProcessBuilder builder=new java.lang.ProcessBuilder(runtime.executable().getAbsolutePath(),"--jitless","-e",
+      "const {DatabaseSync}=require('node:sqlite');const db=new DatabaseSync(':memory:');db.exec('CREATE TABLE t(x); INSERT INTO t VALUES (42)');if(db.prepare('SELECT x FROM t').get().x!==42)process.exit(1);db.close();");
+  builder.environment().put("LD_LIBRARY_PATH",runtime.executable().getParent());
+  builder.redirectErrorStream(true);
+  java.lang.Process p=builder.start();
+  try{assertTrue("Runtime não terminou",p.waitFor(30,TimeUnit.SECONDS));assertEquals(0,p.exitValue());}
+  finally{if(p.isAlive())p.destroyForcibly();}
+ }
+ @Test public void organizerNavigationIsRestrictedToLoopback(){
+  assertTrue(HostPanel.page("http://127.0.0.1:8080/"));
+  assertTrue(HostPanel.page("http://127.0.0.1:8080/reports/documents.html?event=1"));
+  assertFalse(HostPanel.page("http://192.168.1.10:8080/"));
+  assertFalse(HostPanel.page("http://127.0.0.1:8081/"));
+  assertFalse(HostPanel.page("http://127.0.0.1:8080/api/v1/catalog"));
+  assertTrue(HostPanel.download("http://127.0.0.1:8080/api/v1/catalog/backup"));
+  assertFalse(HostPanel.download("http://192.168.1.10:8080/api/v1/catalog/backup"));
+ }
  @Test public void opensBundledCoreInWebView() throws Exception {
   try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
    AtomicReference<String> value=new AtomicReference<>();

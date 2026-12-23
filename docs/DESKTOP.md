@@ -1,6 +1,6 @@
 # ChessKing Desktop — Windows x64 (v3.4.4)
 
-A edição Windows aprovada é a v3.4.4. O código compartilhado passa a indicar 3.5.1 para evoluir o Android; se recompilar o Windows a partir desse commit, os artifacts terão a nova numeração. Nenhuma nova distribuição Windows é necessária nesta etapa.
+A edição Windows aprovada é a v3.4.4. O código compartilhado passa a indicar 3.5.2 para evoluir o Android; se recompilar o Windows a partir desse commit, os artifacts terão a nova numeração. Nenhuma nova distribuição Windows é necessária nesta etapa.
 
 ## Escolher a edição
 

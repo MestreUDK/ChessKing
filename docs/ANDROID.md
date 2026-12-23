@@ -1,15 +1,15 @@
-# ChessKing Android — v3.5.1 experimental
+# ChessKing Android — v3.5.2 experimental
 
-Esta etapa entrega a base do aplicativo Android instalado. Empacota diretamente os arquivos do Core Local existentes; não depende de GitHub Pages, internet, servidor externo, Termux ou conta. O banco SQLite nativo privado mantém um snapshot JSON compatível com o Core, com gravação condicional (CAS) transacional. Os módulos de documentos, estatísticas e telão consultam a mesma origem. Tema e preferências de interface continuam no armazenamento privado do WebView. Android 8.0 (API 26) ou superior, com Android System WebView atualizado.
+O aplicativo Android oferece Core offline, cliente LAN e hospedagem experimental quando o runtime é incluído no APK. Empacota diretamente os arquivos do Core Local existentes; não depende de GitHub Pages, internet, servidor externo, Termux ou conta. O banco SQLite nativo privado mantém um snapshot JSON compatível com o Core, com gravação condicional (CAS) transacional. Os módulos de documentos, estatísticas e telão consultam a mesma origem. Tema e preferências de interface continuam no armazenamento privado do WebView. Android 8.0 (API 26) ou superior, com Android System WebView atualizado.
 
-**Limite desta etapa:** usa o editor Local clássico, não a interface Gerenciador Host do Desktop. O banco não é o banco relacional do Host; não copie arquivos .db entre plataformas. A autoridade permanece no aparelho que edita. Migração por backup JSON, com prévia. O celular pode participar de sessões hospedadas em outro dispositivo. Ainda não pode hospedar o servidor, criar convites ou atuar como administrador relacional. O modo Live/Supabase permanece no roadmap; a integração será revalidada no Desktop e Android.
+**Limites:** o Local clássico usa snapshot; o novo Gerenciador usa o banco relacional do Host. Não copie arquivos .db entre plataformas. Migração por backup JSON, com prévia. A autoridade do torneio permanece no dispositivo que o hospeda. O servidor no celular é experimental e depende do runtime incluído no APK, rede privada e aplicativo aberto. O modo Live/Supabase permanece no roadmap; a integração será revalidada no Desktop e Android.
 
 ## Gerar APK pelo GitHub Actions
 
-1. Atualize o repositório com a v3.5.1.
+1. Atualize o repositório com a v3.5.2.
 2. Em Actions, escolha **Compilar ChessKing para Android** → Run workflow. O workflow instala explicitamente o SDK e as ferramentas Android 35; não depende de sdkmanager pré-instalado no runner. As compilações Android e Windows são manuais; somente os testes compartilhados são disparados por commits.
-3. Se já configurou os quatro secrets de assinatura, use a variante release com a mesma chave da instalação; opcionalmente marque testar_emulador, que executa testes de SQLite, isolamento e carregamento do Core em API 35.
-4. Baixe ChessKing-v3.5.1-Android-debug (ou release se a assinatura estiver configurada), extraia o arquivo APK e confira SHA256SUMS.txt. Instale no aparelho. O Android pode pedir autorização para instalar a partir da origem escolhida.
+3. Mantenha incluir_host marcado para gerar a variante experimental Host (ARM64; x86_64 também se marcar testar_emulador). A primeira compilação cross-platform pode demorar bastante; se não conseguir compilar, desmarque incluir_host para gerar o cliente e envie o log da etapa runtime. Se já configurou os quatro secrets de assinatura, use a variante release com a mesma chave da instalação; opcionalmente marque testar_emulador, que executa testes de SQLite, isolamento e carregamento do Core em API 35.
+4. Baixe ChessKing-v3.5.2-Android-Host-release (ou Host-debug, ou Cliente conforme as opções), extraia o arquivo APK e confira SHA256SUMS.txt. Instale no aparelho. O Android pode pedir autorização para instalar a partir da origem escolhida.
 5. Não desinstale uma versão que contém torneios sem primeiro exportar backup JSON e validar a cópia fora do aplicativo.
 
 O APK debug é assinado com a chave temporária do runner. Novos builds debug podem ter chaves diferentes e não instalar por cima. Para preservar atualizações contínuas é recomendável configurar a chave permanente **antes de começar a cadastrar dados reais**.
@@ -48,7 +48,7 @@ Com os quatro definidos, o workflow produz APK release assinado com a chave do m
 - Conferir inscrições em lote, Simples/Avançado, equipes, eventos, cadastro e TRF.
 - Abrir documentos, estatísticas e telão; testar voltar, rotação, impressão/PDF, exportações e cancelamento do seletor de arquivo.
 - Atualizar APK com mesma assinatura sem desinstalar e verificar dados.
-- Testar acesso Host LAN conforme o roteiro abaixo. Não testar hospedagem pelo telefone nem Live; ainda pendentes.
+- Testar acesso Host LAN conforme o roteiro abaixo. Testar também hospedagem pelo telefone conforme o roteiro abaixo; Live ainda pendente.
 
 ## Desenvolvimento
 
@@ -67,6 +67,21 @@ Esta base deve passar pelos testes no aparelho antes de ser considerada estável
 
 O cliente aceita endereços IPv4 RFC1918 (10/8, 172.16/12, 192.168/16), HTTP, portas 1024–65535 e caminhos /, /arbiter, /display. Não recebe domínios públicos, DNS, IPs públicos ou a interface administrativa. O acesso usa HTTP sem criptografia e sem autenticação de transporte; use somente um Host e rede confiáveis. O WebView do cliente não recebe ponte nativa e bloqueia navegações fora da origem selecionada; o Core conserva o filtro de assets. Isso não constitui uma VPN ou firewall de rede. Não exponha o Host na internet.
     
-## Avaliação do runtime para hospedar no Android
+## Hospedar torneio neste celular — v3.5.2 experimental
 
-O Host existente usa Node 22, node:sqlite (DatabaseSync), HTTP, eventos, criptografia e filesystem. O SQLite Java do Core Android é um snapshot CAS e não é substituto direto do banco relacional do Host. Um servidor móvel exige runtime Node compatível por ABI, dependências verificadas, integração de processo/serviço Android, encerramento seguro, controle da atividade em segundo plano, endereço de hotspot e testes de transações e recuperação no aparelho. Reimplementar as regras do Host em Java criaria outra autoridade e riscos de divergência. Nesta etapa não há binários Node Android nem servidor local novo; a investigação/integração permanece no marco 3.5.2. 
+1. Instale a variante Host assinada com sua chave existente. Ligue o Wi-Fi ou hotspot e mantenha a tela aberta. Não é preciso internet nem computador para hospedar após a instalação.
+2. Toque Host na rede → Hospedar neste celular. Selecione o IPv4 mostrado (prefira a interface Wi-Fi/hotspot). Confirme. O Gerenciador original abre no painel protegido local.
+3. Crie uma competição, inscreva jogadores, gere rodadas, convide árbitros e espectadores. Em outro dispositivo na mesma rede, abra o link exibido pelo Host ou use o código curto na tela de acesso. A porta administrativa 8080 não é exposta na LAN; a porta 8081 é a dos participantes.
+4. Registre resultados simultâneos, confira resultados, teste privilégios, revogação, fila, telão e reconexão. Confirme o backup JSON/CSV pelo seletor de arquivos; para importar dados antigos do Core Android, exporte um JSON no modo Local e importe no Gerenciador. Não edite cópias em paralelo.
+5. Volte ao Local e abra o Host novamente; pare pelo botão Parar Host depois de conferir os resultados e filas. Reabra o mesmo endereço e confirme os torneios e convites persistidos. Desligar/religar a rede pode mudar o IP: pare e reinicie e compartilhe o endereço novo.
+6. Teste Wi-Fi e hotspot separadamente (isolamento de clientes, IPs e restrições de fabricantes podem impedir acesso). Não exponha portas à internet.
+
+O banco relacional fica em files/host-data/chessking-host.db na área privada. O runtime processa as mesmas operações do Desktop. O painel do organizador usa um cookie aleatório HttpOnly e a porta loopback; a LAN é vinculada ao IPv4 privado selecionado. O processo recebe EOF do pai ao parar, fecha conexões e SQLite; se não fechar no prazo, é encerrado. O APK mantém a tela ligada enquanto hospeda, mas Android pode suspender/matar o processo ao ir para segundo plano. Nenhuma promessa de serviço persistente, hot-swap de redes ou retomada automática nesta versão. Backups, CSV e importação pelo seletor estão integrados; QR exibido pelo painel, salvamento de blobs/PNG, impressão e migração direta entre os bancos ainda pendentes.
+
+## Runtime e compilação
+
+A variante Host compila Node 24.24.0 upstream para Android API 26 com NDK r28c, verifica SHA-256 da distribuição de código-fonte, arquitetura ELF, intérprete Android e alinhamento de 16 KiB, e inclui o executável e licenças dentro do APK assinado. Não baixa nem executa binários após a instalação. O Android não é plataforma oficialmente suportada pelo Node; esta receita é experimental e ainda necessita confirmação no GitHub Actions e aparelho. Os dois jobs manuais preparam runtime e APK separadamente; o APK só é produzido com runtime se a primeira etapa tiver passado. Cache por ABI e receita evita recompilação em builds subsequentes. Nenhum build Windows ou Android no push.
+
+Referências: https://github.com/nodejs/node/blob/main/BUILDING.md#android ; https://developer.android.com/about/versions/10/behavior-changes-10#execute-permission ; https://developer.android.com/guide/practices/page-sizes
+
+A validação em emulador opcional executa o binário Node e SQLite; ela não comprova hotspot físico. O APK cliente funciona sem o binário. Não publique como versão estável antes de aprovar a execução no aparelho e o roteiro de recuperação.

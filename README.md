@@ -2,7 +2,7 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 3.5.1 · Android experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 3.5.2 · Android experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. O modo Local funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. O Host opcional usa Node.js e SQLite na rede local. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
 
@@ -15,6 +15,15 @@ O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pens
 A v3.2.1 introduz o contrato de provedores compartilhado, já usado pelo editor Local e pelos painéis Host, árbitro e Display. Veja [protocolo](docs/PROTOCOLO.md).
 
 O modo Simples/Avançado é independente do ambiente de trabalho. A criação direta de torneios individuais e por equipes e os primeiros módulos avançados estão disponíveis. O Desktop agora oferece o Gerenciador único para operação individual e colaboração; a PWA clássica permanece independente. Não exponha o Host à internet; use rede privada confiável, pois o HTTP da LAN não é criptografado.
+
+## Novidades da v3.5.2 — Host no Android (experimental)
+
+- Opção **Hospedar neste celular** no menu Host. Runtime Node 24.24.0 compilado do código-fonte upstream para Android e incorporado ao APK assinado; motor, servidor HTTP e banco relacional iguais aos do Desktop.
+- Painel do organizador em loopback com credencial aleatória privada; colaboração vinculada a um IPv4 privado escolhido (porta 8081). Convites, permissões, placares, fila, auditoria e visualização reutilizam o Host existente.
+- Base relacional privada e persistente. Importação JSON/TRF pelo seletor, exportação JSON/CSV pelo seletor Android; exportação de blobs, impressão e migração direta do Local clássico ainda pendentes.
+- Servidor experimental em primeiro plano; mantenha o app aberto, sem suspender o dispositivo. Não há serviço Android persistente em segundo plano nesta etapa.
+- Workflow manual com opção incluir_host (ARM64, x86_64 também se testar_emulador). A primeira compilação do runtime é demorada; builds seguintes podem usar cache. O APK cliente continua disponível desmarcando a opção.
+- Testes de servidor e isolamentos executados no ambiente Node; cross-build, execução real Android, hotspot, persistência e paridade física ainda requerem aceite. Não considerar o Host móvel consolidado antes dessa validação. Windows v3.4.4 continua estável.
 
 ## Novidades da v3.5.1 — Cliente Host Android
 
@@ -293,7 +302,8 @@ As propostas experimentais v2.2.0 e v2.2.1 com integração em nuvem foram desca
 | **3.3.2** | Validada pelo mantenedor | Importação segura, documentos coletivos, folgas e emparceiramento manual. |
 | 3.4.0 | Validada pelo mantenedor | Desktop Windows com janela própria e servidor integrado. |
 | 3.5.0 | Android experimental | Core offline, SQLite nativo e workflow APK. |
-| 3.5.1 | Cliente Host Android experimental | Acesso integrado à LAN; servidor no aparelho ainda pendente. |
+| 3.5.1 | Cliente Host Android validado pelo mantenedor | Acesso integrado à LAN. |
+| 3.5.2 | Host Android experimental | Runtime nativo, Gerenciador e servidor LAN; cross-build e aparelho pendentes. |
 | 3.4.4 | Revisão de distribuição | Seleção coletiva de privilégios, correção de build e nova tag. |
 | 3.4.3 | Gerenciador unificado; validada pelo mantenedor | Uma base SQLite, migração assistida, TRF, vínculos, modos e filtros. |
 | 3.4.2 | Consolidação de paridade; validada pelo mantenedor | Regras, rodadas, relatórios e critérios de aceite. |

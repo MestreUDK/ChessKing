@@ -36,6 +36,7 @@ public final class MainActivity extends Activity {
     private static final int PICK=41, SAVE=42;
     private WebView web;
     private LanPanel lan;
+    private HostPanel host;
     private SnapshotStore store;
     private ValueCallback<Uri[]> picker;
     private File pending;
@@ -76,6 +77,7 @@ public final class MainActivity extends Activity {
         }
         setContentView(layout);
         lan=new LanPanel(this,layout,web);
+        host=new HostPanel(this,layout,web);
         WebSettings settings=web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -109,13 +111,7 @@ public final class MainActivity extends Activity {
         });
         web.setWebChromeClient(new WebChromeClient(){
             @Override public boolean onShowFileChooser(WebView view,ValueCallback<Uri[]> callback,FileChooserParams params){
-                if(picker!=null || !page(Uri.parse(view.getUrl()==null?"":view.getUrl()))){callback.onReceiveValue(null);return true;}
-                picker=callback;
-                Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("*/*"); // JSON, TRF, and logo image formats; the Core validates contents.
-                try{startActivityForResult(i,PICK);}catch(Exception e){picker=null;callback.onReceiveValue(null);message("Seletor de arquivos indisponível.");}
-                return true;
+                return chooseFile(callback,page(Uri.parse(view.getUrl()==null?"":view.getUrl())));
             }
         });
         web.setDownloadListener((url,agent,disposition,mime,length)->message("Use os controles de exportação do ChessKing."));
@@ -124,13 +120,30 @@ public final class MainActivity extends Activity {
         web.loadUrl(HOME);
     }
 
+    boolean chooseFile(ValueCallback<Uri[]> callback,boolean trusted){
+        if(picker!=null||!trusted){callback.onReceiveValue(null);return true;}
+        picker=callback;
+        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");
+        try{startActivityForResult(i,PICK);}catch(Exception e){picker=null;callback.onReceiveValue(null);message("Seletor de arquivos indisponível.");}
+        return true;
+    }
+    boolean saveHostFile(String name,String mime,byte[] bytes){
+        if(bytes.length>SnapshotStore.MAX_BYTES)return false;
+        return new Bridge().saveFile(name,mime,Base64.encodeToString(bytes,Base64.NO_WRAP));
+    }
+    private void hostMenu(){
+        if(host!=null&&host.active()){host.open();return;}
+        new android.app.AlertDialog.Builder(this).setTitle("ChessKing Host")
+          .setItems(new String[]{"Hospedar neste celular","Conectar a outro Host"},(d,i)->{if(i==0)host.open();else lan.open();})
+          .setNegativeButton("Cancelar",null).show();
+    }
     private void message(String text){runOnUiThread(()->Toast.makeText(this,text,Toast.LENGTH_LONG).show());}
     private static String response(boolean ok,String key,Object value){
         try{return new JSONObject().put("ok",ok).put(key,value==null?JSONObject.NULL:value).toString();}
         catch(Exception e){return "{\"ok\":false,\"error\":\"Falha de armazenamento.\"}";}
     }
     public final class Bridge {
-        @JavascriptInterface public void openLan(){runOnUiThread(()->{if(lan!=null&&web!=null&&page(Uri.parse(web.getUrl()==null?"":web.getUrl())))lan.open();});}
+        @JavascriptInterface public void openLan(){runOnUiThread(()->{if(lan!=null&&web!=null&&page(Uri.parse(web.getUrl()==null?"":web.getUrl())))hostMenu();});}
         @JavascriptInterface public String readSnapshot(){
             try{return response(true,"raw",store.readRaw());}
             catch(Exception e){return response(false,"error","Não foi possível ler o banco local. Preserve os dados.");}
@@ -205,11 +218,17 @@ public final class MainActivity extends Activity {
         super.onSaveInstanceState(state);
     }
     @Override public void onBackPressed(){
+        if(host!=null&&host.visible()){host.hide();return;}
         if(lan!=null&&lan.visible()){lan.hide();return;}
-        if(web!=null&&web.canGoBack())web.goBack();else super.onBackPressed();
+        if(web!=null&&web.canGoBack())web.goBack();
+        else if(host!=null&&host.active()){
+            new android.app.AlertDialog.Builder(this).setTitle("Host em execução").setMessage("Abra o painel e pare o servidor antes de sair, para não interromper os participantes.")
+                .setNegativeButton("Cancelar",null).setPositiveButton("Abrir Host",(d,w)->host.open()).show();
+        }else super.onBackPressed();
     }
     @Override protected void onDestroy(){
         if(picker!=null){picker.onReceiveValue(null);picker=null;}
+        if(host!=null){host.destroy();host=null;}
         if(lan!=null){lan.destroy();lan=null;}
         if(web!=null){web.removeJavascriptInterface("ChessKingNative");if(web.getParent() instanceof android.view.ViewGroup)((android.view.ViewGroup)web.getParent()).removeView(web);web.destroy();web=null;}
         if(store!=null)store.close();

@@ -35,8 +35,9 @@ Histórico: [Host independente](HOST-HISTORICO.md).
 | 3.4.3 | Gerenciador SQLite principal, operação individual/colaborativa na mesma base, migração assistida, TRF e vínculos; aceite Windows informado pelo mantenedor |
 | 3.4.4 | Revisão de distribuição: seleção coletiva de privilégios e nova tag, sem alterar dados ou regras |
 | 3.5.0 | Android experimental: Core Local em APK com SQLite nativo e importação/exportação; gerenciador e runtime Host ainda pendentes |
-| 3.5.1 | Cliente Host Android integrado (árbitro, espectador e telão); validação em aparelho e hotspot pendente. Avaliação inicial: runtime Node/SQLite do servidor ainda não portado. |
-| 3.5.2 | Prova de viabilidade do runtime Node/SQLite no Android, Gerenciador e servidor LAN no telefone; consolidar Host Windows/Android somente após testes reais de autoridade, ciclo de vida e recuperação. |
+| 3.5.1 | Cliente Host Android integrado (árbitro, espectador e telão); aprovado pelo mantenedor. |
+| 3.5.2 | Implementação experimental do runtime Node/SQLite e painel Gerenciador com servidor LAN no telefone; cross-build e validação física pendentes. |
+| 3.5.3 | Consolidar Android Host: ciclo de vida/background, migração Local, documentos/exports, recuperação e testes de paridade antes do Live. |
 
 ## Live e consolidação
 

@@ -34,6 +34,10 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+    // The optional runtime is embedded in the signed APK, never downloaded at runtime.
+    sourceSets.main.jniLibs.srcDir layout.projectDirectory.dir('src/hostRuntime/jniLibs')
+    packaging { jniLibs { useLegacyPackaging true; keepDebugSymbols += ['**/libchessking_node.so'] } }
+    sourceSets.main.assets.srcDir layout.projectDirectory.dir('src/hostRuntime/assets')
     sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/chesskingAssets')
 }
 tasks.register('stageChessKingAssets', Exec) {
@@ -43,6 +47,10 @@ tasks.register('stageChessKingAssets', Exec) {
     inputs.dir(new File(repoRoot,'core'))
     inputs.dir(new File(repoRoot,'modules'))
     inputs.dir(new File(repoRoot,'assets'))
+    inputs.dir(new File(repoRoot,'server'))
+    inputs.dir(new File(repoRoot,'vendor'))
+    inputs.file(new File(repoRoot,'platforms/android/host-entry.cjs'))
+    inputs.file(new File(repoRoot,'LICENSE'))
     outputs.dir(layout.buildDirectory.dir('generated/chesskingAssets'))
 }
 tasks.named('preBuild').configure { dependsOn 'stageChessKingAssets' }
