@@ -2,6 +2,7 @@
 # Experimental upstream Node cross-build. Never fetch executable from third-party mirrors.
 set -euo pipefail
 version=24.24.0
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 abi="${1:?ABI}"
 dest="$(realpath -m "${2:?destination}")"
 ndk="${ANDROID_NDK_HOME:?Android NDK must be installed}"
@@ -29,6 +30,10 @@ export CC="$toolchain/bin/${triplet}26-clang" CXX="$toolchain/bin/${triplet}26-c
 export AR="$toolchain/bin/llvm-ar" RANLIB="$toolchain/bin/llvm-ranlib"
 export CC_host=gcc CXX_host=g++ AR_host=ar
 export LDFLAGS="${LDFLAGS:-} -Wl,-z,max-page-size=16384"
+# Both the host snapshot generator and the eventual Android executable use
+# the same safe V8 fallback: explicit Wasm bounds checks, not signal traps.
+# The Android GYP recipe omits the platform trap-handler objects.
+python3 "$script_dir/patch-android-v8.py" deps/v8/src/trap-handler/trap-handler.h
 ./android-configure "$ndk" 26 "$arch"
 test -f config.gypi
 # zlib in the upstream Android ARM64 build calls the legacy NDK
@@ -56,7 +61,19 @@ EOF
 fi
 # GNU make propagates this variable to recursive GYP makes; the host linker
 # has its own LDFLAGS.host, so the ARM64 object cannot leak into host tools.
-make -j"${CK_RUNTIME_JOBS:-4}" "LDFLAGS.target=$target_ldflags"
+make_args=("LDFLAGS.target=$target_ldflags")
+if [[ "${CK_RUNTIME_CCACHE:-0}" == 1 ]]; then
+  command -v ccache >/dev/null
+  export CCACHE_BASEDIR="$work" CCACHE_COMPILERCHECK=content
+  make_args+=("CC.target=ccache $CC" "CXX.target=ccache $CXX"
+              "CC.host=ccache $CC_host" "CXX.host=ccache $CXX_host")
+fi
+# Build the previously failing host tool first. This avoids waiting for the
+# full target build if the host tool still cannot link.
+make -C out BUILDTYPE=Release -j"${CK_RUNTIME_JOBS:-4}" "${make_args[@]}" mksnapshot
+test -x out/Release/mksnapshot
+echo 'V8 Android: host mksnapshot linked successfully.'
+make -j"${CK_RUNTIME_JOBS:-4}" "${make_args[@]}"
 node=out/Release/node
 test -f "$node"
 "$toolchain/bin/llvm-readelf" -h "$node" | grep -F "$machine"
@@ -72,5 +89,5 @@ cp LICENSE "$dest/assets/node-license/LICENSE-$abi.txt"
 if [[ "$abi" == arm64-v8a ]]; then
   cp "$cpu_dir/NOTICE" "$dest/assets/node-license/NOTICE-ndk-cpufeatures-$abi.txt"
 fi
-printf 'Node.js %s | Android API 26 | %s | NDK r28c\n' "$version" "$abi" > "$dest/assets/node-license/runtime-$abi.txt"
+printf 'Node.js %s | Android API 26 | %s | NDK r28c | V8 explicit Wasm checks\n' "$version" "$abi" > "$dest/assets/node-license/runtime-$abi.txt"
 (cd "$dest" && sha256sum "jniLibs/$abi/"*.so > "SHA256SUMS-$abi.txt")
