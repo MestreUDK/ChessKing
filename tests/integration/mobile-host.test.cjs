@@ -50,7 +50,23 @@ test('receita ARM64 liga cpufeatures do NDK aos alvos Android e preserva ferrame
  assert.match(recipe,/android_getCpuFeatures\(\)/);
  assert.match(recipe,/"\$CC" .*"\$work\/ck-cpu-probe.c" "\$cpu_obj" -ldl -o/);
  assert.match(recipe,/target_ldflags="\$target_ldflags \$cpu_obj -ldl"/);
- assert.match(recipe,/make -j.*"LDFLAGS.target=\$target_ldflags"/);
+ assert.match(recipe,/make_args=\("LDFLAGS.target=\$target_ldflags"\)/);
  assert.doesNotMatch(recipe,/export LDFLAGS=.*cpu_obj|LDFLAGS.host=.*cpu_obj/);
- assert.match(workflow,/hashFiles\('scripts\/build-android-runtime.sh'\)/);
+ assert.match(workflow,/hashFiles\('scripts\/build-android-runtime.sh', 'scripts\/patch-android-v8.py'\)/);
+});
+
+test('runtime Android aplica fallback V8 antes de configurar e preserva cache em falhas',()=>{
+ const recipe=fs.readFileSync(path.join(root,'scripts/build-android-runtime.sh'),'utf8');
+ const patch=fs.readFileSync(path.join(root,'scripts/patch-android-v8.py'),'utf8');
+ const workflow=fs.readFileSync(path.join(root,'.github/workflows/build-android.yml'),'utf8');
+ assert(recipe.indexOf('patch-android-v8.py') < recipe.indexOf('./android-configure'));
+ assert.match(patch,/V8_TRAP_HANDLER_SUPPORTED/);
+ assert.match(patch,/V8_TRAP_HANDLER_VIA_SIMULATOR/);
+ assert.match(patch,/raise ValueError/);
+ assert.match(recipe,/make -C out BUILDTYPE=Release .* mksnapshot/);
+ assert.match(recipe,/CC.target=ccache/);
+ assert.match(recipe,/CXX.host=ccache/);
+ assert.match(workflow,/actions\/cache\/restore@v5/);
+ assert.match(workflow,/always\(\) && !cancelled\(\) && steps.object-cache.outcome == 'success'/);
+ assert.match(workflow,/actions\/cache\/save@v5/);
 });
