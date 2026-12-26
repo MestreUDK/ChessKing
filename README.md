@@ -2,7 +2,7 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 3.5.9 · Android experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 3.5.10 · Android experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. O modo Local funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. O Host opcional usa Node.js e SQLite na rede local. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
 
@@ -15,6 +15,14 @@ O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pens
 A v3.2.1 introduz o contrato de provedores compartilhado, já usado pelo editor Local e pelos painéis Host, árbitro e Display. Veja [protocolo](docs/PROTOCOLO.md).
 
 O modo Simples/Avançado é independente do ambiente de trabalho. A criação direta de torneios individuais e por equipes e os primeiros módulos avançados estão disponíveis. O Desktop e a edição Android Host oferecem o Gerenciador único para operação individual e colaboração; a PWA e a edição Android Cliente permanecem independentes. Não exponha o Host à internet; use rede privada confiável, pois o HTTP da LAN não é criptografado.
+
+## Novidades da v3.5.10 — auditoria de paridade
+
+- Métricas individuais, exportação da lista de jogadores e CSV detalhado da rodada usam funções compartilhadas com a PWA.
+- Classificação individual nas competições por equipes, inclusive por tabuleiro e CSV; CSV coletivo completo.
+- Correção de resultados coletivos históricos em calendário fixo, retirada de resultado atual e desfazer última rodada, com confirmação, revisão e auditoria.
+- Atalhos contextuais sem duplicação na mesma tela; rótulo Equipes no torneio coletivo e geração de rodada bloqueada quando não permitida.
+- [Auditoria funcional e roteiro de aceite](docs/AUDITORIA-PARIDADE-v3.5.10.md). A paridade visual/física e a migração para um único editor ainda requerem homologação; Live não foi iniciado.
 
 ## Novidades da v3.5.9 — revisão visual e gestão do acervo
 - Modo Simples do Gerenciador com as três abas principais no estilo da PWA (realce verde inferior), um único Ajustes, tema pelo ícone compacto e indicador de rede sem faixa duplicada no modo offline sem pendências. Ferramentas administrativas estão em Ajustes; o seletor inclui Gerenciar torneios para consultar arquivados. O modo Avançado mantém atalhos opcionais.

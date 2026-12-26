@@ -78,6 +78,10 @@ function apply(payload,kind,cmd,actor="Organizador (Host)"){
   t.exchange=X.metadata(cmd.metadata);
  }else if(op==='reportSettings'){
   requireThat(individual&&Array.isArray(cmd.columns),'Colunas inválidas.');t.reportColumns=[...cmd.columns];C.validateEvent(t);
+ }else if(op==='teamCorrection'){
+  requireThat(!individual&&cmd.confirm===true,'Confirme a correção coletiva.');T.correction(t,cmd.round,cmd.game,cmd.board,cmd.result);
+ }else if(op==='teamUndo'){
+  requireThat(!individual&&r&&cmd.round===r.no&&cmd.confirm===true,'Confirme a remoção da última rodada coletiva.');t.rounds.pop();
  }else if(op==='historicalResult'){
   requireThat(individual&&['rr','rr2'].includes(E.format(t))&&cmd.confirm===true&&Number.isInteger(cmd.game),'Correção histórica exclusiva do todos contra todos.');const rd=t.rounds.find(x=>x.no===cmd.round);requireThat(rd&&rd!==r,'Selecione uma rodada anterior.');A.assertEditable(t,rd);const g=rd.games[cmd.game];requireThat(g?.black&&Object.hasOwn(E.RESULTS,cmd.result)&&cmd.result!=='BYE','Resultado inválido.');g.result=cmd.result;
  }else if(op==='playerMetadata'){

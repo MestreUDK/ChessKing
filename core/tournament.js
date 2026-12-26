@@ -47,5 +47,8 @@
   Object.assign(t,{name,format:s.format,limit:fixed?E.planned({...t,format:s.format}):s.limit,auto:!fixed&&t.auto&&s.limit===t.limit,tieOrder:[...s.tieOrder],tieModel:s.tieModel,byePoints:s.byePoints,k:s.k,firstWhite:s.firstWhite});
   if(!started){if(fixed)t.players.forEach(p=>delete p.nextBye);adjust(t);}return t;
  }
- return {settings,create,adjust,canEnroll,canSetActive,setActive,playerProfile,updateSettings};
+ function metrics(t){const r=t.rounds.at(-1);return {participants:t.players.filter(p=>p.active!==false).length,completedRounds:t.rounds.filter(E.roundDone).length,roundLimit:E.knockout(t)?null:t.limit,completedGames:t.rounds.flatMap(r=>r.games).filter(g=>g.black&&g.result).length,pending:r?.games.filter(g=>!E.gameDone(r,g)).length??0};}
+ function rosterRows(t){return [['Nome','Elo','Turma / Clube','Categoria','Escola','Idade'],...t.players.map(p=>[p.name,p.elo,p.club,p.category,p.school,p.age])];}
+ function roundRows(t,no){const r=t.rounds.find(x=>x.no===no);check(r,'Rodada indisponível.');const before=E.stats(t,t.rounds.filter(x=>x.no<r.no)),person=id=>t.players.find(p=>p.id===id),fmt=n=>Number(n).toLocaleString('pt-BR',{maximumFractionDigits:2});return [['Mesa','Brancas / BYE','Elo brancas','Pts antes','Pretas','Elo pretas','Pts antes','Resultado','Pontos BYE','Tipo de folga','Etapa','Classificado'],...r.games.map((g,i)=>[g.black?i+1:'BYE',person(g.white).name,before.get(g.white).elo,fmt(before.get(g.white).points),person(g.black)?.name??'',before.get(g.black)?.elo??'',g.black?fmt(before.get(g.black).points):'',g.result??'',g.black?'':fmt(g.byePoints),g.black?'':g.byeKind||'automatic',g.stage||r.stage||'',r.knockout&&E.winner(g)?person(E.winner(g)).name:''])];}
+ return {metrics,rosterRows,roundRows,settings,create,adjust,canEnroll,canSetActive,setActive,playerProfile,updateSettings};
 });

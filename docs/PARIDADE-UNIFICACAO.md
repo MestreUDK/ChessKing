@@ -90,3 +90,7 @@ Critérios para o novo shell compartilhado:
 A numeração intermediária é proposta, ajustável conforme o tamanho das mudanças. Não marcar a paridade concluída por contagem de testes isolada. Só avançar para Live após aceite do mantenedor do inventário, do layout e dos fluxos em PWA, Windows e Android; exceções de plataforma precisam estar explícitas.
 
 Não modificar receita do runtime Android, assinatura, workflow manual ou banco existente sem motivo técnico. Ao atualizar, preservar instalação e fazer backup. Cada incremento deve acrescentar testes de equivalência dos comandos, persistência e segurança, não somente testes de texto da UI.
+
+## Auditoria v3.5.10
+
+Consulte [o inventário atualizado de paridade e seus limites](AUDITORIA-PARIDADE-v3.5.10.md). Mantemos o portão de homologação antes do Live; a identidade de código entre os gerenciadores nativos não implica identidade com a PWA.

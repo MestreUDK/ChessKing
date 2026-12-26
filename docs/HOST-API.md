@@ -151,3 +151,12 @@ Comandos administrativos novos: availability (players: id,active,points), manual
 ## Gestão de torneios v3.5.9
 
 `POST /sessions/:id/delete` (admin, Origin/CSRF): `{revision,confirmation:"EXCLUIR"}`. Exige revisão atual e texto exato. Sessão com acessos ativos precisa ser encerrada; vínculo com evento precisa ser retirado previamente. Exclui as linhas específicas da sessão, colaboradores, auditoria, revisões por mesa e recibos de comandos em uma transação SQLite. Incrementa a revisão do catálogo, não altera outros torneios nem cadastros permanentes. Registros mínimos de IDs excluídos impedem reativação acidental via reenvio de criação/transferência; backups portáteis podem ser importados como novas cópias. Não é apagamento forense de arquivos SQLite/backups. Recibos de importação antigos permanecem como registros de operações anteriores e indicam se sessões foram posteriormente excluídas. O retorno é `{id,deleted:true}`.
+
+
+## Paridade coletiva v3.5.10
+
+Comandos administrativos, restritos ao organizador e à sessão ativa (revisão global):
+- `{type:"teamCorrection",round,game,board,result,confirm:true}`: retira (result:null) ou altera resultado da última rodada; em rodadas anteriores, somente alteração não nula em turno único/duplo. Índices game e board começam em zero.
+- `{type:"teamUndo",round,confirm:true}`: remove a última rodada coletiva indicada.
+- Ambos invalidam revisões de partidas para prevenir aplicação de seleções obsoletas. A fila local impede operação de rodada enquanto houver tentativa pendente. Os comandos são auditados e não são concedidos aos árbitros LAN.
+- CSV de classificação coletiva inclui posição, equipe, PC, PT, V, E, D, BH e folgas. CSV individual/tabuleiro usa ChessTeams.individualRows, consultando backup confirmado via acesso administrativo.
