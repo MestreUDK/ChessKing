@@ -43,3 +43,11 @@ A busca de auditoria exporta o filtro informado (não apenas a página atual), a
 ## Portão de aceite
 
 Se algum fluxo estiver incompleto ou divergente sem aprovação explícita, registrar correção em v3.5.x e repetir o teste. Somente após o aceite do mantenedor iniciar v3.6.0: infraestrutura Supabase, políticas RLS e contrato de autorização/transações. Nenhuma credencial Supabase está presente nesta versão.
+
+
+## Complemento v3.5.9
+
+- Comparar com a PWA no modo Simples: somente Jogadores/Rodadas/Classificação, realce inferior, um Ajustes, quatro indicadores de totais, tema compacto. Em modo Avançado, atalhos opcionais e ferramentas continuam acessíveis.
+- Abrir Ajustes → Dados e ferramentas, conferir exportações, fila, conectividade, árbitros, cadastro, eventos e histórico. Selecionar Gerenciar torneios no seletor, filtrar arquivados, retornar a outro torneio.
+- Criar torneio descartável, exportar backup, cancelar exclusão, tentar texto inválido, confirmar EXCLUIR. Lista, histórico e classificação devem remover somente essa competição; cadastro permanente e outros torneios intactos. Testar bloqueio por vínculo, sessão colaborativa e fila. Importar backup como nova cópia.
+- Em Android testar o menu Rede e ferramentas em tela principal e em relatório, incluindo impressão/retorno ao início e migração antiga; confirmar que não há faixa branca duplicada. Testar atualização de ambos os instalados sem apagar dados. O novo mecanismo de exclusão substitui a restrição descrita para a v3.5.8, mas não modifica o formato de backup.

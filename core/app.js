@@ -163,7 +163,7 @@ function applyInterface(){
  $('dataCenter').hidden=hasCompetitions();$('quickSettings').hidden=!hasCompetitions();$('meetingToggle').hidden=!meetingsOpen&&!U.visible(ui,'events');$('meetingToggle').textContent=meetingsOpen?'Voltar aos torneios':'Eventos'; $('teamToggle').hidden=!teamsOpen&&!U.visible(ui,'teams');$('teamToggle').textContent=teamsOpen?'Voltar aos individuais':'Equipes';$('eventSelect').hidden=teamsOpen||meetingsOpen;$('newEvent').hidden=teamsOpen||meetingsOpen;
  $('registryToggle').hidden=!registryOpen&&!U.visible(ui,'registry');$('statisticsOpen').hidden=!U.visible(ui,'statistics');$('connectivityOpen').hidden=!U.visible(ui,'connectivity');
  $('emptyTRF').hidden=!U.visible(ui,'exchange');
- document.querySelectorAll('#tabs button').forEach(b=>b.hidden=!U.visible(ui,b.dataset.tab));
+ document.querySelectorAll('#tabs button').forEach(b=>b.hidden=b.dataset.tab==='settings'||!U.visible(ui,b.dataset.tab));
 }
 $('statisticsOpen').onclick=()=>window.open('statistics.html','_blank','noopener');
 // The current Core remains a local editor; no remote provider is activated here.

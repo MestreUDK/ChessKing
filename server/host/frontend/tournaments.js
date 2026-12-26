@@ -70,10 +70,10 @@ function openCreation(){
 }
 function metricCards(entries){const box=el('div',undefined,'profile-metrics');for(const [label,value] of entries){const card=el('div',undefined,'metric');card.append(el('small',label),el('strong',String(value??'—')));box.append(card);}return box;}
 function renderTournamentHeading(s){
- const node=$('tournament-heading'),title=el('h1',s.name),details=el('p',s.format+' · '+(s.archivedAt?'Arquivado · sessão encerrada':s.state==='closed'?'Sessão encerrada':s.finished?'Torneio concluído':s.round?'Em andamento':'Inscrições abertas'));
- node.replaceChildren(title,details);$('selected-summary').hidden=false;$('manager-select').value=s.id;
- const metrics=$('manager-metrics'),count=s.kind==='team'?s.teams.length:s.players.length,played=s.games.filter(g=>g.black&&g.result).length,total=s.games.filter(g=>g.black).length;
- metrics.replaceChildren(metricCards([[s.kind==='team'?'Equipes':'Jogadores',count],['Rodada',s.round+' / '+s.settings.limit],['Resultados',played+' / '+total],['Situação',s.archivedAt?'Arquivado':s.finished?'Concluído':s.state==='closed'?'Encerrado':s.round?'Em andamento':'Inscrições']]));metrics.hidden=false;
+ const node=$('tournament-heading'),title=el('h1',s.name),details=el('p',s.format+' · '+(s.archivedAt?'Arquivado · sessão encerrada':s.state==='closed'?'Sessão encerrada':s.finished?'Torneio concluído':s.round?'Rodada '+s.round+(s.knockout?'':' de '+s.settings.limit)+' • '+(s.history?.at(-1)?.complete?'Concluída':'Em andamento'):'Inscrições abertas'));
+ node.replaceChildren(title,details);$('selected-summary').hidden=workspace.active()==='sessions';$('manager-select').value=s.id;
+ const metrics=$('manager-metrics'),m=s.metrics;
+ metrics.replaceChildren(metricCards([[s.kind==='team'?'Equipes':'Jogadores ativos',m.participants],['Rodadas concluídas',m.roundLimit===null?String(m.completedRounds):m.completedRounds+'/'+m.roundLimit],['Partidas concluídas',m.completedGames],['Pendentes',m.pending]]));metrics.hidden=workspace.active()==='sessions';
 }
 const profileNumber=v=>v==null?'—':typeof v==='number'?v.toLocaleString('pt-BR',{maximumFractionDigits:3}):String(v);
 async function showPlayerProfile(s,id){
@@ -96,10 +96,9 @@ function renderPlayers(s,send){
  const box=$('players');box.replaceChildren();
  if(s.kind!=='individual'){renderTeams(box,s,send);return;}
  if(!Array.isArray(s.players)){box.append(el('p','Atualize o torneio para consultar as inscrições.'));return;}
- const head=el('div',undefined,'section-head'),title=el('div'),toolbar=el('div',undefined,'row');title.append(el('h2','Participantes'),el('p',s.players.length+' inscrito(s) · '+s.settings.limit+' rodada(s) prevista(s)'));head.append(title,toolbar);box.append(head);
- if(s.canEnroll){toolbar.append(btn(s.round?'+ Inscrição tardia':'+ Jogador',()=>enrollOne(s,send)),btn('Inscrição em lote',()=>enrollBatch(s,send),true));}
+ const head=el('div',undefined,'section-head'),title=el('div'),toolbar=el('div',undefined,'row');title.append(el('h2','Participantes'),el('p',s.round?(s.canEnroll?'Inscrições tardias abertas para a próxima rodada. Elo inicial bloqueado.':'Inscrições fechadas. Elo inicial bloqueado.'):'Cadastre os participantes antes de gerar a primeira rodada.'));head.append(title,toolbar);box.append(head);
+ const single=btn(s.round?'+ Inscrição tardia':'+ Jogador',()=>enrollOne(s,send)),batch=btn('Inscrição em lote',()=>enrollBatch(s,send),true),availability=btn('Folgas da próxima rodada',()=>availabilityEditor(s,send),true);single.disabled=batch.disabled=!s.canEnroll;availability.disabled=!s.canAvailability;toolbar.append(single,batch,availability);
  if(s.canEnroll&&s.native)toolbar.append(btn('Inscrever do cadastro',()=>enrollFromRegistry(s,send),true));
- if(s.canAvailability)toolbar.append(btn('Disponibilidade e folgas',()=>availabilityEditor(s,send),true));
  if(!s.canEditPlayers&&s.round)box.append(el('p','Após a primeira rodada, o Elo inicial e a exclusão ficam protegidos. Nome e demais dados podem ser corrigidos.'));
  if(s.canEditPlayers&&s.canGenerate)toolbar.append(btn('Gerar 1ª rodada',()=>{send({type:'generate'});workspace.select('rounds');}));
  if(!s.players.length){box.append(el('p','Nenhum participante inscrito. Adicione jogadores para gerar os confrontos.'));return;}
@@ -147,7 +146,10 @@ function renderSettings(s,send){
  const box=$('settings-content');box.replaceChildren(el('h2','Ajustes do torneio'));
  if(s.kind!=='individual'){box.append(el('p','Sistema coletivo · '+s.settings.boards+' tabuleiros · '+s.settings.limit+' rodadas.'));return;}
  const q=s.settings;
- box.append(el('p',s.format+' · '+q.limit+' rodadas · Folga: '+q.byePoints+' · K: '+q.k),el('p','Desempates: '+(q.tieOrder.map(k=>ChessEngine.CRITERIA[k].label).join(' → ')||'Sem critérios adicionais')),el('p','Modelo: '+(q.tieModel==='fide2026'?'Avançado — referência FIDE 2026':'Legado')+' · Conferência obrigatória: '+(q.required?'sim':'não')),el('p','Cor inicial: '+(q.firstWhite?'brancas':'pretas')+' · Colunas dos relatórios: '+(q.reportColumns.map(k=>ChessCategories.COLUMNS[k]).join(', ')||'somente essenciais')));
+ box.append(el('p','Formato e cor inicial só podem mudar antes da primeira rodada. Alterações após o início devem seguir o regulamento.'));
+ const overview=el('div',undefined,'settings-overview');
+ for(const [label,value] of [['Sistema de competição',s.format],['Cor inicial',q.firstWhite?'Brancas':'Pretas'],['Nome',s.name],['Rodadas previstas',q.limit],['Pontos da folga automática',q.byePoints],['Fator K',q.k]]){const item=el('div');item.append(el('small',label),el('strong',String(value)));overview.append(item);}
+ box.append(overview,el('h3','Critérios de desempate'),el('p',q.tieOrder.map(k=>ChessEngine.CRITERIA[k].label).join(' → ')||'Sem critérios adicionais'),el('p','Modelo: '+(q.tieModel==='fide2026'?'Avançado — referência FIDE 2026':'Legado')+' · Conferência obrigatória: '+(q.required?'sim':'não')),el('p','Colunas dos relatórios: '+(q.reportColumns.map(k=>ChessCategories.COLUMNS[k]).join(', ')||'somente essenciais')));
  if(s.state!=='active')return;
  box.append(btn('Regras e desempates',()=>{
   const ed=editor('Regras e desempates','Salvar',(f,d)=>{

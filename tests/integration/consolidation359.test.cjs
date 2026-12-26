@@ -1,0 +1,51 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {DatabaseSync}=require('node:sqlite'),{randomUUID}=require('node:crypto');
+const {openStore}=require('../../server/host/database'),{createServer}=require('../../server/host/http'),{E,B}=require('../../server/host/core');
+const settings={name:'Campeonato',format:'swiss',mode:'manual',limit:2,color:'white'};
+const create=(s,name=settings.name)=>s.createNative({creationId:randomUUID(),settings:{...settings,name}});
+const cmd=(s,x,command)=>s.command(x.id,x.revision,command,randomUUID().replaceAll('-',''));
+test('exclusão transacional, confirmação, revisão, vínculos, catálogo, persistência e restauração',async t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ck359-')),file=path.join(dir,'db.sqlite');let s=openStore(file);t.after(()=>{s.stop();fs.rmSync(dir,{recursive:true,force:true});});
+ let a=await create(s),b=await create(s,'Preservado');const reg=randomUUID(),meeting=randomUUID();
+ s.catalogCommand({revision:0,operationId:randomUUID(),command:{type:'saveRegistry',record:{id:reg,name:'Ana',club:'Escola',baseElo:1200,archived:false}}});
+ a=cmd(s,a,{type:'enrollRegistry',registryId:reg});a=cmd(s,a,{type:'enroll',list:'Bia\nCaio\nDavi',columns:[]});a=cmd(s,a,{type:'generate'});
+ for(const g of a.games.filter(g=>g.black))a=cmd(s,a,{type:'result',round:1,game:g.game,result:'1-0'});
+ a=cmd(s,a,{type:'generate'});for(const g of a.games.filter(g=>g.black))a=cmd(s,a,{type:'result',round:2,game:g.game,result:'1-0'});
+ const before=s.catalog(),backup=s.exportData(a.id,'backup');assert(before.registry[0].history.length);
+ s.catalogCommand({revision:before.revision,operationId:randomUUID(),command:{type:'saveMeeting',meeting:{id:meeting,name:'Festival',refs:[{kind:'individual',id:a.id,start:1},{kind:'individual',id:b.id,start:20}]}}});
+ assert.throws(()=>s.remove(a.id,a.revision-1,'EXCLUIR'),/Revisão/);assert.throws(()=>s.remove(a.id,a.revision,'sim'),/Digite/);assert.throws(()=>s.remove(a.id,a.revision,'EXCLUIR'),/vinculado/);
+ s.catalogCommand({revision:s.catalog().revision,operationId:randomUUID(),command:{type:'saveMeeting',meeting:{id:meeting,name:'Festival',refs:[{kind:'individual',id:b.id,start:20}]}}});
+ const viewer=s.viewer(a.id,a.revision,true);a=viewer.session;assert.throws(()=>s.remove(a.id,a.revision,'EXCLUIR'),/colaborativa/);
+ a=s.close(a.id,a.revision);a=s.archive(a.id,a.revision,true);const rev=s.catalog().revision;
+ assert.deepEqual(s.remove(a.id,a.revision,'EXCLUIR'),{id:a.id,deleted:true});assert.throws(()=>s.get(a.id),/não encontrada/);assert.throws(()=>s.view(viewer.token));assert.equal(s.catalog().revision,rev+1);
+ assert.deepEqual(s.catalog().sessions.map(x=>x.id),[b.id]);assert.equal(s.catalog().registry[0].id,reg);assert.equal(s.catalog().registry[0].history.length,0);assert.equal(s.catalog().meetings[0].refs[0].id,b.id);
+ s.stop();const db=new DatabaseSync(file);assert.equal(db.prepare('PRAGMA foreign_key_check').all().length,0);for(const table of ['audit','operation_receipts','game_revisions','collaborators','viewer_access'])assert.equal(db.prepare('SELECT count(*) AS n FROM '+table+' WHERE session_id=?').get(a.id).n,0);db.close();
+ s=openStore(file);await assert.rejects(s.createNative({creationId:a.id,settings}),/excluído/);
+ const preview=s.backupPreview(backup,'copy');const imported=await s.backupImport(backup,'copy',preview.token,randomUUID());assert.equal(s.get(imported.sessions[0]).metrics.completedGames,4);assert.notEqual(imported.sessions[0],a.id);
+});
+test('indicadores do gerenciador reproduzem a PWA, contando histórico e participantes ativos',async t=>{
+ const s=openStore(':memory:');t.after(()=>s.stop());let a=await create(s);a=cmd(s,a,{type:'enroll',list:'Ana\nBia\nCaio\nDavi',columns:[]});
+ assert.deepEqual(a.metrics,{participants:4,completedRounds:0,roundLimit:2,completedGames:0,pending:0});
+ a=cmd(s,a,{type:'generate'});a=cmd(s,a,{type:'result',round:1,game:0,result:'1-0'});assert.deepEqual(a.metrics,{participants:4,completedRounds:0,roundLimit:2,completedGames:1,pending:1});
+ a=cmd(s,a,{type:'result',round:1,game:1,result:'0-1'});a=cmd(s,a,{type:'generate'});const tournament=B.parse(s.exportData(a.id,'backup')).events[0];
+ assert.equal(a.metrics.completedRounds,tournament.rounds.filter(E.roundDone).length);assert.equal(a.metrics.completedGames,2);assert.equal(a.metrics.pending,2);
+ const viewer=s.viewer(a.id,a.revision,true);assert.equal(s.view(viewer.token).metrics,undefined);
+});
+test('exclusão HTTP exige administrador, CSRF e confirmação; LAN não acessa',async t=>{
+ const s=openStore(':memory:'),secret='b'.repeat(64),admin=createServer(s,{adminSecret:secret}),lan=createServer(s,{admin:false});
+ t.after(async()=>{await Promise.all([admin,lan].map(x=>new Promise(r=>{x.close(r);x.closeAllConnections();})));s.stop();});
+ await Promise.all([admin,lan].map(x=>new Promise(r=>x.listen(0,'127.0.0.1',r))));
+ const base=x=>'http://127.0.0.1:'+x.address().port,a=base(admin),l=base(lan),Cookie='ck_mobile_admin='+secret,csrf=(await(await fetch(a+'/api/v1/config',{headers:{Cookie}})).json()).csrf,x=await create(s);
+ const endpoint='/api/v1/sessions/'+x.id+'/delete',headers={Cookie,Origin:a,'X-ChessKing-CSRF':csrf,'Content-Type':'application/json'};
+ const post=(url,h,confirmation='EXCLUIR')=>fetch(url+endpoint,{method:'POST',headers:h,body:JSON.stringify({revision:x.revision,confirmation})});
+ assert.equal((await post(l,{...headers,Origin:l})).status,403);assert.equal((await post(a,{...headers,'X-ChessKing-CSRF':'x'})).status,403);assert.equal((await post(a,headers,'x')).status,400);assert.equal(s.list().length,1);
+ assert.equal((await post(a,headers)).status,200);assert.equal(s.list().length,0);assert.equal((await post(a,headers)).status,404);
+});
+test('modo simples mantém três abas e um atalho Ajustes; rotas secundárias continuam disponíveis',()=>{
+ const root=path.resolve(__dirname,'../..'),read=p=>fs.readFileSync(path.join(root,p),'utf8'),h=read('server/host/frontend/index.html'),ui=read('server/host/frontend/app.js'),css=read('server/host/frontend/style.css');
+ assert.equal((h.match(/id="quick-settings"/g)||[]).length,1);assert(!h.includes('id="quick-data"'));assert(!h.includes('id="choose-tournament"'));assert.match(css,/\.host-organizer \.utility-tabs\{display:none\}/);assert.match(css,/box-shadow:inset 0 -3px var\(--accent\)/);
+ assert.match(ui,/link\('data','Dados e backups'\)/);assert.match(ui,/btn\('Excluir torneio'/);assert.match(ui,/workspace\.select\('sessions'\)/);
+ assert.match(read('core/app.js'),/b\.dataset\.tab==='settings'\|\|!U\.visible/);
+});

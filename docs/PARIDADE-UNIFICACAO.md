@@ -2,6 +2,10 @@
 
 Base auditada: código entregue pelo mantenedor em ChessKing v3.5.3. A hospedagem móvel, SQLite e a alternância Local/LAN foram aprovadas em aparelho pelo mantenedor. A aprovação não implica paridade das interfaces. A PWA é a referência funcional e visual; as funções adicionais do Host não podem ser perdidas.
 
+## Progresso da v3.5.9
+
+O mantenedor testou a v3.5.8 e confirmou funcionamento. As capturas de PWA, Windows e Android evidenciaram os atalhos redundantes, métricas diferentes e a barra nativa Android destoante. A revisão v3.5.9 concentra as ferramentas em Ajustes, aproxima as abas, métricas e cartões da referência PWA e introduz a exclusão justificada anteriormente ausente. O procedimento é protegido por confirmação, revisão, vínculos, acessos e fila; o arquivo reversível continua oferecido. Não há alteração de autoridade dos provedores, nem implementação Live. Aceite visual/físico da revisão ainda pendente.
+
 ## Progresso da v3.5.8 — candidata a homologação
 
 O mantenedor autorizou seguir e reservou os testes físicos para depois. A coluna SQLite `archived_at` é aditiva; o arquivo é reversível e exclusivo de sessões encerradas. As operações incrementam revisão, são auditadas e não restauram acessos. Torneios arquivados permanecem nas agregações, histórico, rating, eventos e backups de competição/catálogo. O marcador é interno ao Host, não faz parte do formato JSON portátil. Na importação, cópias novas recebem sessão própria; o JSON não restaura credenciais, trilha operacional nem estado de arquivo. Excluir permanentemente ou substituir o banco não foi implementado; a PWA conserva seu fluxo de exclusão local, uma diferença deliberada a validar pelo mantenedor.

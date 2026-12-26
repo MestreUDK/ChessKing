@@ -1,6 +1,6 @@
 # ChessKing Desktop — Windows x64 (v3.4.4)
 
-A edição Windows aprovada é a v3.4.4. O código compartilhado indica 3.5.8 e avança na paridade com a PWA. O Windows v3.4.4 continua sendo a distribuição estável; para testar a atualização, compile manualmente o Windows x64 e use o instalador v3.5.8 com backup prévio. Não é necessário publicar uma Release a cada incremento. Consulte PARIDADE-UNIFICACAO.md.
+A edição Windows aprovada é a v3.4.4. O código compartilhado indica 3.5.9 e avança na paridade com a PWA. O Windows v3.4.4 continua sendo a distribuição estável; para testar a atualização, compile manualmente o Windows x64 e use o instalador v3.5.9 com backup prévio. Não é necessário publicar uma Release a cada incremento. Consulte PARIDADE-UNIFICACAO.md.
 
 ## Escolher a edição
 

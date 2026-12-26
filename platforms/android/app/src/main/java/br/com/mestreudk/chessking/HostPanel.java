@@ -59,22 +59,24 @@ final class HostPanel {
     void open(){
         if(panel!=null){local.setVisibility(View.GONE);panel.setVisibility(View.VISIBLE);return;}
         if(!available()){notice("Este APK não inclui o runtime Host. Use a edição Host para ter o Gerenciador unificado.");return;}
-        panel=new LinearLayout(activity);panel.setOrientation(LinearLayout.VERTICAL);panel.setBackgroundColor(android.graphics.Color.WHITE);
+        panel=new LinearLayout(activity);panel.setOrientation(LinearLayout.VERTICAL);panel.setBackgroundColor(0xff152c27);
         LinearLayout bar=new LinearLayout(activity);
-        bar.addView(button("Início",()->{if(!busy&&admin!=null&&!MobileHostRuntime.ORIGIN.concat("/").equals(admin.getUrl()))ready(()->admin.loadUrl(MobileHostRuntime.ORIGIN+"/"));}));
-        bar.addView(button("Rede",this::networkMenu));bar.addView(button("Dados antigos",this::legacyMenu));
-        panel.addView(bar);status=new TextView(activity);panel.addView(status);
+        bar.setGravity(android.view.Gravity.END);
+        Button tools=button("Rede e ferramentas ▾",this::networkMenu);tools.setTextColor(0xffeaf2ec);tools.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff25433a));bar.addView(tools);
+        panel.addView(bar);status=new TextView(activity);status.setTextColor(0xffd5e7c7);panel.addView(status);
         root.addView(panel,new FrameLayout.LayoutParams(-1,-1));local.setVisibility(View.GONE);
         start(null);
     }
     private void networkMenu(){
         if(busy){notice("Aguarde a operação em andamento.");return;}
         if(admin==null){start(null);return;}
-        String[] options={activeIp==null?"Ativar Host na rede":"Desativar rede (continuar Local)","Conectar a outro Host","Imprimir / salvar PDF","Recarregar painel"};
+        String[] options={activeIp==null?"Ativar Host na rede":"Desativar rede (continuar Local)","Conectar a outro Host","Imprimir / salvar PDF","Recarregar painel","Voltar ao início","Dados antigos"};
         prompt=new AlertDialog.Builder(activity).setTitle("Rede e ferramentas").setItems(options,(d,i)->{
             if(i==0){if(activeIp==null)chooseNetwork();else confirmChange(null);}
             else if(i==1)activity.openRemoteHost();
             else if(i==2&&admin!=null&&page(admin.getUrl()))activity.printHost(admin);
+            else if(i==4){if(admin!=null&&!MobileHostRuntime.ORIGIN.concat("/").equals(admin.getUrl()))ready(()->admin.loadUrl(MobileHostRuntime.ORIGIN+"/"));}
+            else if(i==5)legacyMenu();
             else if(i==3)new AlertDialog.Builder(activity).setTitle("Recarregar painel?").setMessage("Seleções ainda não salvas podem ser descartadas. As operações confirmadas permanecem no banco.").setNegativeButton("Cancelar",null).setPositiveButton("Recarregar",(dialog,w)->{if(!busy&&admin!=null)admin.loadUrl(MobileHostRuntime.ORIGIN+"/");}).show();
         }).setNegativeButton("Cancelar",null).create();prompt.show();
     }
@@ -100,7 +102,7 @@ final class HostPanel {
     private void notice(String text){if(!destroyed)new AlertDialog.Builder(activity).setTitle("ChessKing").setMessage(text).setPositiveButton("OK",null).show();}
     private Button button(String label,Runnable action){Button b=new Button(activity);b.setAllCaps(false);b.setText(label);b.setOnClickListener(v->action.run());return b;}
     private void start(String ip){
-        if(busy||destroyed)return;busy=true;generation++;handler.removeCallbacks(monitor);closeAdmin();status.setText("Preparando Gerenciador…");
+        if(busy||destroyed)return;busy=true;generation++;handler.removeCallbacks(monitor);closeAdmin();setStatus("Preparando Gerenciador…");
         worker.submit(()->{
             try{
                 if(!runtime.stop())throw new IOException("O servidor anterior ainda está ativo. Tente novamente.");
@@ -110,10 +112,11 @@ final class HostPanel {
                 if(ip!=null&&runtime.stop()){
                     try{String key=runtime.start(null);handler.post(()->{if(destroyed)return;activeIp=null;credential=key;openAdmin();notice("Falha ao ativar rede. Gerenciador restaurado em modo Local.");});return;}catch(Exception ignored){}
                 }
-                handler.post(()->{if(destroyed)return;busy=false;activeIp=null;activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);status.setText("Gerenciador indisponível. Toque Rede para tentar novamente.");notice(e.getMessage());});
+                handler.post(()->{if(destroyed)return;busy=false;activeIp=null;activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);setStatus("Gerenciador indisponível. Toque Rede para tentar novamente.");notice(e.getMessage());});
             }
         });
     }
+    private void setStatus(String text){if(status==null)return;status.setText(text);status.setVisibility(text.equals(modeLabel())?View.GONE:View.VISIBLE);}
     private String modeLabel(){return activeIp==null?"Local · SQLite · rede desativada":"Host ativo · http://"+activeIp+":8081";}
     private void legacyMenu(){
         if(busy){notice("Aguarde a operação em andamento.");return;}
@@ -124,7 +127,7 @@ final class HostPanel {
     }
     private void migrationBusy(boolean value){
         busy=value;if(admin!=null)admin.setVisibility(value?View.INVISIBLE:View.VISIBLE);
-        status.setText(value?"Processando migração…":modeLabel());
+        setStatus(value?"Processando migração…":modeLabel());
     }
     private void previewLegacy(){
         migrationBusy(true);final String key=credential;
@@ -169,7 +172,7 @@ final class HostPanel {
         // HttpOnly cookie authenticates every HTTP request on the private loopback port.
         cm.setCookie(MobileHostRuntime.ORIGIN,"ck_mobile_admin="+credential+"; Path=/; HttpOnly; SameSite=Strict",ok->{
             if(destroyed||panel==null)return;
-            if(!ok){worker.submit(()->runtime.stop());busy=false;status.setText("Falha de autenticação. Toque Rede para tentar novamente.");notice("Não foi possível autenticar o painel local.");return;}
+            if(!ok){worker.submit(()->runtime.stop());busy=false;setStatus("Falha de autenticação. Toque Rede para tentar novamente.");notice("Não foi possível autenticar o painel local.");return;}
             admin=new WebView(activity);
             WebSettings s=admin.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);
             s.setAllowFileAccess(false);s.setAllowContentAccess(true);s.setAllowFileAccessFromFileURLs(false);s.setAllowUniversalAccessFromFileURLs(false);
@@ -187,13 +190,13 @@ final class HostPanel {
                     return new WebResourceResponse("text/plain","UTF-8",403,"Forbidden",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
                 }
                 @Override public void onReceivedSslError(WebView w,SslErrorHandler h,SslError e){h.cancel();}
-                @Override public void onReceivedError(WebView w,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame()&&status!=null)status.setText("Host indisponível. Confira a rede e reinicie quando necessário.");}
+                @Override public void onReceivedError(WebView w,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame()&&status!=null)setStatus("Host indisponível. Confira a rede e reinicie quando necessário.");}
             });
             admin.setWebChromeClient(new WebChromeClient(){
                 @Override public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> cb,FileChooserParams params){return activity.chooseFile(cb,page(w.getUrl()));}
             });
             admin.setDownloadListener((url,agent,disposition,mime,len)->{if(download(url))export(url,disposition);else notice("Formato de exportação não autorizado. Use os botões do ChessKing.");});
-            panel.addView(admin,new LinearLayout.LayoutParams(-1,0,1));busy=false;status.setText(modeLabel());
+            panel.addView(admin,new LinearLayout.LayoutParams(-1,0,1));busy=false;setStatus(modeLabel());
             if(activeIp!=null)activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);else activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             admin.loadUrl(MobileHostRuntime.ORIGIN+"/");
             handler.postDelayed(monitor,2500);
@@ -205,8 +208,8 @@ final class HostPanel {
         worker.submit(()->{boolean live=runtime.running();handler.post(()->{
             if(destroyed||panel==null||runGeneration!=generation)return;if(busy){handler.postDelayed(this,2500);return;}
             if(!live){start(null);notice("O runtime parou. Tentando recuperar o Gerenciador Local.");}
-            else if(activeIp!=null&&!MobileHostRuntime.addresses(activity).contains(activeIp)){status.setText("Endereço da rede mudou ou caiu. Retorne à mesma rede ou pare e reinicie o Host.");handler.postDelayed(this,2500);}
-            else{status.setText(modeLabel());handler.postDelayed(this,2500);}
+            else if(activeIp!=null&&!MobileHostRuntime.addresses(activity).contains(activeIp)){setStatus("Endereço da rede mudou ou caiu. Retorne à mesma rede ou pare e reinicie o Host.");handler.postDelayed(this,2500);}
+            else{setStatus(modeLabel());handler.postDelayed(this,2500);}
         });});
     }};
     private void export(String url,String disposition){
@@ -237,10 +240,10 @@ final class HostPanel {
             .setNegativeButton("Cancelar",null).setPositiveButton("Sair",(d,w)->shutdown()).show());
     }
     private void shutdown(){
-        if(busy)return;busy=true;generation++;handler.removeCallbacks(monitor);closeAdmin();status.setText("Encerrando Gerenciador…");
+        if(busy)return;busy=true;generation++;handler.removeCallbacks(monitor);closeAdmin();setStatus("Encerrando Gerenciador…");
         worker.submit(()->{boolean stopped=runtime.stop();handler.post(()->{
             if(destroyed)return;busy=false;
-            if(stopped)activity.finish();else{status.setText("Servidor ainda ativo. Tente novamente.");notice("Não foi possível encerrar o servidor com segurança.");}
+            if(stopped)activity.finish();else{setStatus("Servidor ainda ativo. Tente novamente.");notice("Não foi possível encerrar o servidor com segurança.");}
         });});
     }
     WebView managerView(){return admin;}
