@@ -2,7 +2,7 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 3.5.5 · Android experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 3.5.6 · Android experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. O modo Local funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. O Host opcional usa Node.js e SQLite na rede local. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
 
@@ -15,6 +15,15 @@ O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pens
 A v3.2.1 introduz o contrato de provedores compartilhado, já usado pelo editor Local e pelos painéis Host, árbitro e Display. Veja [protocolo](docs/PROTOCOLO.md).
 
 O modo Simples/Avançado é independente do ambiente de trabalho. A criação direta de torneios individuais e por equipes e os primeiros módulos avançados estão disponíveis. O Desktop e a edição Android Host oferecem o Gerenciador único para operação individual e colaboração; a PWA e a edição Android Cliente permanecem independentes. Não exponha o Host à internet; use rede privada confiável, pois o HTTP da LAN não é criptografado.
+
+## Novidades da v3.5.6 — rodadas, classificação e arbitragem
+- Consulta de rodadas individuais anteriores na aba Rodadas, com mesas, folgas, avanços, avisos e conferência. O editor da rodada atual mantém os controles e seleções locais; correções históricas continuam submetidas às regras do servidor.
+- Pesquisa na classificação e tabela cruzada em tela, com o mesmo modelo da PWA e CSV existente.
+- Quadro visual compartilhado com a PWA, com intervalos de rodadas, paginação e rolagem; não projeta confrontos ainda não gerados.
+- Diagnóstico administrativo de arbitragem com totais e filtros de tipo, rodada e texto, sem alteração de dados.
+- Premiações: filtros por grupo/premiados, indicação de prévia ou resultado final, edição da ordem dos grupos e colunas dos relatórios em Ajustes.
+- Runtime, banco, assinatura e workflows manuais preservados. Testes Node/HTTP executados; homologação visual e física ainda pendente.
+- Exportações PNG/SVG, impressão e demais módulos serão revisados na v3.5.7, bem como a navegação histórica coletiva.
 
 ## Novidades da v3.5.5 — interface e participantes
 

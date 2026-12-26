@@ -82,3 +82,21 @@ test('perfil do cadastro usa histórico e cálculo de rating compartilhados',asy
  let reg=s.catalog().registry[0];assert.equal(reg.events,0);assert.equal(reg.history.length,1);assert.equal(reg.history[0].counted,false);
  cmd({type:'result',round:1,game:0,result:'1-0'});reg=s.catalog().registry[0];assert.equal(reg.events,1);assert.equal(reg.played,1);assert.equal(reg.history[0].counted,true);
 });
+
+test('consulta histórica, diagnóstico e tabela cruzada compartilham os dados confirmados sem editar rodadas',async t=>{
+ const U=require('../../core/interface'),s=openStore(':memory:');t.after(()=>s.stop());let x=await s.createNative({creationId:randomUUID(),settings:{...creation,format:'rr'}});
+ const cmd=c=>x=s.command(x.id,x.revision,c,randomUUID().replaceAll('-',''));
+ cmd({type:'enroll',list:'Ana\nBeto\nCris',columns:[]});cmd({type:'generate'});
+ for(const g of x.games.filter(g=>g.black))cmd({type:'result',round:1,game:g.game,result:'1F-0F'});
+ cmd({type:'review',round:1});cmd({type:'generate'});
+ const admin=s.get(x.id),tournament=B.parse(s.exportData(x.id,'backup')).events[0],model=U.cross(tournament,E);
+ assert.equal(admin.history.length,2);assert.equal(admin.history[0].reviewed,true);assert.equal(admin.history[1].complete,false);
+ assert(admin.history[0].games.some(g=>g.table==='Folga'&&g.result==='BYE'));
+ assert(admin.history[0].games.some(g=>g.table==='1'&&g.result==='1F-0F'));
+ assert(admin.diagnostic.pending>0);assert.equal(admin.diagnostic.confirmed,1);
+ assert.deepEqual(model.headers,['#','Jogador','R1','R2','Pts']);
+ assert(model.rows.some(p=>p.cells[0].endsWith('F')));assert(model.rows.some(p=>p.cells[0].startsWith('BYE')));assert(model.rows.some(p=>p.cells[1].endsWith('?')));
+ assert.match(U.board(tournament,E,1,2).svg,/Rodadas 1–2/);
+ assert.equal(s.get(x.id).revision,admin.revision);
+ const share=s.viewer(x.id,x.revision,true);assert.equal(s.view(share.token).diagnostic,undefined);assert.equal(s.view(share.token).history,undefined);
+});

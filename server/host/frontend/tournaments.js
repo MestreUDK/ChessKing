@@ -147,7 +147,7 @@ function renderSettings(s,send){
  const box=$('settings-content');box.replaceChildren(el('h2','Ajustes do torneio'));
  if(s.kind!=='individual'){box.append(el('p','Sistema coletivo · '+s.settings.boards+' tabuleiros · '+s.settings.limit+' rodadas.'));return;}
  const q=s.settings;
- box.append(el('p',s.format+' · '+q.limit+' rodadas · Folga: '+q.byePoints+' · K: '+q.k),el('p','Desempates: '+(q.tieOrder.map(k=>ChessEngine.CRITERIA[k].label).join(' → ')||'Sem critérios adicionais')),el('p','Modelo: '+q.tieModel+' · Conferência obrigatória: '+(q.required?'sim':'não')));
+ box.append(el('p',s.format+' · '+q.limit+' rodadas · Folga: '+q.byePoints+' · K: '+q.k),el('p','Desempates: '+(q.tieOrder.map(k=>ChessEngine.CRITERIA[k].label).join(' → ')||'Sem critérios adicionais')),el('p','Modelo: '+(q.tieModel==='fide2026'?'Avançado — referência FIDE 2026':'Legado')+' · Conferência obrigatória: '+(q.required?'sim':'não')),el('p','Cor inicial: '+(q.firstWhite?'brancas':'pretas')+' · Colunas dos relatórios: '+(q.reportColumns.map(k=>ChessCategories.COLUMNS[k]).join(', ')||'somente essenciais')));
  if(s.state!=='active')return;
  box.append(btn('Regras e desempates',()=>{
   const ed=editor('Regras e desempates','Salvar',(f,d)=>{

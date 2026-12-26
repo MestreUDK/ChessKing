@@ -2,6 +2,12 @@
 
 Base auditada: código entregue pelo mantenedor em ChessKing v3.5.3. A hospedagem móvel, SQLite e a alternância Local/LAN foram aprovadas em aparelho pelo mantenedor. A aprovação não implica paridade das interfaces. A PWA é a referência funcional e visual; as funções adicionais do Host não podem ser perdidas.
 
+## Progresso da v3.5.6
+
+O mantenedor aprovou a v3.5.5 no Android e decidiu concentrar a homologação Windows no final da paridade. Nesta etapa, o gerenciador passou a oferecer seleção de rodadas individuais anteriores sem desmontar o editor atual, consulta da tabela cruzada com modelo comum, quadro visual com intervalos, pesquisa na classificação, diagnóstico administrativo com filtros e melhorias nos grupos de premiação (ordem, filtros e indicação de resultado final/prévia). O servidor continua sendo autoridade de resultados, revisões, permissões e SQLite. O diagnóstico não é exposto aos espectadores/árbitros.
+
+Pendências explícitas: navegação histórica coletiva, exportação visual PNG/SVG e impressão no gerenciador instalado, equivalência detalhada de colunas de premiação e demais módulos/exportações/backup na v3.5.7; validação visual e física em Android e Windows. O teste de navegador local não foi executado por ausência do binário Chromium. Não considerar a paridade concluída.
+
 ## Progresso da v3.5.5
 
 A v3.5.4 foi testada e aprovada pelo mantenedor. A v3.5.5 acrescenta a base visual: paleta CSS única (assets/css/theme.css), seletor de torneio, métricas, três abas principais e linha de utilidades, mantendo avisos e fila. A preferência de modos reutiliza ChessInterface, com personalização de módulos já suportados. Perfil do participante usa ChessTournament.playerProfile, compartilhado com a PWA, e perfil permanente consulta as mesmas estatísticas de ChessRegistry. A edição após início mantém Elo original, ID, vínculo e partidas; a folga individual usa o comando transacional de disponibilidade. Os testes Node/HTTP foram executados; renderização no navegador local não foi possível por ausência do executável Chromium. O aceite visual/físico permanece obrigatório. A tabela abaixo é o inventário histórico da base v3.5.3, não o status atual de todas as funcionalidades.

@@ -43,4 +43,12 @@ function board(t,E,from=1,to=t.rounds.length){
  for(const c of cards){svg+=tx(c.x,top+offset-20,'Rodada '+c.r.no+(c.stage?' · '+(c.stage.length>26?'Etapas da chave':c.stage):''),15,'#17684f',700);for(const a of c.items){svg+=rect(a.x,a.y,a.w,a.h,'#ffffff','#cbdad0');svg+=texts(a.x+12,a.y+22,a.head,13,'#52695d',700,17);for(const p of a.players){svg+=rect(a.x+9,p.y,a.w-18,p.h,p.mark?'#dceee0':'#f0f4f0');svg+=texts(a.x+16,p.y+18,p.lines,14,'#18382d',p.mark?700:400,17);}svg+=texts(a.x+12,a.footY+12,a.foot,13,a.g.result?'#17684f':'#7a562b',700,16);}}
  svg+=texts(pad,maxY+16,footer,13,'#345a46',700,16);svg+=tx(pad,maxY+39+(footer.length-1)*16,'ChessKing · somente rodadas geradas',11,'#52695d');svg+='</svg>';return {svg,width,height,from:rounds[0].no,to:rounds.at(-1).no};
 }
-return {CORE,OPTIONAL,normalize,visible,board,csv};});
+// Same read-only cross table model for PWA and installed organizer.
+function cross(t,E){
+ const rows=E.standings(t),pos=new Map(rows.map((p,i)=>[p.id,i+1]));
+ const fmt=n=>Number(n).toLocaleString('pt-BR',{maximumFractionDigits:2});
+ return {headers:['#','Jogador',...t.rounds.map(r=>'R'+r.no),'Pts'],rows:rows.map((p,i)=>({
+  id:p.id,position:i+1,name:p.name,cells:t.rounds.map(r=>{const c=p.cells.find(c=>c.round===r.no);return !c?'—':!c.opp?(c.byeKind==='requested'?'FS ':'BYE ')+fmt(c.points):`${pos.get(c.opp)}${c.color} · ${c.points==null?'?':fmt(c.points)}${c.result?.includes('F')?'F':''}`;}),points:fmt(p.points)
+ }))};
+}
+return {CORE,OPTIONAL,normalize,visible,board,csv,cross};});

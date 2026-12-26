@@ -97,3 +97,13 @@ header{background:#152c27;color:#f5f7ef;padding:14px max(18px,calc((100vw - 1100
  .host-organizer #manager-select{flex:1;min-width:0}
  .host-organizer #manager-metrics .profile-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Shared organizer reports: readable on phone without shrinking the round columns. */
+#round-browser,#rank-tools{margin-bottom:.75rem}
+#round-history{min-width:0}
+#rank-tools input[type=search]{flex:1;min-width:0}
+dialog.wide-report{width:min(96vw,1100px)}
+.board-preview{overflow:auto;max-height:60vh;border:1px solid var(--line);border-radius:8px;background:#f3f6f2;overscroll-behavior:contain}
+.board-preview svg{display:block;max-width:none;height:auto}
+.award-winner td:first-child,.award-winner td:nth-child(4){font-weight:700;color:var(--accent)}
+@media(max-width:480px){dialog.wide-report{width:96vw;padding:.7rem}#round-browser .host-field{flex:1;min-width:0}#round-browser select{width:100%}}
