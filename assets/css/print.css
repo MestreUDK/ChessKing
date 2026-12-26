@@ -1,0 +1,23 @@
+/* ChessKing — neutral, legible paper output across platforms. */
+@media print {
+ @page { margin: 12mm; }
+ html,html[data-theme=dark],:root {color-scheme:light;--bg:#fff;--panel:#fff;--ink:#000;--fg:#000;--muted:#444;--line:#bbb;--soft:#eee;--accent:#000;--shadow:none}
+ body {background:#fff!important;color:#000!important; font-size:11pt!important}
+ header,footer {position:static!important; color:#000!important;background:#fff!important}
+ .table-wrap {overflow:visible!important;max-height:none!important}
+ table {width:100%;border-collapse:collapse} th,td {position:static!important; background:#fff!important;color:#000!important}
+ thead {display:table-header-group} tr {break-inside:avoid}
+ h2,h3,h4 {break-after:avoid}
+ .host-organizer .mode-bar,.host-organizer .workspace-bar,.host-organizer #manager-shortcuts,.host-organizer #backup-reminder,.host-organizer #sync,.host-organizer #round-actions,.host-organizer #rank-tools,.host-organizer #round-browser,.host-organizer .top-actions,.host-organizer button,.host-organizer input,.host-organizer select,.host-organizer textarea,.host-organizer a.button,.host-organizer a[download],.host-organizer .notice-line {display:none!important}
+ .host-organizer main,.host-organizer section {width:100%!important;max-width:none!important;margin:0!important;padding:0!important;box-shadow:none!important;border:0!important;background:#fff!important}
+ .host-organizer header {display:flex!important;border-bottom:1px solid #bbb!important;padding:0 0 8px!important}
+ .host-organizer [hidden] {display:none!important}
+ .host-organizer #standings tr[hidden] {display:table-row!important}
+ .host-organizer #standings tr td button.profile-link,.host-organizer #standings tr td button {display:inline!important;border:0!important;background:transparent!important;color:#000!important;padding:0!important}
+ .host-organizer #content .game[hidden] {display:block!important}
+ .host-organizer .game,.host-organizer .metric {break-inside:avoid;box-shadow:none!important}
+ .host-organizer:has(dialog[open]) > :not(dialog[open]) {display:none!important}
+ .host-organizer dialog[open] {position:static!important;inset:auto!important;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;overflow:visible!important;border:0!important;padding:0!important;margin:0!important;background:#fff!important;color:#000!important}
+ .host-organizer dialog[open]::backdrop {display:none}
+ .host-organizer.print-selection #meetings-content > :not(.print-target) {display:none!important}
+}

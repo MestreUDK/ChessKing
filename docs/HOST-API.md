@@ -160,3 +160,7 @@ Comandos administrativos, restritos ao organizador e à sessão ativa (revisão 
 - `{type:"teamUndo",round,confirm:true}`: remove a última rodada coletiva indicada.
 - Ambos invalidam revisões de partidas para prevenir aplicação de seleções obsoletas. A fila local impede operação de rodada enquanto houver tentativa pendente. Os comandos são auditados e não são concedidos aos árbitros LAN.
 - CSV de classificação coletiva inclui posição, equipe, PC, PT, V, E, D, BH e folgas. CSV individual/tabuleiro usa ChessTeams.individualRows, consultando backup confirmado via acesso administrativo.
+
+## Final Pré-Live v3.5.11
+- `POST /api/v1/catalog/command`: comando `allocateMeeting` com `id` do evento, revisão e UUID de operação conforme contrato do catálogo. Calcula blocos de mesas com o estado confirmado; recibo idempotente, conflito 409 para revisão desatualizada.
+- `GET /api/v1/catalog/backup-status`: somente administração; `hasData` indica acervo/cadastro/eventos e `fingerprint` indica revisão do catálogo e sessões. Não confirma que um download foi gravado. O lembrete é local à interface, com confirmação manual após conferir o JSON e contagem das mudanças observadas, não de todas as transações.

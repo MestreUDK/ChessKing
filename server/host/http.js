@@ -73,6 +73,7 @@ function createServer(store,{admin=true,lanPort=null,lanAddress=null,adminSecret
   if(method==='GET'&&admin&&p.startsWith('/reports/')&&serveLocal(res,p,'/reports/'))return;
   if(method==='GET'&&admin&&p==='/host-core/engine.js')return send(res,200,fs.readFileSync(path.join(project,'core/engine.js')),'text/javascript; charset=utf-8');
   if(method==='GET'&&admin&&p==='/host-core/tournament.js')return send(res,200,fs.readFileSync(path.join(project,'core/tournament.js')),'text/javascript; charset=utf-8');
+  if(method==='GET'&&p==='/print.css')return send(res,200,fs.readFileSync(path.join(project,'assets/css/print.css')),'text/css; charset=utf-8');
   if(method==='GET'&&p==='/theme.css')return send(res,200,fs.readFileSync(path.join(project,'assets/css/theme.css')),'text/css; charset=utf-8');
   if(method==='GET'&&p==='/providers.js')return send(res,200,fs.readFileSync(path.join(__dirname,'../../modules/connectivity/providers.js')),'text/javascript; charset=utf-8');
   if(method==='GET'&&Object.hasOwn(staticFiles,p)&&(!admin?!['/app.js','/tournaments.js','/advanced.js','/import-sources.js'].includes(p):!['/viewer.js','/arbiter.js'].includes(p)))return file(res,...staticFiles[p]);
@@ -96,6 +97,7 @@ function createServer(store,{admin=true,lanPort=null,lanAddress=null,adminSecret
 
   if(method==='GET'&&p==='/api/v1/config')return send(res,200,{csrf,lanEnabled:!!lanPort,lan:lanPort?lanIps().map(ip=>`http://${ip}:${lanPort}`):[],...(adminSecret!==null?{mobile:true}:{})});
   if(method==='GET'&&p==='/api/v1/catalog')return send(res,200,store.catalog());
+  if(method==='GET'&&p==='/api/v1/catalog/backup-status')return send(res,200,store.backupStatus());
   if(method==='GET'&&p==='/api/v1/catalog/data')return send(res,200,store.catalogData());
   if(method==='GET'&&p==='/api/v1/catalog/meeting-backup'){const d=store.catalogData(),g=d.meetings?.find(x=>x.id===u.searchParams.get('event'));if(!g)throw new HostError('Evento não encontrado.',404);const data=B.meetingEnvelope(d,g);B.parse(JSON.stringify(data));return send(res,200,data,'application/json; charset=utf-8',{'Content-Disposition':'attachment; filename="ChessKing-evento-backup.json"'});}
   if(method==='GET'&&p==='/api/v1/catalog/backup')return send(res,200,store.catalogData(),'application/json; charset=utf-8',{'Content-Disposition':'attachment; filename="ChessKing-Host-competicoes.json"'});

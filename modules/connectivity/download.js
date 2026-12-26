@@ -21,6 +21,6 @@ async function png(snapshot){
  const canvas=document.createElement('canvas');canvas.width=snapshot.width;canvas.height=snapshot.height;const ctx=canvas.getContext('2d');if(!ctx)throw Error('PNG indisponível.');ctx.drawImage(img,0,0);const blob=await new Promise(ok=>canvas.toBlob(ok,'image/png'));if(!blob)throw Error('PNG indisponível.');return blob;
  }finally{URL.revokeObjectURL(url);}
 }
-async function print(){try{if(root.ChessKingNative?.printPage){root.ChessKingNative.printPage();return;}if(location.pathname.startsWith('/reports/')){const r=await fetch('/api/v1/config',{cache:'no-store'});if(!r.ok)throw Error('Gerenciador indisponível.');if((await r.json()).mobile){const a=document.createElement('a');a.href='/print';document.body.append(a);a.click();a.remove();return;}}root.print();}catch(e){alert(e.message);}}
+async function print(host=false){try{if(root.ChessKingNative?.printPage){root.ChessKingNative.printPage();return;}if(host||location.pathname.startsWith('/reports/')){const r=await fetch('/api/v1/config',{cache:'no-store'});if(!r.ok)throw Error('Gerenciador indisponível.');if((await r.json()).mobile){const a=document.createElement('a');a.href='/print';document.body.append(a);a.click();a.remove();return;}}root.print();}catch(e){alert(e.message);}}
 root.ChessDownload={save,png,print};
 })(globalThis);

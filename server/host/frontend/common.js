@@ -29,9 +29,9 @@ function newOperationId(){return Array.from(crypto.getRandomValues(new Uint8Arra
 // A successful receipt is the only automatic removal; definitive rejection is
 // retained for explicit reconciliation. The exact body is never rebased.
 function queueStorage(){try{return window.localStorage;}catch{return null;}}
-function createCommandSender({send,storage,scope=null,onPending=()=>{},isOnline=()=>true,now=()=>Date.now()}){
+function createCommandSender({send,storage,scope=null,onPending=()=>{},isOnline=()=>true,now=()=>Date.now(),authority=null}){
  let sending=null,activeScope=scope,available=true;
- const root='chessking-host-outbox-v1:',prefix=()=>root+activeScope+':',idPattern=/^[a-f0-9]{32}$/;
+ const root=authority===null?'chessking-host-outbox-v1:':ChessProviders.queueNamespace('live',authority),prefix=()=>root+activeScope+':',idPattern=/^[a-f0-9]{32}$/;
  const pathOk=(p,s=activeScope)=>s==='admin'?/^\/sessions\/[0-9a-f-]{36}\/command$/.test(p):/^arbiter-[0-9a-f-]{36}$/.test(s||'')&&p==='/arbiter/command';
  function read(){if(!activeScope)return [];try{const jobs=[];for(let i=0;i<storage.length;i++){const k=storage.key(i);if(!k?.startsWith(prefix()))continue;const j=JSON.parse(storage.getItem(k));const b=JSON.parse(j.body);if(j.scope!==activeScope||!idPattern.test(j.id)||k!==prefix()+j.id||!pathOk(j.path)||b.operationId!==j.id||!Number.isSafeInteger(b.revision)||!b.command||typeof b.command.type!=='string'||!['pending','blocked'].includes(j.state))throw Error('Registro inválido');jobs.push(j);}available=true;return jobs.sort((a,b)=>a.created-b.created||a.id.localeCompare(b.id));}catch{available=false;throw Error('Não foi possível ler a fila local. Confira as permissões de armazenamento do navegador.');}}
  const key=j=>root+j.scope+':'+j.id;

@@ -1,5 +1,5 @@
 /* ChessKing — backups locais, validação e planejamento de importação. */
-(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('../../core/engine.js'),require('../players/registry.js'),require('../players/categories.js'),require('../arbitration/arbitration.js'),require('../exchange/exchange.js'),require('../teams/teams.js'),require('../events/events.js'));else root.ChessBackup=factory(root.ChessEngine,root.ChessRegistry,root.ChessCategories,root.ChessArbitration,root.ChessExchange,root.ChessTeams,root.ChessEvents);})(globalThis,function(E,R,C,A,X,T,M){
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('../../core/engine.js'),require('../players/registry.js'),require('../players/categories.js'),require('../arbitration/arbitration.js'),require('../exchange/exchange.js'),require('../teams/teams.js'),require('../events/events.js'),require('../../core/interface.js'));else root.ChessBackup=factory(root.ChessEngine,root.ChessRegistry,root.ChessCategories,root.ChessArbitration,root.ChessExchange,root.ChessTeams,root.ChessEvents,root.ChessInterface);})(globalThis,function(E,R,C,A,X,T,M,U){
 'use strict';
 const clone=x=>JSON.parse(JSON.stringify(x)), bytes=s=>new TextEncoder().encode(s).length;
 const dataKey=db=>JSON.stringify([db.events,db.registry,db.teamEvents??[],db.meetings??[]]);
@@ -29,6 +29,6 @@ function plan(db,d,mode,uid){
 // Compare-and-check protects against an already detected change in another tab.
 // localStorage is not a transactional multi-tab database; avoid simultaneous editors.
 function write(storage,key,next,expectedRaw){const raw=JSON.stringify(next);if(storage.getItem(key)!==expectedRaw)throw Error('Os dados locais mudaram em outra janela. Exporte seu backup e recarregue antes de continuar.');if(raw!==expectedRaw)storage.setItem(key,raw);return raw;}
-function reminder(meta,hasData,now=Date.now()){return hasData&&(!meta.lastFull||meta.changes>=10||now-meta.lastFull>=7*86400000);}
+const reminder=U.backupReminder;
 return {VERSION,MAX_BYTES,bytes,dataKey,validate,parse,envelope,meetingEnvelope,preview,plan,write,reminder};
 });

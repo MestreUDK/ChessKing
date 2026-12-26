@@ -55,3 +55,9 @@ O Live futuro poderá usar o mesmo padrão de consultas e comandos com Supabase 
 Na v3.3.1 o catálogo administrativo utiliza revisão independente e recibos transacionais. A escalação altera a revisão de proteção da rodada inteira. Backups gerais usam JSON v10 e não contêm credenciais ou filas.
 
 A v3.3.2 inclui prévia de backup vinculada às revisões das sessões e catálogo, confirmação atômica e recibo próprio. Comandos manuais de emparceiramento invalidam revisões da rodada. Credenciais e autorização continuam excluídas de backups JSON.
+
+## Consolidação 3.5.11
+
+O motor de operações do Host reside em `modules/connectivity/operations.js` (Node e navegador); o antigo módulo do servidor reexporta o mesmo objeto. Regras, validação e projeção são reutilizáveis; autorização, transações, revisões e recibos continuam sob responsabilidade do servidor. Não executar comandos de um árbitro apenas com base na validação do cliente. A PWA local ainda usa persistência síncrona por snapshot.
+
+`commandEnvelope` valida formato/revisão/identificador/tipo e perfil declarado; não substitui autorização confiável. A fila LAN mantém seu prefixo existente; `queueNamespace('live', authority)` reserva prefixo distinto por projeto e identidade autenticada. Não usar tokens no identificador. Nenhum adaptador Live é ativado. A próxima fase deve validar isolamento, autorização, operação idempotente e consistência em transação no servidor.

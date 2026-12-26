@@ -94,3 +94,7 @@ Não modificar receita do runtime Android, assinatura, workflow manual ou banco 
 ## Auditoria v3.5.10
 
 Consulte [o inventário atualizado de paridade e seus limites](AUDITORIA-PARIDADE-v3.5.10.md). Mantemos o portão de homologação antes do Live; a identidade de código entre os gerenciadores nativos não implica identidade com a PWA.
+
+## Final Pré-Live v3.5.11
+
+Aceites relatados: Android 3.5.10 e Windows 3.5.9. Nesta candidata, eventos, exportações, impressão e avisos recebem revisão final. O gerenciador Windows/Android continua compartilhando a interface Host; PWA mantém seu editor offline existente. Os módulos comuns e contrato de operações reduzem duplicação, mas não equivalem a um único editor universal no código. A migração de apresentação e a adoção do provedor Live serão incrementais. Consulte [homologação final](HOMOLOGACAO-v3.5.11.md).

@@ -2,19 +2,28 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 3.5.10 · Android experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 3.5.11 · Final Pré-Live (candidata) · Android Host experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. O modo Local funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. O Host opcional usa Node.js e SQLite na rede local. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
 
 ## Ambientes de trabalho
 
 - **Local:** abra o site ou `index.html`; armazenamento e recursos offline preservados.
-- **Host:** servidor opcional do mesmo repositório, com criação direta de torneios individuais e coletivos, cadastro, eventos, documentos, estatísticas, inscrições e colaboração. Distribuição portátil `ChessKing-v3.4.4-Windows-x64`, com Node.js e SQLite incorporados, acessível pela janela Desktop ou pelo navegador. Crie diretamente no Host ou importe uma competição preparada na Central de Conectividade. Consulte [Guia do Host](docs/HOST.md) e [migração](docs/HOST-INTEGRACAO.md).
+- **Host:** servidor opcional do mesmo repositório, com criação direta de torneios individuais e coletivos, cadastro, eventos, documentos, estatísticas, inscrições e colaboração. Distribuição portátil `ChessKing-v3.5.11-Windows-x64`, com Node.js e SQLite incorporados, acessível pela janela Desktop ou pelo navegador. Crie diretamente no Host ou importe uma competição preparada na Central de Conectividade. Consulte [Guia do Host](docs/HOST.md) e [migração](docs/HOST-INTEGRACAO.md).
 - **Live:** planejado; não há Supabase ativo nem credenciais nesta versão.
 
 A v3.2.1 introduz o contrato de provedores compartilhado, já usado pelo editor Local e pelos painéis Host, árbitro e Display. Veja [protocolo](docs/PROTOCOLO.md).
 
 O modo Simples/Avançado é independente do ambiente de trabalho. A criação direta de torneios individuais e por equipes e os primeiros módulos avançados estão disponíveis. O Desktop e a edição Android Host oferecem o Gerenciador único para operação individual e colaboração; a PWA e a edição Android Cliente permanecem independentes. Não exponha o Host à internet; use rede privada confiável, pois o HTTP da LAN não é criptografado.
+
+## Novidades da v3.5.11 — consolidação Final Pré-Live
+
+- Numeração automática de mesas em eventos, calculada no catálogo transacional, com acesso ao torneio vinculado e impressão por evento.
+- CSV e tabelas cruzadas compartilhados, com números em formato PT-BR e proteção contra fórmulas em campos de texto.
+- Classificação, rodadas e eventos com impressão/PDF e estilo de papel compartilhado; lembrete de backup geral não bloqueante com confirmação manual do arquivo salvo.
+- Verificação de conferência de todas as rodadas para liberar a próxima; motor de comandos do Host extraído para módulo compartilhável, sem dependência de SQLite ou transporte.
+- Contrato de comandos e namespace reservado para a futura fila Live, separado da LAN. Nenhuma integração remota ou mudança de banco nesta versão.
+- Compilações Android e Windows permanecem exclusivamente manuais; testes continuam automáticos. [Roteiro de homologação final](docs/HOMOLOGACAO-v3.5.11.md).
 
 ## Novidades da v3.5.10 — auditoria de paridade
 
