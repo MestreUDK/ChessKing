@@ -1,4 +1,4 @@
-# ChessKing Android — v3.5.6
+# ChessKing Android — v3.5.7
 
 A edição Android Host abre o Gerenciador relacional SQLite também offline, com rede LAN opcional. A edição Cliente, sem runtime embarcado, mantém o Core clássico offline e o cliente LAN. Ambas funcionam sem GitHub Pages, Termux ou conta. O snapshot JSON do Local clássico permanece no SQLite nativo privado para migração, sem gravações pela edição Host. Android 8.0 (API 26) ou superior, com Android System WebView atualizado.
 
@@ -6,10 +6,10 @@ A edição Android Host abre o Gerenciador relacional SQLite também offline, co
 
 ## Gerar APK pelo GitHub Actions
 
-1. Atualize o repositório com a v3.5.6.
+1. Atualize o repositório com a v3.5.7.
 2. Em Actions, escolha **Compilar ChessKing para Android** → Run workflow. O workflow instala explicitamente o SDK e as ferramentas Android 35; não depende de sdkmanager pré-instalado no runner. As compilações Android e Windows são manuais; somente os testes compartilhados são disparados por commits.
 3. Mantenha incluir_host marcado para gerar a variante experimental Host (ARM64; x86_64 também se marcar testar_emulador). A primeira compilação cross-platform pode demorar bastante; se não conseguir compilar, desmarque incluir_host para gerar o cliente e envie o log da etapa runtime. Se já configurou os quatro secrets de assinatura, use a variante release com a mesma chave da instalação; opcionalmente marque testar_emulador, que executa testes de SQLite, isolamento e carregamento do Core em API 35.
-4. Baixe ChessKing-v3.5.6-Android-Host-release (ou Host-debug, ou Cliente conforme as opções), extraia o arquivo APK e confira SHA256SUMS.txt. Instale no aparelho. O Android pode pedir autorização para instalar a partir da origem escolhida.
+4. Baixe ChessKing-v3.5.7-Android-Host-release (ou Host-debug, ou Cliente conforme as opções), extraia o arquivo APK e confira SHA256SUMS.txt. Instale no aparelho. O Android pode pedir autorização para instalar a partir da origem escolhida.
 5. Não desinstale uma versão que contém torneios sem primeiro exportar backup JSON e validar a cópia fora do aplicativo.
 
 O APK debug é assinado com a chave temporária do runner. Novos builds debug podem ter chaves diferentes e não instalar por cima. Para preservar atualizações contínuas é recomendável configurar a chave permanente **antes de começar a cadastrar dados reais**.
@@ -99,3 +99,7 @@ A validação em emulador opcional executa o binário Node e SQLite; ela não co
 **Segunda correção de compilação v3.5.2:** o log #6 confirmou que cpufeatures passou, mas o linker do gerador de snapshots V8 (mksnapshot) não encontrou as implementações de tratamento de sinais de WebAssembly. A receita aplica ao código upstream verificado uma adaptação que desativa somente a otimização de traps por sinais e o caminho do simulador correspondente, conservando as verificações explícitas de limites do V8. O Host usa JavaScript e SQLite, não depende dessa otimização. O gerador é compilado primeiro; o runtime completo só é empacotado se todas as verificações passarem. O runner do runtime fica fixado em Ubuntu 24.04, e ccache preserva objetos de compilação por ABI mesmo em falhas normais; não há garantia de reaproveitamento de todos os objetos, sobretudo após mudanças de compilador/código. A execução completa e em aparelho permanece pendente. Referência upstream: https://github.com/nodejs/node/issues/36287.
 
 **Terceira correção de compilação v3.5.2:** o runtime ARM64 foi gerado com sucesso na execução #7, incluindo validação ELF, SHA-256 e cache final. A etapa Java falhou devido à colisão entre `android.webkit.CookieManager` e `java.net.CookieManager` em HostPanel.java. A correção utiliza imports explícitos, mantendo autenticação e limpeza de cookies no WebView. A receita do runtime e o workflow permanecem idênticos para preservar a chave do cache ARM64. A geração do APK e o teste físico do Host continuam pendentes.
+
+## Exportações e impressão no Gerenciador (v3.5.7)
+
+Os botões de CSV, TRF, HTML, SVG e PNG solicitam ao servidor privado um ticket temporário de download. O Android abre o seletor de destino; cancelar não altera a competição. Arquivos gerados: até 8 MiB, reduza o intervalo ou o logotipo se necessário. JSON de torneio/evento/acervo usa a rota de backup existente (limite de 32 MiB no seletor). Imprimir / PDF nos relatórios aciona o diálogo do Android; a opção Imprimir do menu nativo também permanece disponível. Testar em aparelho antes de liberar.

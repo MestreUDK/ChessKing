@@ -47,8 +47,8 @@ A PWA é a referência de recursos e identidade visual. A aprovação de Android
 |---|---|
 | 3.5.4 | Inventário, Pausar/Ativar por jogador e regra compartilhada — aprovado pelo mantenedor |
 | 3.5.5 | Participantes, perfis, estrutura visual e preferências conforme PWA — Android aprovado pelo mantenedor; Desktop será testado ao final |
-| 3.5.6 | Rodadas individuais, classificação, quadro visual, premiação, arbitragem e ajustes — implementado; aceite físico/visual pendente |
-| 3.5.7 | Módulos avançados e paridade de arquivos, relatórios e recuperação |
+| 3.5.6 | Rodadas individuais, classificação, quadro visual, premiação, arbitragem e ajustes — mantenedor autorizou prosseguir; Windows reservado para o final |
+| 3.5.7 | Módulos avançados, histórico coletivo, exportações e backup por evento — implementado; aceite físico pendente |
 | 3.5.8 | Consolidação e aceite comparativo nas três plataformas |
 
 Inventário, divergências, critérios visuais e portão de aceite: [Paridade e unificação](PARIDADE-UNIFICACAO.md). As versões intermediárias podem ser subdivididas. **3.6.0 só após aprovação da paridade pelo mantenedor.**

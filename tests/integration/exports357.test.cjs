@@ -1,0 +1,50 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {randomUUID}=require('node:crypto'),{openStore}=require('../../server/host/database'),{createServer}=require('../../server/host/http'),{B}=require('../../server/host/core'),{createDownloads,MAX_BYTES}=require('../../server/host/downloads'),{isDownload,ORIGIN}=require('../../platforms/desktop/policy.cjs');
+const file=(name='ChessKing.csv',mime='text/csv',data='A;B\n1;2')=>({name,mime,base64:Buffer.from(data).toString('base64')});
+test('arquivos temporários têm tipos, nomes, tamanho, uso único, quantidade e validade limitados',()=>{
+ let clock=0;const d=createDownloads(()=>clock);
+ for(const x of [file('../x.csv'),file('x.exe','text/csv'),file('x.html','text/plain'),file('x.png','image/png'),{...file(),base64:'!invalid'},file('x.csv','text/csv','')])assert.throws(()=>d.put(x));
+ assert.throws(()=>d.put(file('x.csv','text/csv',Buffer.alloc(MAX_BYTES+1))));
+ const token=d.put(file());assert.equal(d.take(token).data.toString(),'A;B\n1;2');assert.equal(d.take(token),null);
+ const valid=d.put(file('x.html','text/html','<html>relatório</html>'));clock=60001;assert.equal(d.take(valid),null);
+ for(let i=0;i<4;i++)d.put(file());assert.throws(()=>d.put(file()),/aguardando/);d.clear();assert(d.put(file()));d.clear();
+});
+test('HTTP de exportação isolado por cookie, CSRF, origem e porta; resposta é anexo com consumo nativo',async t=>{
+ const store=openStore(':memory:'),secret='a'.repeat(64),admin=createServer(store,{adminSecret:secret}),lan=createServer(store,{admin:false});
+ t.after(async()=>{await Promise.all([admin,lan].map(s=>new Promise(r=>{s.close(r);s.closeAllConnections();})));store.stop();});
+ await Promise.all([admin,lan].map(s=>new Promise(r=>s.listen(0,'127.0.0.1',r))));
+ const base=s=>'http://127.0.0.1:'+s.address().port,a=base(admin),l=base(lan),cookie='ck_mobile_admin='+secret;
+ const csrf=(await(await fetch(a+'/api/v1/config',{headers:{Cookie:cookie}})).json()).csrf;
+ const post=(url,headers,body=file())=>fetch(url+'/api/v1/exports',{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body)});
+ const h={Cookie:cookie,Origin:a,'X-ChessKing-CSRF':csrf};
+ assert.equal((await post(a,{...h,Cookie:''})).status,403);
+ assert.equal((await post(a,{...h,Origin:'http://example.com'})).status,403);
+ assert.equal((await post(a,{...h,'X-ChessKing-CSRF':'bad'})).status,403);
+ assert.equal((await post(l,{...h,Origin:l})).status,403);
+ const sent=await post(a,h,file('ChessKing.html','text/html','<h1>Relatório</h1>'));assert.equal(sent.status,201);const {path}=await sent.json();
+ assert(isDownload(ORIGIN+path));assert(!isDownload('http://192.168.1.1:8080'+path));
+ assert.equal((await fetch(l+path,{headers:{Cookie:cookie}})).status,403);
+ assert.equal((await fetch(a+path)).status,403);
+ const r=await fetch(a+path,{headers:{Cookie:cookie}});assert.equal(r.status,200);assert.match(r.headers.get('content-disposition'),/attachment; filename="ChessKing.html"/);assert.match(r.headers.get('content-security-policy'),/sandbox/);assert.equal(await r.text(),'<h1>Relatório</h1>');
+ const native=await fetch(a+path,{headers:{Cookie:cookie,'X-ChessKing-Export-Consume':'1'}});assert.equal(native.status,200);assert.equal(await native.text(),'<h1>Relatório</h1>');
+ assert.equal((await fetch(a+path,{headers:{Cookie:cookie}})).status,404);assert.equal(store.list().length,0);
+});
+test('backup de evento inclui apenas competições vinculadas, sem modificar catálogo e com importação válida',async t=>{
+ const store=openStore(':memory:'),server=createServer(store);t.after(async()=>{await new Promise(r=>{server.close(r);server.closeAllConnections();});store.stop();});await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const create=name=>store.createNative({creationId:randomUUID(),settings:{name,format:'swiss',mode:'manual',limit:2,color:'white'}});
+ const a=await create('Incluído'),b=await create('Excluído');const team=await store.createNative({creationId:randomUUID(),kind:'team',settings:{name:'Equipes',format:'swiss',boards:2,limit:2}});
+ const meeting={id:randomUUID(),name:'Festival',refs:[{kind:'individual',id:a.id,start:1},{kind:'team',id:team.id,start:10}]};
+ store.catalogCommand({revision:0,operationId:randomUUID(),command:{type:'saveMeeting',meeting}});
+ const url='http://127.0.0.1:'+server.address().port+'/api/v1/catalog/meeting-backup?event='+meeting.id;
+ const r=await fetch(url);assert.equal(r.status,200);assert.match(r.headers.get('content-disposition'),/attachment/);const d=B.parse(await r.text());assert.equal(d.scope,'meeting');assert.deepEqual(d.events.map(x=>x.id),[a.id]);assert.deepEqual(d.teamEvents.map(x=>x.id),[team.id]);assert.equal(d.meetings[0].id,meeting.id);assert(!d.events.some(x=>x.id===b.id));assert.equal(store.catalog().revision,1);
+});
+test('histórico e classificação coletivos usam pontuação oficial do motor, incluindo folga e tabuleiros',async t=>{
+ const s=openStore(':memory:');t.after(()=>s.stop());let x=await s.createNative({creationId:randomUUID(),kind:'team',settings:{name:'Coletivo',format:'rr',boards:2,limit:3}});
+ const cmd=c=>x=s.command(x.id,x.revision,c,randomUUID().replaceAll('-',''));
+ for(const name of ['Azul','Verde','Amarelo'])cmd({type:'addTeam',team:{name,captain:'',members:[name+' A',name+' B']}});
+ cmd({type:'generate'});for(const g of x.games.filter(g=>g.black))cmd({type:'result',round:1,game:g.game,board:g.board,result:'1-0'});cmd({type:'generate'});
+ const admin=s.get(x.id);assert.equal(admin.history.length,2);assert(admin.history[0].complete);assert(!admin.history[1].complete);const m=admin.history[0].matches.find(m=>m.b);assert.equal(m.aScore+m.bScore,2);assert.equal(m.mpA+m.mpB,2);assert.equal(m.games.length,2);assert(admin.history[0].matches.some(m=>!m.b&&m.games.length===0));
+ const data=B.parse(s.exportData(x.id,'backup')).teamEvents[0],T=require('../../modules/teams/teams');assert.deepEqual(admin.teamRankDetails.map(p=>[p.name,p.mp,p.bp]),T.standings(data).map(p=>[p.name,p.mp,p.bp]));
+ const share=s.viewer(x.id,x.revision,true);assert.equal(s.view(share.token).history,undefined);
+});

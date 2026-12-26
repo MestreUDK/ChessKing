@@ -5,6 +5,7 @@ const {HostError}=require('./database');
 const {B}=require('./core');
 const {matrix}=require('./qr');
 const {createEvents}=require('./events');
+const {createDownloads,MAX_BODY}=require('./downloads');
 const root=path.join(__dirname,'frontend');
 const project=path.resolve(__dirname,'../..');
 const localRoots=new Set(['index.html','display.html','documents.html','statistics.html','manifest.webmanifest','sw.js']);
@@ -29,13 +30,14 @@ function ips(){
  return Object.values(interfaces).flat().filter(x=>x&&x.family==='IPv4'&&!x.internal).map(x=>x.address);
 }
 const staticFiles={'/import-sources.js':['import-sources.js','text/javascript; charset=utf-8'],'/style.css':['style.css','text/css; charset=utf-8'],'/app.js':['app.js','text/javascript; charset=utf-8'],'/tournaments.js':['tournaments.js','text/javascript; charset=utf-8'],'/advanced.js':['advanced.js','text/javascript; charset=utf-8'],'/viewer.js':['viewer.js','text/javascript; charset=utf-8'],'/common.js':['common.js','text/javascript; charset=utf-8'],'/arbiter.js':['arbiter.js','text/javascript; charset=utf-8']};
-const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=()','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"};
+const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=()','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"};
 function send(res,status,body,type='application/json; charset=utf-8',extra={}){res.writeHead(status,{...headers,'Content-Type':type,...extra});res.end(type.startsWith('application/json')&&typeof body!=='string'?JSON.stringify(body):body);}
 function file(res,name,type){send(res,200,fs.readFileSync(path.join(root,name)),type);}
 async function body(req,limit=65536){if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))throw new HostError('Content-Type deve ser application/json.',415);if(Number(req.headers['content-length'])>limit){req.resume();throw new HostError('Arquivo acima do limite.',413);}const chunks=[];let size=0;for await(const c of req){size+=c.length;if(size>limit){req.resume();throw new HostError('Arquivo acima do limite.',413);}chunks.push(c);}return Buffer.concat(chunks).toString('utf8');}
 async function json(req){try{const o=JSON.parse(await body(req));if(!o||typeof o!=='object'||Array.isArray(o))throw Error();return o;}catch(e){if(e instanceof HostError)throw e;throw new HostError('JSON inválido.');}}
 function createServer(store,{admin=true,lanPort=null,lanAddress=null,adminSecret=null,eventOptions={}}={}){
  if(adminSecret!==null&&(!admin||typeof adminSecret!=='string'||!/^[a-f0-9]{64}$/.test(adminSecret)))throw Error('Credencial administrativa inválida.');
+ const downloads=createDownloads();
  const lanIps=()=>lanAddress?[lanAddress]:ips();
  const authorized=req=>{
   const values=String(req.headers.cookie||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith('ck_mobile_admin='));
@@ -95,9 +97,13 @@ function createServer(store,{admin=true,lanPort=null,lanAddress=null,adminSecret
   if(method==='GET'&&p==='/api/v1/config')return send(res,200,{csrf,lanEnabled:!!lanPort,lan:lanPort?lanIps().map(ip=>`http://${ip}:${lanPort}`):[],...(adminSecret!==null?{mobile:true}:{})});
   if(method==='GET'&&p==='/api/v1/catalog')return send(res,200,store.catalog());
   if(method==='GET'&&p==='/api/v1/catalog/data')return send(res,200,store.catalogData());
+  if(method==='GET'&&p==='/api/v1/catalog/meeting-backup'){const d=store.catalogData(),g=d.meetings?.find(x=>x.id===u.searchParams.get('event'));if(!g)throw new HostError('Evento não encontrado.',404);const data=B.meetingEnvelope(d,g);B.parse(JSON.stringify(data));return send(res,200,data,'application/json; charset=utf-8',{'Content-Disposition':'attachment; filename="ChessKing-evento-backup.json"'});}
   if(method==='GET'&&p==='/api/v1/catalog/backup')return send(res,200,store.catalogData(),'application/json; charset=utf-8',{'Content-Disposition':'attachment; filename="ChessKing-Host-competicoes.json"'});
   if(method==='GET'&&p==='/api/v1/sessions')return send(res,200,store.list());
   if(method==='POST'&&(req.headers['x-chessking-csrf']!==csrf||req.headers.origin!==`http://${host}`))throw new HostError('Credencial de operação ou origem inválida.',403);
+  if(method==='POST'&&p==='/api/v1/exports'){let input;try{input=JSON.parse(await body(req,Math.ceil(MAX_BODY)));}catch(e){if(e instanceof HostError)throw e;throw new HostError('Exportação inválida.');}return send(res,201,{path:'/api/v1/exports/'+downloads.put(input)});}
+  const exportMatch=p.match(/^\/api\/v1\/exports\/([a-f0-9]{48})$/);
+  if(method==='GET'&&exportMatch){const item=downloads.take(exportMatch[1],req.headers['x-chessking-export-consume']==='1');if(!item)throw new HostError('Exportação expirada ou já baixada. Gere novamente.',404);return send(res,200,item.data,item.mime,{'Content-Disposition':'attachment; filename="'+item.name+'"','Content-Security-Policy':"sandbox; default-src 'none'"});}
   if(method==='GET'&&p==='/api/v1/catalog/backup-receipt')return send(res,200,store.backupReceipt(u.searchParams.get('operation')));
   if(method==='POST'&&p==='/api/v1/catalog/backup-preview')return send(res,200,store.backupPreview(await body(req,B.MAX_BYTES),u.searchParams.get('mode')));
   if(method==='POST'&&p==='/api/v1/catalog/backup-import')return send(res,200,await store.backupImport(await body(req,B.MAX_BYTES),u.searchParams.get('mode'),u.searchParams.get('preview'),u.searchParams.get('operation')));
@@ -109,7 +115,7 @@ function createServer(store,{admin=true,lanPort=null,lanAddress=null,adminSecret
   throw new HostError('Recurso não encontrado.',404);
  }catch(e){if(!res.headersSent&&!res.destroyed){const internal=String(e.code||'').startsWith('ERR_SQLITE');if(internal)console.error('Falha SQLite:',e.code);send(res,internal?503:e.status||400,{error:internal?'Armazenamento indisponível. Preserve os dados e confira o Host antes de tentar novamente.':e.message||'Falha na operação.'});}}});
  server.closeEvents=()=>events.close();
- const close=server.close.bind(server);server.close=(...args)=>{events.close();return close(...args);};
+ const close=server.close.bind(server);server.close=(...args)=>{downloads.clear();events.close();return close(...args);};
  server.requestTimeout=30000;server.headersTimeout=10000;server.maxHeadersCount=60;server.maxConnections=768;server.keepAliveTimeout=5000;return server;
 }
 module.exports={createServer,ips};

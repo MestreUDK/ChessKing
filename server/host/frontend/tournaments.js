@@ -175,7 +175,7 @@ function trfEditor(s){
  const ed=editor('Exportação TRF','Exportar',async(f,d)=>{
   const r=await fetch('/api/v1/sessions/'+s.id+'/backup',{cache:'no-store'});if(!r.ok)throw Error('Não foi possível consultar os dados confirmados.');const t=(await r.json()).events[0],result=ChessExchange.exportTRF(t,{version:f.get('version'),localRating:f.has('rating')});
   if(result.warnings.length&&!confirm(result.warnings.join('\n')+'\n\nExportar mesmo assim?'))return;
-  const url=URL.createObjectURL(new Blob([result.data],{type:'text/plain;charset=utf-8'})),a=el('a');a.href=url;a.download='chessking-'+s.id+'.trf';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);d.close();
+  await ChessDownload.save(result.data,'chessking-'+s.id+'.trf','text/plain',true);d.close();
  });const rating=inputControl('rating','checkbox','yes');ed.content.append(el('p','Intercâmbio individual; não é relatório oficial de rating. Para restaurar dados, use JSON.'),fieldControl('Formato',selectControl('version',[['16','TRF16'],['26','TRF26 (subconjunto)']],'16')),fieldControl('Incluir Elo local (não verificado)',rating));ed.show();
 }
 function metadataEditor(p,send){

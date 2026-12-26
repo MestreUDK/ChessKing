@@ -161,7 +161,7 @@ final class HostPanel {
     static boolean download(String raw){
         if(!origin(raw))return false;
         String path=Uri.parse(raw).getPath();
-        return path!=null&&(path.equals("/api/v1/catalog/backup")||path.matches("/api/v1/sessions/[0-9a-f-]{36}/(backup|standings|rounds|cross|return)"));
+        return path!=null&&(path.equals("/api/v1/catalog/backup")||path.equals("/api/v1/catalog/meeting-backup")||path.matches("/api/v1/exports/[a-f0-9]{48}")||path.matches("/api/v1/sessions/[0-9a-f-]{36}/(backup|standings|rounds|cross|return)"));
     }
     private void openAdmin(){
         if(panel==null)return;
@@ -178,6 +178,7 @@ final class HostPanel {
             admin.setWebViewClient(new WebViewClient(){
                 @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){
                     String url=r.getUrl().toString();if(!r.isForMainFrame())return true;
+                    if(origin(url)&&"/print".equals(r.getUrl().getPath())){if(!busy&&w==admin&&page(w.getUrl()))activity.printHost(w);return true;}
                     if(origin(url)&&"/local/".equals(r.getUrl().getPath())){legacyMenu();return true;}
                     if(download(url)){export(url,null);return true;}return !page(url);
                 }
@@ -191,7 +192,7 @@ final class HostPanel {
             admin.setWebChromeClient(new WebChromeClient(){
                 @Override public boolean onShowFileChooser(WebView w,ValueCallback<Uri[]> cb,FileChooserParams params){return activity.chooseFile(cb,page(w.getUrl()));}
             });
-            admin.setDownloadListener((url,agent,disposition,mime,len)->{if(download(url))export(url,disposition);else notice("Exportação deste formato ainda não disponível no painel experimental. Use o backup JSON ou CSV.");});
+            admin.setDownloadListener((url,agent,disposition,mime,len)->{if(download(url))export(url,disposition);else notice("Formato de exportação não autorizado. Use os botões do ChessKing.");});
             panel.addView(admin,new LinearLayout.LayoutParams(-1,0,1));busy=false;status.setText(modeLabel());
             if(activeIp!=null)activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);else activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             admin.loadUrl(MobileHostRuntime.ORIGIN+"/");
@@ -216,6 +217,7 @@ final class HostPanel {
             try{
                 c=(HttpURLConnection)new URL(url).openConnection(Proxy.NO_PROXY);c.setConnectTimeout(5000);c.setReadTimeout(10000);c.setInstanceFollowRedirects(false);
                 c.setRequestProperty("Cookie","ck_mobile_admin="+key);
+                c.setRequestProperty("X-ChessKing-Export-Consume","1");
                 if(c.getResponseCode()!=200)throw new IOException("Exportação indisponível.");
                 String header=c.getHeaderField("Content-Disposition"),mime=c.getContentType();
                 String name=URLUtil.guessFileName(url,header,mime);

@@ -2,6 +2,12 @@
 
 Base auditada: código entregue pelo mantenedor em ChessKing v3.5.3. A hospedagem móvel, SQLite e a alternância Local/LAN foram aprovadas em aparelho pelo mantenedor. A aprovação não implica paridade das interfaces. A PWA é a referência funcional e visual; as funções adicionais do Host não podem ser perdidas.
 
+## Progresso da v3.5.7
+
+O mantenedor autorizou seguir após a v3.5.6. Foram acrescentados histórico coletivo (incluindo folga, tabuleiros e PC/PT), classificação coletiva detalhada, filtro do cadastro permanente, CSVs do cadastro e premiação com colunas de desempate, mapa e premiação de eventos e backup JSON por evento. Documentos, telão e estatísticas continuam usando os modelos da PWA; exportações geradas pelo navegador agora passam por um canal HTTP administrativo temporário com validação de nome, extensão, MIME e tamanho (8 MiB), limite de quatro arquivos/16 MiB, expiração de 60 segundos e até três leituras para o handoff. O Android consome o ticket ao solicitar o download nativo. Nenhum arquivo temporário é persistido no SQLite; HTML/SVG são anexos com CSP sandbox. Origem, CSRF, cookie privado e isolamento LAN permanecem exigidos. O código de impressão Android utiliza a navegação local interceptada somente no WebView administrativo, sem ponte JavaScript de dados.
+
+A exclusão definitiva dos torneios não foi introduzida. Encerrar sessão continua distinto de excluir dados. A restauração integral da pasta do Host no desktop permanece administrativa; a importação mesclada não sobrescreve o acervo. Na v3.5.8, comparar toda a matriz e decidir política de arquivamento, restaurar/cancelar arquivos e impressões reais, validar em aparelho e Windows. Sem homologação, não promover a paridade como completa. O Live permanece fora deste incremento.
+
 ## Progresso da v3.5.6
 
 O mantenedor aprovou a v3.5.5 no Android e decidiu concentrar a homologação Windows no final da paridade. Nesta etapa, o gerenciador passou a oferecer seleção de rodadas individuais anteriores sem desmontar o editor atual, consulta da tabela cruzada com modelo comum, quadro visual com intervalos, pesquisa na classificação, diagnóstico administrativo com filtros e melhorias nos grupos de premiação (ordem, filtros e indicação de resultado final/prévia). O servidor continua sendo autoridade de resultados, revisões, permissões e SQLite. O diagnóstico não é exposto aos espectadores/árbitros.
