@@ -2,7 +2,7 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 3.5.7 · Android experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 3.5.8 · Android experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. O modo Local funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. O Host opcional usa Node.js e SQLite na rede local. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
 
@@ -16,6 +16,14 @@ A v3.2.1 introduz o contrato de provedores compartilhado, já usado pelo editor 
 
 O modo Simples/Avançado é independente do ambiente de trabalho. A criação direta de torneios individuais e por equipes e os primeiros módulos avançados estão disponíveis. O Desktop e a edição Android Host oferecem o Gerenciador único para operação individual e colaboração; a PWA e a edição Android Cliente permanecem independentes. Não exponha o Host à internet; use rede privada confiável, pois o HTTP da LAN não é criptografado.
 
+## Novidades da v3.5.8 — consolidação pré-Live (candidata)
+- Arquivar e retirar do arquivo torneios encerrados no gerenciador Android/Windows. Filtro de torneios arquivados, sem exclusão de dados nem reativação de acessos; histórico, cadastro, rating, eventos e exportações preservados.
+- Exportação CSV do histórico administrativo com busca por ação/responsável/detalhe, sem limite da página de 100 registros (limite de 10 mil linhas e 8 MiB; refine os filtros quando necessário).
+- Exportação CSV do diagnóstico filtrado e das ocorrências internas conforme filtro de situação. Exportações somente pelo organizador.
+- Proteção de seleção de resultados e fila antes de encerrar a sessão; ao bloquear a abertura de um relatório Android por seleção pendente, volta à rodada atual.
+- Migração SQLite aditiva; runtime, assinatura e compilação manual mantidos. A PWA continua offline; Live/Supabase ainda não foi ativado.
+- Homologação física da paridade pendente de aceite do mantenedor. Consulte [roteiro de homologação](docs/HOMOLOGACAO-v3.5.8.md).
+
 ## Novidades da v3.5.7 — módulos complementares e exportações
 - Histórico coletivo com confrontos, folgas, placares por equipe e tabuleiros, sem desmontar a rodada atual. Classificação coletiva com PC, PT, vitórias, empates, derrotas, Buchholz e folgas.
 - Cadastro permanente: filtros de situação e exportação CSV do recorte. Premiação: CSV do recorte, critérios de desempate em colunas próprias e situação do participante.
@@ -23,7 +31,7 @@ O modo Simples/Avançado é independente do ambiente de trabalho. A criação di
 - Exportações do organizador instalado: SVG/PNG do quadro visual, TRF, QR Code PNG, documentos HTML, estatísticas CSV e telão HTML. Arquivos gerados no navegador passam por transferência privada de até 8 MiB, expiração em 60 segundos, validação de nome/tipo, sem gravação no SQLite. Backups JSON continuam no canal próprio.
 - Impressão de relatórios pelo diálogo nativo no Android, sem ponte JavaScript de dados; navegação de volta ao gerenciador. Não descarta seleção de placar não salva ao abrir relatórios no Android.
 - Mantidos runtime, chave de cache, assinatura já configurada, workflows manuais e esquema SQLite. Testes Node/HTTP executados; APK/Windows, impressão, seletor de destino e renderização real de PNG exigem homologação.
-- Exclusão definitiva/restauração integral do Host e auditoria de paridade completa permanecem para a v3.5.8. Live ainda não ativado.
+- Política de arquivo e auditoria de paridade previstas para a v3.5.8; exclusão definitiva e restauração integral automática do Host não implementadas. Live ainda não ativado.
 
 ## Novidades da v3.5.6 — rodadas, classificação e arbitragem
 - Consulta de rodadas individuais anteriores na aba Rodadas, com mesas, folgas, avanços, avisos e conferência. O editor da rodada atual mantém os controles e seleções locais; correções históricas continuam submetidas às regras do servidor.

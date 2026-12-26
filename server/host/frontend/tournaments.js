@@ -70,10 +70,10 @@ function openCreation(){
 }
 function metricCards(entries){const box=el('div',undefined,'profile-metrics');for(const [label,value] of entries){const card=el('div',undefined,'metric');card.append(el('small',label),el('strong',String(value??'—')));box.append(card);}return box;}
 function renderTournamentHeading(s){
- const node=$('tournament-heading'),title=el('h1',s.name),details=el('p',s.format+' · '+(s.state==='closed'?'Sessão encerrada':s.finished?'Torneio concluído':s.round?'Em andamento':'Inscrições abertas'));
+ const node=$('tournament-heading'),title=el('h1',s.name),details=el('p',s.format+' · '+(s.archivedAt?'Arquivado · sessão encerrada':s.state==='closed'?'Sessão encerrada':s.finished?'Torneio concluído':s.round?'Em andamento':'Inscrições abertas'));
  node.replaceChildren(title,details);$('selected-summary').hidden=false;$('manager-select').value=s.id;
  const metrics=$('manager-metrics'),count=s.kind==='team'?s.teams.length:s.players.length,played=s.games.filter(g=>g.black&&g.result).length,total=s.games.filter(g=>g.black).length;
- metrics.replaceChildren(metricCards([[s.kind==='team'?'Equipes':'Jogadores',count],['Rodada',s.round+' / '+s.settings.limit],['Resultados',played+' / '+total],['Situação',s.finished?'Concluído':s.state==='closed'?'Encerrado':s.round?'Em andamento':'Inscrições']]));metrics.hidden=false;
+ metrics.replaceChildren(metricCards([[s.kind==='team'?'Equipes':'Jogadores',count],['Rodada',s.round+' / '+s.settings.limit],['Resultados',played+' / '+total],['Situação',s.archivedAt?'Arquivado':s.finished?'Concluído':s.state==='closed'?'Encerrado':s.round?'Em andamento':'Inscrições']]));metrics.hidden=false;
 }
 const profileNumber=v=>v==null?'—':typeof v==='number'?v.toLocaleString('pt-BR',{maximumFractionDigits:3}):String(v);
 async function showPlayerProfile(s,id){

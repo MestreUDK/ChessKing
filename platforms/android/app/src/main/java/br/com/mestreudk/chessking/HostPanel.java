@@ -161,7 +161,7 @@ final class HostPanel {
     static boolean download(String raw){
         if(!origin(raw))return false;
         String path=Uri.parse(raw).getPath();
-        return path!=null&&(path.equals("/api/v1/catalog/backup")||path.equals("/api/v1/catalog/meeting-backup")||path.matches("/api/v1/exports/[a-f0-9]{48}")||path.matches("/api/v1/sessions/[0-9a-f-]{36}/(backup|standings|rounds|cross|return)"));
+        return path!=null&&(path.equals("/api/v1/catalog/backup")||path.equals("/api/v1/catalog/meeting-backup")||path.matches("/api/v1/exports/[a-f0-9]{48}")||path.matches("/api/v1/sessions/[0-9a-f-]{36}/(backup|standings|rounds|cross|return|audit-csv)"));
     }
     private void openAdmin(){
         if(panel==null)return;

@@ -2,6 +2,14 @@
 
 Base auditada: código entregue pelo mantenedor em ChessKing v3.5.3. A hospedagem móvel, SQLite e a alternância Local/LAN foram aprovadas em aparelho pelo mantenedor. A aprovação não implica paridade das interfaces. A PWA é a referência funcional e visual; as funções adicionais do Host não podem ser perdidas.
 
+## Progresso da v3.5.8 — candidata a homologação
+
+O mantenedor autorizou seguir e reservou os testes físicos para depois. A coluna SQLite `archived_at` é aditiva; o arquivo é reversível e exclusivo de sessões encerradas. As operações incrementam revisão, são auditadas e não restauram acessos. Torneios arquivados permanecem nas agregações, histórico, rating, eventos e backups de competição/catálogo. O marcador é interno ao Host, não faz parte do formato JSON portátil. Na importação, cópias novas recebem sessão própria; o JSON não restaura credenciais, trilha operacional nem estado de arquivo. Excluir permanentemente ou substituir o banco não foi implementado; a PWA conserva seu fluxo de exclusão local, uma diferença deliberada a validar pelo mantenedor.
+
+O histórico do Host agora pode ser exportado conforme os filtros de ação e texto, com limite explícito de 10 mil registros/8 MiB, somente via administração local. Diagnóstico e ocorrências ganharam CSV pelo organizador. Ações de encerramento/arquivo não descartam seleção pendente nem ignoram a fila do dispositivo.
+
+A matriz histórica continua útil como referência; o [roteiro v3.5.8](HOMOLOGACAO-v3.5.8.md) consolida as verificações atuais. Não há aceite visual/físico nem declaração de equivalência integral. O Live continua condicionado à homologação.
+
 ## Progresso da v3.5.7
 
 O mantenedor autorizou seguir após a v3.5.6. Foram acrescentados histórico coletivo (incluindo folga, tabuleiros e PC/PT), classificação coletiva detalhada, filtro do cadastro permanente, CSVs do cadastro e premiação com colunas de desempate, mapa e premiação de eventos e backup JSON por evento. Documentos, telão e estatísticas continuam usando os modelos da PWA; exportações geradas pelo navegador agora passam por um canal HTTP administrativo temporário com validação de nome, extensão, MIME e tamanho (8 MiB), limite de quatro arquivos/16 MiB, expiração de 60 segundos e até três leituras para o handoff. O Android consome o ticket ao solicitar o download nativo. Nenhum arquivo temporário é persistido no SQLite; HTML/SVG são anexos com CSP sandbox. Origem, CSRF, cookie privado e isolamento LAN permanecem exigidos. O código de impressão Android utiliza a navegação local interceptada somente no WebView administrativo, sem ponte JavaScript de dados.

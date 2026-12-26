@@ -139,3 +139,10 @@ Comandos de catálogo: saveRegistry (record), saveMeeting (meeting), removeMeeti
 POST /api/v1/catalog/backup-preview?mode=merge (ou copy) recebe JSON ChessKing bruto (até 32 MiB), retorna token, estatísticas, itens e avisos. POST /api/v1/catalog/backup-import?mode=merge&preview=TOKEN&operation=UUID recebe os mesmos bytes e confirma atomicamente, com recibo persistente. GET /api/v1/catalog/backup-receipt?operation=UUID consulta confirmação. Todos restritos ao administrador; POST exige CSRF e origem local. Alteração de catálogo ou revisão de sessão entre prévia e confirmação resulta em 409. Não existe operação de exclusão ou sobrescrita de sessão pelo backup.
 
 Comandos administrativos novos: availability (players: id,active,points), manualPairing (games: white,black,byePoints; replace,round,confirmExceptions,reason), editBye (round,game,points). Em modo coletivo, manualPairing monta apenas próxima rodada suíça. Alterações de confrontos ou folgas invalidam revisões de partidas da rodada.
+
+
+## Consolidação v3.5.8
+
+- `POST /sessions/:id/archive` (admin, CSRF e Origin): `{revision,archived}`. Somente sessão encerrada, booleano obrigatório, revisão atual; conflito 409. Atualiza marcador `archivedAt` (ISO ou null), revisão e auditoria `archive`/`unarchive`. Repetir com revisão atual e mesmo estado é no-op. Não modifica payload, estado encerrado ou revogação; não exclui dados.
+- `GET /sessions/:id/audit-csv?action=archive&q=Organizador` (admin): anexo UTF-8 CSV com BOM; mesmos filtros que a auditoria paginada (sem cursor, inclui todo recorte), no máximo 10 mil registros e 8 MiB. Se exceder, refinar filtro; não retorna arquivo truncado. Datas ISO em UTC. Nenhuma rota de arquivo/auditoria CSV na LAN.
+- Arquivo local é metadado operacional SQLite, não parte do JSON de intercâmbio. Backups portáteis não incluem a auditoria operacional completa nem credenciais.
