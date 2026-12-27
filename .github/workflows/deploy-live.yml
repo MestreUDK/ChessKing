@@ -1,0 +1,27 @@
+name: Publicar ChessKing Live (manual)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.x'
+      - run: node scripts/build-live-edge.cjs --check
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Publicar somente a Edge Function
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_ACCESS_TOKEN"
+          [[ "$PROJECT_REF" =~ ^[a-z0-9]{20}$ ]]
+          supabase functions deploy chessking-live --project-ref "$PROJECT_REF" --no-verify-jwt

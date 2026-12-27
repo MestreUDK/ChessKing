@@ -41,6 +41,6 @@ jobs:
           PG_CONTAINER: ${{ job.services.postgres.id }}
         run: |
           set -euo pipefail
-          for sql in tests/live/bootstrap.sql supabase/migrations/202612260001_live_foundation.sql supabase/tests/verify-foundation.sql tests/live/transactions.sql; do
+          for sql in tests/live/bootstrap.sql supabase/migrations/202612260001_live_foundation.sql supabase/tests/verify-foundation.sql tests/live/transactions.sql supabase/migrations/202612260002_live_experimental.sql supabase/tests/verify-experimental.sql tests/live/experimental.sql; do
             docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < "$sql"
           done
