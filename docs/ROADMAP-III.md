@@ -52,7 +52,7 @@ A PWA é a referência de recursos e identidade visual. A aprovação de Android
 | 3.5.8 | Arquivamento reversível, exportações administrativas e consolidação — funcionamento aprovado pelo mantenedor; diferenças visuais e exclusão observadas |
 | 3.5.9 | Revisão visual com base nas capturas, exclusão protegida em Ajustes — Desktop aprovado pelo mantenedor |
 | 3.5.10 | Auditoria de paridade; operações e relatórios coletivos, métricas/CSV compartilhados, atalhos contextuais — Android aprovado pelo mantenedor |
-| 3.5.11 | Candidata Final Pré-Live: eventos, CSV, impressão, lembretes, revisão de rodadas e motor de comandos compartilhável — homologação final pendente |
+| 3.5.11 | Final Pré-Live: eventos, CSV, impressão, lembretes, revisão de rodadas e motor de comandos compartilhável — homologada no Android e Desktop pelo mantenedor |
 
 Inventário, divergências, critérios visuais e portão de aceite: [Paridade e unificação](PARIDADE-UNIFICACAO.md). As versões intermediárias podem ser subdivididas. [Roteiro de homologação v3.5.8](HOMOLOGACAO-v3.5.8.md). **3.6.0 só após aprovação da paridade pelo mantenedor.**
 
@@ -60,14 +60,14 @@ Inventário, divergências, critérios visuais e portão de aceite: [Paridade e 
 
 | Versão | Objetivo planejado |
 |---|---|
-| 3.6.0 | Infraestrutura Supabase: PostgreSQL, Auth, RLS, funções e ambiente de desenvolvimento |
+| 3.6.0 | Fundação Supabase: migração, RLS, Auth, RPC transacionais e motor — implantação e homologação SQL pendentes |
 | 3.6.1 | Live experimental: criação de sessões, convites e edição remota |
 | 3.6.2 | Realtime, revisões, auditoria, idempotência e fila |
 | 3.7.0 | Display online, compartilhamento opcional por link e QR |
 | 3.8.0 | Retenção, exportação, recuperação e disponibilidade |
 | 4.0.0 | Consolidação Web, Windows, Android, Local, Host, Live e Display |
 
-O projeto Supabase está reservado pelo mantenedor, mas ainda não configurado. Auth do organizador apenas no Live é uma proposta; árbitros por convite e autenticação técnica sem conta tradicional, espectadores somente leitura. Validar políticas RLS, autorização e regras em funções servidoras; não incorporar chaves privilegiadas ao cliente. Medir limites Free, considerar pausa e monitorar disponibilidade sem prometer impedir pausas. Não expor o Host LAN diretamente à internet.
+O projeto Supabase está reservado pelo mantenedor. A migração da v3.6.0 está no repositório; deve ser aplicada e homologada antes de expor sessões Live. Consulte [configuração](LIVE-SUPABASE.md). Auth do organizador apenas no Live é uma proposta; árbitros por convite e autenticação técnica sem conta tradicional, espectadores somente leitura. Validar políticas RLS, autorização e regras em funções servidoras; não incorporar chaves privilegiadas ao cliente. Medir limites Free, considerar pausa e monitorar disponibilidade sem prometer impedir pausas. Não expor o Host LAN diretamente à internet.
 
 ## Contratos e autoridade
 

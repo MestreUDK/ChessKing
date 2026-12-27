@@ -1,4 +1,6 @@
-# ChessKing v3.5.11 — Final Pré-Live (candidata)
+# ChessKing v3.5.11 — Final Pré-Live (homologada pelo mantenedor)
+
+Confirmação posterior: o mantenedor aprovou a v3.5.11 tanto no Android quanto no Desktop. Documento preservado como histórico de aceite.
 
 ## Base e escopo
 - Android v3.5.10 aprovado pelo mantenedor; Desktop v3.5.9 aprovado pelo mantenedor.

@@ -1,6 +1,6 @@
 {
   "name": "chessking",
-  "version": "3.5.11",
+  "version": "3.6.0",
   "private": true,
   "description": "ChessKing — Core offline e Host local no mesmo repositório",
   "engines": {
@@ -11,7 +11,8 @@
     "test": "node scripts/run-tests.cjs",
     "test:core": "node scripts/run-tests.cjs core",
     "test:host": "node scripts/run-tests.cjs host",
-    "build:web": "node scripts/build-web.cjs"
+    "build:web": "node scripts/build-web.cjs",
+    "check:live": "node scripts/check-live.cjs"
   },
   "license": "MIT"
 }

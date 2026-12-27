@@ -19,7 +19,8 @@ function playerFields(input){
  requireThat(p.name.length&& (p.elo===null||Number.isInteger(p.elo)&&p.elo>=0&&p.elo<=4000),'Nome ou Elo inválido.');
  C.validatePlayer(p);return p;
 }
-function apply(payload,kind,cmd,actor="Organizador (Host)"){
+function apply(payload,kind,cmd,actor="Organizador (Host)",channel="Host"){
+ requireThat(['Host','Live'].includes(channel),'Canal inválido.');
  const d=clone(payload),t=competition(d,kind),individual=kind==='individual',r=t.rounds.at(-1),op=cmd.type;
  const originalOperator=individual?A.get(t).operator:null;
  if(individual)A.get(t).operator=actor;
@@ -102,7 +103,7 @@ function apply(payload,kind,cmd,actor="Organizador (Host)"){
   }else{requireThat(op==='result'&&Number.isInteger(cmd.board)&&cmd.board>=0,'Tabuleiro inválido.');const g=r.matches[cmd.game]?.boards[cmd.board];requireThat(g&&T.RESULTS.includes(cmd.result),'Resultado ou tabuleiro inválido.');if(g.result&&g.result!==cmd.result)requireThat(cmd.confirm===true,'Confirme a correção do resultado.');g.result=cmd.result;}
  }else if(op==='review'||op==='reopen'){
   const rd=individual&&t.rounds.find(x=>x.no===cmd.round);requireThat(rd,'Conferência indisponível.');
-  if(op==='review'){requireThat(!A.reviewed(t,rd),'Rodada já conferida.');A.review(t,rd,actor,'Conferência no ChessKing Host.');}
+  if(op==='review'){requireThat(!A.reviewed(t,rd),'Rodada já conferida.');A.review(t,rd,actor,'Conferência no ChessKing '+channel+'.');}
   else A.reopen(t,rd,cmd.reason);
  }else if(op==='incident'){
   requireThat(individual,'Ocorrências compatíveis com o Core são exclusivas de torneios individuais.');
@@ -114,7 +115,7 @@ function apply(payload,kind,cmd,actor="Organizador (Host)"){
   requireThat(individual&&typeof cmd.id==='string'&&typeof cmd.reopen==='boolean','Ocorrência inválida.');
   A.closeIncident(t,cmd.id,cmd.resolution,cmd.reopen);
  }else throw Error('Operação não implementada.');
- if(individual){A.diff(t,before);A.log(t,'Conectividade','Operação no Host: '+op,t.rounds.at(-1)?.no??null);A.get(t).operator=originalOperator;}
+ if(individual){A.diff(t,before);A.log(t,'Conectividade','Operação no '+channel+': '+op,t.rounds.at(-1)?.no??null);A.get(t).operator=originalOperator;}
  return F.payload(d,kind,t.id);
 }
 function projection(payload,kind){

@@ -61,3 +61,9 @@ A v3.3.2 inclui prévia de backup vinculada às revisões das sessões e catálo
 O motor de operações do Host reside em `modules/connectivity/operations.js` (Node e navegador); o antigo módulo do servidor reexporta o mesmo objeto. Regras, validação e projeção são reutilizáveis; autorização, transações, revisões e recibos continuam sob responsabilidade do servidor. Não executar comandos de um árbitro apenas com base na validação do cliente. A PWA local ainda usa persistência síncrona por snapshot.
 
 `commandEnvelope` valida formato/revisão/identificador/tipo e perfil declarado; não substitui autorização confiável. A fila LAN mantém seu prefixo existente; `queueNamespace('live', authority)` reserva prefixo distinto por projeto e identidade autenticada. Não usar tokens no identificador. Nenhum adaptador Live é ativado. A próxima fase deve validar isolamento, autorização, operação idempotente e consistência em transação no servidor.
+
+## Fundação 3.6.0 — Live
+
+Contrato SQL v1: `ck_live_status` é diagnóstico público; `ck_live_list` e `ck_live_read` retornam somente sessões do organizador autenticado permanente. As funções `ck_live_create`, `ck_live_read_for_owner`, `ck_live_receipt` e `ck_live_commit` exigem o papel servidor `service_role`, que nunca pertence ao cliente. O módulo de orquestração `server/live/foundation.cjs` aceita identidade já verificada na fronteira de autenticação e executa o motor compartilhado. Nenhuma rota HTTP, Edge Function ou UI Live é publicada nesta versão.
+
+Uma operação por sessão é serializada em transação com trava de linha, revisão inteira exata e recibo único. Reenvio idêntico retorna o estado mais recente e a revisão originalmente aplicada; um identificador reaproveitado com outro conteúdo falha. A revisão por partida, permissões de árbitros, convites e Realtime virão nas próximas etapas. A fila Live não é ativada.

@@ -1,6 +1,6 @@
 # ChessKing Desktop — Windows x64 (v3.4.4)
 
-A edição Windows v3.4.4 foi a primeira distribuição consolidada. O mantenedor também aprovou o Windows v3.5.9. A v3.5.11 é candidata Final Pré-Live, com homologação física do novo instalador pendente; os dados existentes não precisam ser apagados.
+A edição Windows v3.4.4 foi a primeira distribuição consolidada. O mantenedor homologou o Windows v3.5.11 Final Pré-Live. A v3.6.0 prepara a infraestrutura Live, ainda sem interface remota; não é necessário compilar novamente nesta etapa. Os dados existentes não precisam ser apagados.
 
 ## Escolher a edição
 

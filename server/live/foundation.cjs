@@ -1,0 +1,55 @@
+'use strict';
+// Trusted-server orchestration, NOT an HTTP endpoint. The dependency rpc must
+// execute with service_role on a trusted backend after verifying the user JWT.
+// Never accept actorId or a replacement payload from a browser's request body.
+const O=require('../../modules/connectivity/operations');
+const P=require('../../modules/connectivity/providers');
+const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+const MAX=2*1024*1024;
+function check(ok,msg){if(!ok)throw Error(msg);}
+function identity(value){check(typeof value==='string'&&uuid.test(value),'Identidade Live inválida.');return value;}
+function size(value,max){const raw=JSON.stringify(value);check(typeof raw==='string'&&Buffer.byteLength(raw,'utf8')<=max,'Dados Live acima do limite.');return raw;}
+function service({rpc,verifiedActorId}){
+ check(typeof rpc==='function','Transporte de servidor obrigatório.');
+ const actor=identity(verifiedActorId);
+ const args=id=>({p_actor:actor,p_session:identity(id)});
+ function projection(response,id,kind,operation){
+  check(response?.id===id&&['individual','team'].includes(response.kind)&&(!kind||response.kind===kind)&&Number.isSafeInteger(response.revision)&&response.revision>=0,'Resposta Live inválida.');
+  const parsed=O.B.parse(JSON.stringify(response.payload));
+  check(parsed.version===O.B.VERSION&&parsed.scope===(response.kind==='individual'?'event':'full')&&!parsed.meetings.length&&parsed.events.length===(response.kind==='individual'?1:0)&&parsed.teamEvents.length===(response.kind==='team'?1:0),'Carga Live inválida.');
+  const data=O.F.payload(parsed,response.kind,id);
+  if(operation)check(response.operation?.id===operation.operationId&&typeof response.operation.replayed==='boolean'&&response.operation.appliedRevision===operation.revision+1&&response.operation.appliedRevision<=response.revision,'Recibo Live inválido.');
+  return {...response,payload:data,projection:O.projection(data,response.kind)};
+ }
+ async function create(input){
+  const id=identity(input?.creationId),kind=input.kind??'individual';
+  check(['individual','team'].includes(kind),'Tipo de competição inválido.');
+  const settings=kind==='individual'?O.N.settings(input.settings):O.teamSettings(input.settings);
+  const tournament=kind==='individual'?O.N.create(settings,id):O.makeTeam(settings,id);
+  const payload=O.F.payload({events:kind==='individual'?[tournament]:[],teamEvents:kind==='team'?[tournament]:[],registry:[],meetings:[]},kind,id);
+  size(payload,MAX);
+  const result=await rpc('ck_live_create',{...args(id),p_kind:kind,p_request:{kind,settings},p_payload:payload});
+  return projection(result,id,kind);
+ }
+ async function read(id){return projection(await rpc('ck_live_read_for_owner',args(id)),id);}
+ async function execute(id,input){
+  const request=P.commandEnvelope(input,'admin'),command=request.command;
+  check(!['enrollRegistry','linkRegistry'].includes(command.type),'Cadastro permanente Live ainda não disponível.');
+  size(command,65536);
+  const a={...args(id),p_revision:request.revision,p_operation:request.operationId,p_command:command};
+  const old=await rpc('ck_live_receipt',a);
+  if(old!==null)return projection(old,id,null,request);
+  const current=await read(id);
+  if(current.revision!==request.revision){
+   // A parallel retry may have committed between receipt lookup and read.
+   const replay=await rpc('ck_live_receipt',a);
+   if(replay!==null)return projection(replay,id,null,request);
+   throw Error('Revisão Live desatualizada. Consulte o estado confirmado.');
+  }
+  const next=O.apply(current.payload,current.kind,command,'Organizador (Live)','Live');
+  size(next,MAX);
+  return projection(await rpc('ck_live_commit',{...a,p_payload:next}),id,current.kind,request);
+ }
+ return Object.freeze({create,read,execute});
+}
+module.exports={service};
