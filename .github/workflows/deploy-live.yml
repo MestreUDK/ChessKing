@@ -24,4 +24,4 @@ jobs:
           set -euo pipefail
           test -n "$SUPABASE_ACCESS_TOKEN"
           [[ "$PROJECT_REF" =~ ^[a-z0-9]{20}$ ]]
-          supabase functions deploy chessking-live --project-ref "$PROJECT_REF" --no-verify-jwt
+          supabase functions deploy chessking-live --remote="$PROJECT_REF" --no-verify-jwt --yes
