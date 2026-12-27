@@ -20,3 +20,27 @@ jobs:
       - name: Testes integrados
         timeout-minutes: 16
         run: npm test
+  live-postgres:
+    name: Fundação Live — PostgreSQL isolado
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: chessking-ci-only
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Aplicar migração e validar isolamento e transações
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          for sql in tests/live/bootstrap.sql supabase/migrations/202612260001_live_foundation.sql supabase/tests/verify-foundation.sql tests/live/transactions.sql; do
+            docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < "$sql"
+          done
