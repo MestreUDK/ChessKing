@@ -71,3 +71,18 @@ Uma operação por sessão é serializada em transação com trava de linha, rev
 ## Live experimental 3.6.1
 
 A Edge Function chessking-live aceita POST com action e Authorization Bearer do usuário. Cada ação privada verifica o usuário em Auth; o papel de serviço permanece no servidor. O identificador e perfil fornecidos pelo cliente não autorizam nada. Criar, ler e escrever como organizador exige propriedade. A migração 002 introduz convites armazenados por SHA-256 e associação individual de árbitros. A revogação, o ingresso e o commit de árbitro usam trava da sessão. O árbitro recebe projeção, nunca o backup, e só lança resultado pendente. A revisão é global e estrita; reenvio conserva operationId. Sem Realtime, fila durável ou mesclagem por partida nesta versão.
+
+## Live 3.6.2 — sinais e recibos
+
+A publicação supabase_realtime contém apenas public.ck_live_signal (ID/revisão);
+RLS autoriza organizador ou árbitro ativo. O navegador recebe avisos, consulta
+o sinal autenticado e lê o estado pela Edge Function. Consulta periódica e
+reconexão recuperam eventos perdidos. Não há escrita direta pelo cliente.
+
+A ação result3 usa baseRevision original e operationId persistidos. A RPC
+ck_live_v3_result verifica o histórico de recibos desde a base: resultados
+em outras partidas/tabuleiros podem ser reaplicados no estado atual; conflito
+na mesma partida ou mudança estrutural exige conferência. A revisão global
+continua sendo o CAS transacional. O recibo registra a revisão real de aplicação
+e a base original no comando. Demais comandos continuam estritos. A fila
+persistente não contém JWT, senha ou snapshot e é isolada por projeto/ator/sessão.

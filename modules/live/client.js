@@ -33,7 +33,14 @@ function client(cfg,storage,fetcher=fetch){
   }return auth.access_token;
  }
  async function api(action,params={}){return call('/functions/v1/chessking-live',{...params,action},action==='health'?null:await token());}
- return {api,signIn:(email,password)=>login('/auth/v1/token?grant_type=password',{email,password}),guest:()=>login('/auth/v1/signup',{data:{}}),user:()=>auth?.user??null,
+ async function signal(id){
+  if(!/^[0-9a-f-]{36}$/.test(id))throw Error('Sessão inválida.');
+  const r=await fetcher(cfg.url+'/rest/v1/ck_live_signal?select=revision&session_id=eq.'+id,{headers:{apikey:cfg.key,Authorization:'Bearer '+await token()},redirect:'error',signal:AbortSignal.timeout(10000)});
+  if(!r.ok){const e=Error('Sinal Live indisponível.');e.status=r.status;throw e;}
+  const rows=await r.json();if(!Array.isArray(rows)||rows.length!==1){const e=Error('Acesso ao torneio indisponível.');e.status=403;throw e;}
+  if(!Number.isSafeInteger(rows[0].revision))throw Error('Revisão inválida.');return rows[0].revision;
+ }
+ return {api,signal,token,signIn:(email,password)=>login('/auth/v1/token?grant_type=password',{email,password}),guest:()=>login('/auth/v1/signup',{data:{}}),user:()=>auth?.user??null,
  async signOut(){const old=auth;set(null);if(old?.access_token)try{await call('/auth/v1/logout',{},old.access_token);}catch{} }};
 }
 return {config,client};

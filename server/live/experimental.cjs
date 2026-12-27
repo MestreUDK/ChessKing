@@ -37,7 +37,7 @@ function createHandler({url,publicKey,serviceKey,fetcher=fetch}){
   if(req.method!=='POST')return json({error:'Método inválido.'},405);
   try{
    const body=await readBody(req);
-   if(body.action==='health'){const status=await rpc('ck_live_v2_status',{});check(status?.schema===2&&status.collaboration===true,'Migração 002 não confirmada.',503);return json({protocol:1,schema:2,phase:'experimental'});}
+   if(body.action==='health'){const status=await rpc('ck_live_v3_status',{});check(status?.schema===3&&status.collaboration===true,'Migração 003 não confirmada.',503);return json({protocol:1,schema:3,phase:'sync'});}
    const token=req.headers.get('authorization')?.match(/^Bearer ([A-Za-z0-9_.-]{20,8192})$/i)?.[1];
    check(token,'Autenticação necessária.',401);
    // Never trust decoded claims or the caller's actor field.
@@ -59,6 +59,23 @@ function createHandler({url,publicKey,serviceKey,fetcher=fetch}){
     }
     check(['list','revoke'].includes(body.mode),'Ação inválida.');
     return json({items:await rpc('ck_live_v2_invites',{...a,...(body.mode==='revoke'?{p_id:id(body.inviteId)}:{})})});
+   }
+   if(body.action==='result3'){
+    const role=body.role;check(['admin','arbiter'].includes(role),'Perfil inválido.');
+    if(role==='admin')owner();
+    const request=P.commandEnvelope(body.input,role),cmd=request.command;
+    check(cmd.type==='result'&&Number.isSafeInteger(cmd.round)&&Number.isSafeInteger(cmd.game)&&cmd.game>=0&&(cmd.board===undefined||Number.isSafeInteger(cmd.board)&&cmd.board>=0)&&Object.keys(cmd).every(k=>['type','round','game','board','result',...(role==='admin'?['confirm']:[])].includes(k)),'Resultado inválido.',403);
+    const a={...args(),p_role:role,p_base:request.revision,p_operation:request.operationId,p_command:cmd};
+    const response=x=>{check(x.id===body.id&&x.operation?.id===request.operationId,'Recibo inválido.',503);return role==='arbiter'?publicProjection(x):{...x,projection:O.projection(x.payload,x.kind)};};
+    for(let attempt=0;attempt<4;attempt++){
+     const state=await rpc('ck_live_v3_result',a);
+     if(state.operation)return json(response(state));
+     const p=O.projection(state.payload,state.kind),g=p.games.find(x=>x.game===cmd.game&&x.board===cmd.board);
+     check(cmd.round===p.round&&g?.black&&!p.reviewed&&(role==='admin'||g.result==null),'Partida indisponível ou resultado já registrado.',409);
+     const next=O.apply(state.payload,state.kind,cmd,role==='admin'?'Organizador (Live)':'Árbitro: '+state.memberName,'Live');
+     check(Buffer.byteLength(JSON.stringify(next),'utf8')<=2*1024*1024,'Limite de armazenamento desta sessão.');
+     try{return json(response(await rpc('ck_live_v3_result',{...a,p_revision:state.revision,p_payload:next})));}catch(e){if(e.status!==409||attempt===3)throw e;}
+    }
    }
    check(['read','command'].includes(body.action),'Ação inválida.');
    if(body.role==='admin')return json(body.action==='read'?await owner().read(id(body.id)):await owner().execute(id(body.id),body.input));

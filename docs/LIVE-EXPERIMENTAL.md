@@ -1,4 +1,6 @@
-# ChessKing Live v3.6.1 — implantação experimental
+# ChessKing Live v3.6.1 — implantação experimental (histórico)
+
+Para v3.6.2, siga [LIVE-SYNC.md](LIVE-SYNC.md) após concluir esta implantação.
 
 A migração 001 da v3.6.0 já foi verificada pelo mantenedor. Não execute novamente. A versão 3.6.1 adiciona as primeiras operações remotas na PWA HTTPS. Não é uma abertura pública de produção: a sincronização automática, limites/retenção, CAPTCHA, QR/código curto, Display e integração nativa ainda precisam ser homologados. Local e Host não dependem do Supabase.
 
@@ -16,7 +18,7 @@ A função está em `supabase/functions/chessking-live/`. O bundle engine.mjs é
 3. Na aba Variables, New repository variable. Nome: `SUPABASE_PROJECT_REF`. Valor: referência do projeto (a parte antes de .supabase.co na Project URL; normalmente 20 letras/números). Não é a URL completa.
 4. Actions → Publicar ChessKing Live (manual) → Run workflow → main. Aguarde sucesso. O deploy publica somente a função chessking-live. Se o projeto tiver sido configurado com chaves legadas desativadas, a função necessita das variáveis automáticas SUPABASE_ANON_KEY e SUPABASE_SERVICE_ROLE_KEY habilitadas no ambiente da Edge Function; não copie estas chaves para GitHub/PWA.
 5. No Supabase, veja Edge Functions → chessking-live. A verificação JWT legada do gateway fica desativada para suportar chaves atuais; a função valida toda ação privada via Auth /user antes de executar RPC. O diagnóstico health é público e só retorna a versão.
-6. Alternativa para quem tem CLI: `supabase login`, `supabase functions deploy chessking-live --project-ref SEU_REF --no-verify-jwt`. Execute da raiz, sem colar tokens no código. O token de implantação pode ser revogado após a homologação, se não for mais necessário.
+6. Alternativa para quem tem CLI: `supabase login`, `supabase functions deploy chessking-live --remote=SEU_REF --no-verify-jwt --yes`. Execute da raiz, sem colar tokens no código. O token de implantação pode ser revogado após a homologação, se não for mais necessário.
 
 ## 3. Authentication
 - Habilite Email/Password. Authentication → Users → Add user → Create new user, crie um organizador de TESTE com e-mail e senha próprios e confirme-o conforme as opções do painel. A PWA não cadastra organizadores.
