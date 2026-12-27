@@ -213,3 +213,7 @@ function documentsView(t){const href='documents.html?event='+encodeURIComponent(
 $('openHost').onclick=()=>{if(location.pathname.startsWith('/local/')&&location.hostname==='127.0.0.1'){location.href='/';return;}showModal('Abrir ChessKing Host','<p>Inicie o ChessKing-Host.exe neste computador. A interface do Host poderá criar torneios individuais diretamente no SQLite.</p><p><a href="http://127.0.0.1:8080/" target="_blank" rel="noopener noreferrer">Abrir o Host (porta padrão 8080)</a></p><p>Os torneios salvos no navegador permanecem no modo Local. Use a Central de Conectividade para transferir uma competição existente, se desejar. Se o Host usar outra porta, abra o endereço mostrado pelo lançador.</p>',null);};
 
 $('local-host-hint').hidden=!(location.hostname==='127.0.0.1'&&location.pathname.startsWith('/local/'));
+
+// Live experimental apenas na PWA HTTPS; os shells nativos permanecem no Host.
+$('openLive').hidden=location.protocol!=='https:'||location.pathname.startsWith('/local/')||!!globalThis.ChessKingNative;
+$('openLive').onclick=()=>{if(!$('openLive').hidden)location.href='live.html';};

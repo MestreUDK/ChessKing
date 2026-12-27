@@ -43,3 +43,5 @@
 .top-actions select{max-width:min(240px,100%)}
 @media(max-width:380px){main{padding-inline:12px}.panel{padding:12px}.metrics{gap:6px}.metric{padding:9px}.brand small{letter-spacing:1px}.mode-bar{gap:6px}.mode-bar button{min-height:42px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+#openLive{color:inherit;text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:12px;}

@@ -2,7 +2,7 @@
 // Explicit allowlist: never publish SQLite, server code, runtime or secrets.
 const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
-const entries=Object.freeze(['.nojekyll','index.html','display.html','documents.html','statistics.html','manifest.webmanifest','sw.js','core','modules','assets']);
+const entries=Object.freeze(['.nojekyll','index.html','live.html','display.html','documents.html','statistics.html','manifest.webmanifest','sw.js','core','modules','assets']);
 function buildWeb(target){
  if(fs.existsSync(target))throw Error('O destino deve ser novo: '+target);
  fs.mkdirSync(target,{recursive:true});

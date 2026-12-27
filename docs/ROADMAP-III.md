@@ -60,8 +60,8 @@ Inventário, divergências, critérios visuais e portão de aceite: [Paridade e 
 
 | Versão | Objetivo planejado |
 |---|---|
-| 3.6.0 | Fundação Supabase: migração, RLS, Auth, RPC transacionais e motor — implantação e homologação SQL pendentes |
-| 3.6.1 | Live experimental: criação de sessões, convites e edição remota |
+| 3.6.0 | Fundação Supabase: migração, RLS, Auth, RPC transacionais e motor — migração 001 verificada pelo mantenedor |
+| 3.6.1 | Live experimental: PWA, autenticação, sessões, convite e resultados pendentes — implantação 002/Edge e aceite físico pendentes |
 | 3.6.2 | Realtime, revisões, auditoria, idempotência e fila |
 | 3.7.0 | Display online, compartilhamento opcional por link e QR |
 | 3.8.0 | Retenção, exportação, recuperação e disponibilidade |
