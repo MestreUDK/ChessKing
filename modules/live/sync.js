@@ -21,13 +21,32 @@ function watch({url,key,id,token,onChange,onState,WebSocketImpl=globalThis.WebSo
     clearTimeout(deadline);joined=true;attempt=0;state('live');onChange();
     heartbeat=setInterval(async()=>{if(socket!==ws)return;if(beat!==null){fail(ws);return;}try{const fresh=await token();if(socket!==ws)return;if(fresh!==jwt){jwt=fresh;send('access_token',{access_token:jwt});}beat=send('heartbeat',{},'phoenix');}catch{fail(ws);}},25000);
    }else if(m.event==='phx_reply'&&m.ref===beat){beat=null;}
-   else if(m.topic===topic&&m.event==='postgres_changes'&&joined){onChange();}
+   else if(m.topic===topic&&m.event==='postgres_changes'&&joined){const r=m.payload?.data?.record;onChange(r?.session_id===id&&Number.isSafeInteger(r.revision)?r.revision:undefined);}
    else if(m.topic===topic&&(['phx_error','phx_close'].includes(m.event)||m.event==='system'&&m.payload?.status==='error'))fail(ws);
   };
   ws.onerror=()=>fail(ws);ws.onclose=()=>fail(ws);
  }
  connect();
  return ()=>{closed=true;clearTimeout(retry);clear();const ws=socket;socket=null;try{ws?.close();}catch{}};
+}
+function refreshLoop({revision,read,signal,ready=()=>true,onSuccess=()=>{},onError=()=>{},interval=()=>4000}){
+ let stopped=false,running=false,timer=null,due=Infinity,wanted=-1,force=false,verify=false;
+ function schedule(ms){if(stopped)return;const at=Date.now()+ms;if(timer!==null&&due<=at)return;clearTimeout(timer);due=at;timer=setTimeout(tick,ms);}
+ async function tick(){
+  timer=null;due=Infinity;if(stopped||running)return;
+  if(!ready()){schedule(80);return;}
+  running=true;let failed=false;const target=wanted,nowForce=force,nowVerify=verify;wanted=-1;force=false;verify=false;
+  try{
+   if(nowForce||target>revision())await read();
+   else if(nowVerify||target<0){const r=await signal();if(!stopped&&r>revision())await read();}
+   if(!stopped)onSuccess();
+  }catch(e){failed=true;if(!stopped)onError(e);}
+  finally{running=false;if(!stopped){if(force||verify||wanted>revision())schedule(0);else schedule(failed?2500:interval());}}
+ }
+ function notify(r){if(stopped)return;if(Number.isSafeInteger(r)){if(r<=revision())return;wanted=Math.max(wanted,r);}else force=true;schedule(0);}
+ function check(){verify=true;schedule(0);}
+ schedule(0);
+ return {notify,check,stop(){stopped=true;clearTimeout(timer);}};
 }
 function outbox(storage,scope){
  const prefix='chessking-live-outbox-v1:'+scope+':';
@@ -38,5 +57,5 @@ function outbox(storage,scope){
   list(){const rows=[];for(let i=0;i<storage.length;i++){const k=storage.key(i);if(!k?.startsWith(prefix))continue;try{const x=JSON.parse(storage.getItem(k));if(x&&/^[a-f0-9]{32}$/.test(x.operationId)&&k===key(x.operationId)&&Number.isSafeInteger(x.revision)&&x.command?.type)rows.push(x);}catch{}}return rows.sort((a,b)=>(a.queuedAt||0)-(b.queuedAt||0));}
  };
 }
-return {watch,outbox};
+return {watch,refreshLoop,outbox};
 });

@@ -857,11 +857,11 @@ function createHandler({url,publicKey,serviceKey,fetcher=fetch}){
  };
  const rpc=(name,args)=>call('/rest/v1/rpc/'+name,serviceKey,serviceKey,args);
  return async req=>{
-  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'}});
+  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Max-Age':'600'}});
   if(req.method!=='POST')return json({error:'Método inválido.'},405);
   try{
    const body=await readBody(req);
-   if(body.action==='health'){const status=await rpc('ck_live_v3_status',{});check(status?.schema===3&&status.collaboration===true,'Migração 003 não confirmada.',503);return json({protocol:1,schema:3,phase:'sync'});}
+   if(body.action==='health'){const status=await rpc('ck_live_v4_status',{});check(status?.schema===4&&status.collaboration===true,'Migração 004 não confirmada.',503);return json({protocol:1,schema:4,phase:'sync'});}
    const token=req.headers.get('authorization')?.match(/^Bearer ([A-Za-z0-9_.-]{20,8192})$/i)?.[1];
    check(token,'Autenticação necessária.',401);
    // Never trust decoded claims or the caller's actor field.
@@ -873,7 +873,7 @@ function createHandler({url,publicKey,serviceKey,fetcher=fetch}){
    if(body.action==='create')return json(await owner().create(body.input));
    if(body.action==='join'){
     check(typeof body.token==='string'&&TOKEN.test(body.token),'Convite inválido.');
-    return json(await rpc('ck_live_v2_join',{p_actor:actor,p_digest:hash(body.token)}));
+    try{return json(await rpc('ck_live_v2_join',{p_actor:actor,p_digest:hash(body.token)}));}catch(e){if(e.status===403)throw new ApiError(403,'Convite indisponível: já utilizado por outra identidade, revogado ou expirado. Se ainda estiver conectado, abra o torneio em Meus torneios; caso contrário, solicite um novo convite.');throw e;}
    }
    if(body.action==='invites'){
     owner();const a={...args(),p_action:body.mode};
