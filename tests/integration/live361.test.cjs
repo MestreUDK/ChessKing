@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {randomUUID}=require('node:crypto'),O=require('../../modules/connectivity/operations'),{createHandler}=require('../../server/live/experimental.cjs');
-const {bundle}=require('../../scripts/build-live-edge.cjs'),client=require('../../modules/live/client.js');
+const {bundle,normalizeEol}=require('../../scripts/build-live-edge.cjs'),client=require('../../modules/live/client.js');
 const owner=randomUUID(),guest=randomUUID(),sid=randomUUID(),TOKEN='eyJ.test.jwt-valid-1234567890';
 const url='https://fake.supabase.co';
 const t=O.N.create({name:'Ao vivo',format:'swiss',mode:'manual',color:'white',limit:2},sid);
@@ -49,7 +49,7 @@ test('convite aleatório contém somente hash na RPC e posse da conta não é de
  const g=mock();assert.equal((await g.invoke({action:'join',token:x.token})).status,200);assert(!JSON.stringify(g.calls).includes(x.token));
 });
 test('bundle ESM reproduz exatamente fontes, e pode ser importado',async()=>{
- const f=path.resolve(__dirname,'../../supabase/functions/chessking-live/engine.mjs');assert.equal(fs.readFileSync(f,'utf8'),bundle());const edge=await import(require('node:url').pathToFileURL(f));assert.equal(typeof edge.createHandler,'function');
+ const f=path.resolve(__dirname,'../../supabase/functions/chessking-live/engine.mjs');assert.equal(normalizeEol(fs.readFileSync(f,'utf8')),bundle());const edge=await import(require('node:url').pathToFileURL(f));assert.equal(typeof edge.createHandler,'function');
 });
 test('cliente publica somente chave pública e usa sessão isolada por projeto',async()=>{
  assert.throws(()=>client.config(url,'sb_secret_test'));assert.throws(()=>client.config('https://evil.test','sb_publishable_x'));
@@ -57,4 +57,11 @@ test('cliente publica somente chave pública e usa sessão isolada por projeto',
  const c=client.client({url,key:'sb_publishable_x'},storage,async(p,o)=>{assert(p.startsWith(url));assert.equal(o.redirect,'error');if(p.includes('/auth/v1/token'))return Response.json({access_token:TOKEN,refresh_token:'refresh',expires_in:3600,user:{id:owner,is_anonymous:false}});assert.equal(o.headers.Authorization,'Bearer '+TOKEN);return Response.json([]);});
  await c.signIn('a@test.invalid','senha');assert.equal(c.user().id,owner);assert(!JSON.stringify([...store.values()]).includes('senha'));assert.deepEqual(await c.api('list'),[]);
  assert.equal(client.client({url:'https://other.supabase.co',key:'sb_publishable_x'},storage).user(),null);await c.signOut();assert.equal(store.size,0);
+});
+
+test('bundle ignora apenas CRLF, preservando a verificação estrita de conteúdo',()=>{
+ const canonical=bundle();
+ assert(!canonical.includes('\r\n'));
+ assert.equal(normalizeEol(canonical.replace(/\n/g,'\r\n')),canonical);
+ assert.notEqual(normalizeEol(canonical.replace('const modules =','const altered =').replace(/\n/g,'\r\n')),canonical);
 });
