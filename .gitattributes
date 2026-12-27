@@ -1,0 +1,4 @@
+# Keep JavaScript sources and the generated Live bundle deterministic across OSes.
+*.js text eol=lf
+*.cjs text eol=lf
+*.mjs text eol=lf
