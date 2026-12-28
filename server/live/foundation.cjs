@@ -51,7 +51,8 @@ function service({rpc,verifiedActorId}){
  async function read(id){return projection(await rpc('ck_live_read_for_owner',args(id)),id);}
  async function execute(id,input){
   const request=P.commandEnvelope(input,'admin'),command=request.command;
-  check(!['enrollRegistry','linkRegistry'].includes(command.type),'Cadastro permanente Live ainda não disponível.');
+  const linked=['enrollRegistry','linkRegistry'].includes(command.type);
+  if(linked){check(Object.keys(command).every(k=>['type','registryId','registryVersion',...(command.type==='linkRegistry'?['id','confirm']:['rating'])].includes(k)),'Comando de cadastro inválido.');if(command.type==='enrollRegistry'||command.registryId!==null){identity(command.registryId);check(Number.isSafeInteger(command.registryVersion)&&command.registryVersion>=0,'Versão do cadastro inválida.');}}
   size(command,65536);
   const a={...args(id),p_revision:request.revision,p_operation:request.operationId,p_command:command};
   const old=await rpc('ck_live_receipt',a);
@@ -63,9 +64,16 @@ function service({rpc,verifiedActorId}){
    if(replay!==null)return projection(replay,id,null,request);
    throw Error('Revisão Live desatualizada. Consulte o estado confirmado.');
   }
-  const next=O.apply(current.payload,current.kind,command,'Organizador (Live)','Live');
+  let effective=command,commit='ck_live_commit';
+  if(linked&&command.registryId!==null){
+   const row=await rpc('ck_live_v8_registry',{p_actor:actor,p_action:'read',p_id:command.registryId});
+   check(row.id===command.registryId&&row.version===command.registryVersion&&!row.archived,'Cadastro alterado ou arquivado. Atualize.');
+   const record=O.R.validate({id:row.id,name:row.name,club:row.club,baseElo:row.baseElo,archived:row.archived});
+   effective={...command,record};commit='ck_live_v8_commit_registry';
+  }
+  const next=O.apply(current.payload,current.kind,effective,'Organizador (Live)','Live');
   size(next,MAX);
-  return projection(await rpc('ck_live_commit',{...a,p_payload:next}),id,current.kind,request);
+  return projection(await rpc(commit,{...a,p_payload:next}),id,current.kind,request);
  }
  return Object.freeze({create,read,execute,importCopy});
 }

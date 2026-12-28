@@ -38,7 +38,7 @@ test('fundação: organização cria e executa comandos pelo motor compartilhado
  assert.match(JSON.stringify(x.payload),/Operação no Live/);
  await assert.rejects(s.execute(id,request(0,{type:'generate'})),/desatualizada/);
  await assert.rejects(s.execute(id,request(x.revision,{type:'saveLocal',raw:'{}'})),/inválido/);
- await assert.rejects(s.execute(id,request(x.revision,{type:'linkRegistry'})),/ainda não/);
+ await assert.rejects(s.execute(id,request(x.revision,{type:'linkRegistry'})),/Identidade Live inválida/);
 });
 test('regras rejeitam comandos inválidos antes de escrita e não expõem função de snapshot',async()=>{
  const m=mock(),s=service({rpc:m.rpc,verifiedActorId:actor});

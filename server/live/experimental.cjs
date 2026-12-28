@@ -35,7 +35,7 @@ function createHandler({url,publicKey,serviceKey,fetcher=fetch}){
   if(req.method!=='POST')return json({error:'Método inválido.'},405);
   try{
    const body=await readBody(req);
-   if(body.action==='health'){const status=await rpc('ck_live_v7_status',{});check(status?.schema===7&&status.collaboration===true,'Migração 007 não confirmada.',503);return json({protocol:1,schema:7,phase:'arbitration'});}
+   if(body.action==='health'){const status=await rpc('ck_live_v8_status',{});check(status?.schema===8&&status.collaboration===true,'Migração 008 não confirmada.',503);return json({protocol:1,schema:8,phase:'reports'});}
    if(body.action==='display-read'){
     check(typeof body.watch==='string'&&TOKEN.test(body.watch),'Link indisponível.',403);
     check(body.since===undefined||Number.isSafeInteger(body.since)&&body.since>=0,'Revisão inválida.');
@@ -60,6 +60,15 @@ function createHandler({url,publicKey,serviceKey,fetcher=fetch}){
     return json(await rpc('ck_live_v5_display_manage',a));
    }
    if(body.action==='list')return json(await rpc('ck_live_v6_list',{p_actor:actor}));
+   if(body.action==='registry'){
+    owner();
+    if(body.mode==='list')return json({items:await rpc('ck_live_v8_registry',{p_actor:actor,p_action:'list'})});
+    check(body.mode==='save','Ação de cadastro inválida.');
+    const p=body.record;check(p&&typeof p.name==='string'&&typeof p.club==='string'&&typeof p.archived==='boolean'&&(p.baseElo===null||Number.isInteger(p.baseElo)),'Cadastro inválido.');
+    const record=O.R.validate({id:id(p.id),name:p.name.trim(),club:p.club.trim(),baseElo:p.baseElo,archived:p.archived});
+    check(body.version===null||Number.isSafeInteger(body.version)&&body.version>=0,'Versão inválida.');
+    return json(await rpc('ck_live_v8_registry',{p_actor:actor,p_action:'save',p_id:record.id,p_record:record,p_version:body.version}));
+   }
    if(body.action==='create')return json(await owner().create(body.input));
    if(body.action==='import-copy')return json(await owner().importCopy(body.input));
    if(body.action==='archive'){owner();check(typeof body.archived==='boolean','Estado inválido.');return json(await rpc('ck_live_v6_archive',{...args(),p_archived:body.archived}));}

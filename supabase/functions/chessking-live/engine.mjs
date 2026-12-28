@@ -944,7 +944,7 @@ function createHandler({url,publicKey,serviceKey,fetcher=fetch}){
   if(req.method!=='POST')return json({error:'Método inválido.'},405);
   try{
    const body=await readBody(req);
-   if(body.action==='health'){const status=await rpc('ck_live_v7_status',{});check(status?.schema===7&&status.collaboration===true,'Migração 007 não confirmada.',503);return json({protocol:1,schema:7,phase:'arbitration'});}
+   if(body.action==='health'){const status=await rpc('ck_live_v8_status',{});check(status?.schema===8&&status.collaboration===true,'Migração 008 não confirmada.',503);return json({protocol:1,schema:8,phase:'reports'});}
    if(body.action==='display-read'){
     check(typeof body.watch==='string'&&TOKEN.test(body.watch),'Link indisponível.',403);
     check(body.since===undefined||Number.isSafeInteger(body.since)&&body.since>=0,'Revisão inválida.');
@@ -969,6 +969,15 @@ function createHandler({url,publicKey,serviceKey,fetcher=fetch}){
     return json(await rpc('ck_live_v5_display_manage',a));
    }
    if(body.action==='list')return json(await rpc('ck_live_v6_list',{p_actor:actor}));
+   if(body.action==='registry'){
+    owner();
+    if(body.mode==='list')return json({items:await rpc('ck_live_v8_registry',{p_actor:actor,p_action:'list'})});
+    check(body.mode==='save','Ação de cadastro inválida.');
+    const p=body.record;check(p&&typeof p.name==='string'&&typeof p.club==='string'&&typeof p.archived==='boolean'&&(p.baseElo===null||Number.isInteger(p.baseElo)),'Cadastro inválido.');
+    const record=O.R.validate({id:id(p.id),name:p.name.trim(),club:p.club.trim(),baseElo:p.baseElo,archived:p.archived});
+    check(body.version===null||Number.isSafeInteger(body.version)&&body.version>=0,'Versão inválida.');
+    return json(await rpc('ck_live_v8_registry',{p_actor:actor,p_action:'save',p_id:record.id,p_record:record,p_version:body.version}));
+   }
    if(body.action==='create')return json(await owner().create(body.input));
    if(body.action==='import-copy')return json(await owner().importCopy(body.input));
    if(body.action==='archive'){owner();check(typeof body.archived==='boolean','Estado inválido.');return json(await rpc('ck_live_v6_archive',{...args(),p_archived:body.archived}));}
@@ -1102,7 +1111,8 @@ function service({rpc,verifiedActorId}){
  async function read(id){return projection(await rpc('ck_live_read_for_owner',args(id)),id);}
  async function execute(id,input){
   const request=P.commandEnvelope(input,'admin'),command=request.command;
-  check(!['enrollRegistry','linkRegistry'].includes(command.type),'Cadastro permanente Live ainda não disponível.');
+  const linked=['enrollRegistry','linkRegistry'].includes(command.type);
+  if(linked){check(Object.keys(command).every(k=>['type','registryId','registryVersion',...(command.type==='linkRegistry'?['id','confirm']:['rating'])].includes(k)),'Comando de cadastro inválido.');if(command.type==='enrollRegistry'||command.registryId!==null){identity(command.registryId);check(Number.isSafeInteger(command.registryVersion)&&command.registryVersion>=0,'Versão do cadastro inválida.');}}
   size(command,65536);
   const a={...args(id),p_revision:request.revision,p_operation:request.operationId,p_command:command};
   const old=await rpc('ck_live_receipt',a);
@@ -1114,9 +1124,16 @@ function service({rpc,verifiedActorId}){
    if(replay!==null)return projection(replay,id,null,request);
    throw Error('Revisão Live desatualizada. Consulte o estado confirmado.');
   }
-  const next=O.apply(current.payload,current.kind,command,'Organizador (Live)','Live');
+  let effective=command,commit='ck_live_commit';
+  if(linked&&command.registryId!==null){
+   const row=await rpc('ck_live_v8_registry',{p_actor:actor,p_action:'read',p_id:command.registryId});
+   check(row.id===command.registryId&&row.version===command.registryVersion&&!row.archived,'Cadastro alterado ou arquivado. Atualize.');
+   const record=O.R.validate({id:row.id,name:row.name,club:row.club,baseElo:row.baseElo,archived:row.archived});
+   effective={...command,record};commit='ck_live_v8_commit_registry';
+  }
+  const next=O.apply(current.payload,current.kind,effective,'Organizador (Live)','Live');
   size(next,MAX);
-  return projection(await rpc('ck_live_commit',{...a,p_payload:next}),id,current.kind,request);
+  return projection(await rpc(commit,{...a,p_payload:next}),id,current.kind,request);
  }
  return Object.freeze({create,read,execute,importCopy});
 }

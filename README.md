@@ -2,19 +2,25 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 3.8.2 · Live experimental · Android Host experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 3.8.3 · Live experimental · Android Host experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. O modo Local funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. O Host opcional usa Node.js e SQLite na rede local. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
 
 ## Ambientes de trabalho
 
 - **Local:** abra o site ou `index.html`; armazenamento e recursos offline preservados.
-- **Host:** servidor opcional do mesmo repositório, com criação direta de torneios individuais e coletivos, cadastro, eventos, documentos, estatísticas, inscrições e colaboração. Distribuição portátil `ChessKing-v3.8.2-Windows-x64`, com Node.js e SQLite incorporados, acessível pela janela Desktop ou pelo navegador. Crie diretamente no Host ou importe uma competição preparada na Central de Conectividade. Consulte [Guia do Host](docs/HOST.md) e [migração](docs/HOST-INTEGRACAO.md).
+- **Host:** servidor opcional do mesmo repositório, com criação direta de torneios individuais e coletivos, cadastro, eventos, documentos, estatísticas, inscrições e colaboração. Distribuição portátil `ChessKing-v3.8.3-Windows-x64`, com Node.js e SQLite incorporados, acessível pela janela Desktop ou pelo navegador. Crie diretamente no Host ou importe uma competição preparada na Central de Conectividade. Consulte [Guia do Host](docs/HOST.md) e [migração](docs/HOST-INTEGRACAO.md).
 - **Live:** modo experimental na PWA HTTPS, com autenticação do organizador, torneios online, árbitro por convite, Realtime e concorrência protegida por partida. Requer migrações 001 a 006 e Edge Function atualizada; não contém credenciais.
 
 A v3.2.1 introduz o contrato de provedores compartilhado, já usado pelo editor Local e pelos painéis Host, árbitro e Display. Veja [protocolo](docs/PROTOCOLO.md).
 
 O modo Simples/Avançado é independente do ambiente de trabalho. A criação direta de torneios individuais e por equipes e os primeiros módulos avançados estão disponíveis. O Desktop e a edição Android Host oferecem o Gerenciador único para operação individual e colaboração; a PWA e a edição Android Cliente permanecem independentes. Não exponha o Host à internet; use rede privada confiável, pois o HTTP da LAN não é criptografado.
+
+## Novidades da v3.8.3 — relatórios e cadastro permanente Live
+
+- Premiação por grupos, colunas, CSV, TRF16/26, documentos e estatísticas pelo motor compartilhado.
+- Cadastro privado do organizador, com inscrição e vínculo verificados no servidor.
+- Migração 008 e Edge Function manual. Ver [Relatórios Live](docs/LIVE-REPORTS.md).
 
 ## Novidades da v3.8.2 — arbitragem Live
 
@@ -451,8 +457,8 @@ As propostas experimentais v2.2.0 e v2.2.1 com integração em nuvem foram desca
 | 3.7.0 | Validada pelo mantenedor | Display online e compartilhamento. |
 | 3.8.0 | Aprovada | Backups, arquivo, importação por cópia e participantes. |
 | 3.8.1 | Aprovada | Ajustes, rodadas, folgas, histórico e correções. |
-| 3.8.2 | Em homologação | Arbitragem granular, ocorrências, auditoria e convites. |
-| 3.8.3 | Planejada | Paridade funcional Live e retenção/disponibilidade. |
+| 3.8.2 | Aprovada | Arbitragem granular, ocorrências, auditoria e convites. |
+| 3.8.3 | Em homologação | Paridade funcional Live e retenção/disponibilidade. |
 | 3.9.x | Planejada | Paridade de interface e integração nativa. |
 | 4.0.0 | Planejada | Consolidação do ecossistema. |
 

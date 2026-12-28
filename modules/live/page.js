@@ -26,7 +26,7 @@ function restorePending(){pending=queue?.list()[0]||null;nextRetry=0;}
 const configKey='chessking-live-config-v1';
 function notice(msg='',warn=false){$('status').textContent=msg;$('status').hidden=!msg;$('status').classList.toggle('warn',warn);}
 function update(){
- const user=api?.user();$('change-project').hidden=!api||!!user;$('setup').hidden=!!api;$('auth').hidden=!api||!!user;$('catalog').hidden=!user;$('refresh').hidden=!user;$('logout').hidden=!user;$('new').hidden=!user||user.is_anonymous;$('catalog-tools').hidden=!user||user.is_anonymous;
+ const user=api?.user();if(!user||user.is_anonymous){$('registry-panel').hidden=true;$('registry-panel').replaceChildren();} $('change-project').hidden=!api||!!user;$('setup').hidden=!!api;$('auth').hidden=!api||!!user;$('catalog').hidden=!user;$('refresh').hidden=!user;$('logout').hidden=!user;$('new').hidden=!user||user.is_anonymous;$('catalog-tools').hidden=!user||user.is_anonymous;
  $('tournament').hidden=!current;$('back-catalog').hidden=!current;$('logout').textContent=user?.is_anonymous?'Desconectar árbitro':'Sair';$('connection').textContent=user?(user.is_anonymous?'Árbitro conectado · internet':'Organizador conectado · internet'):api?'Projeto: '+cfg.url+' · entre para continuar':'Conecte seu projeto Supabase.';
 }
 async function run(fn){if(busy)return;busy=true;try{await fn();}catch(e){notice(e.message||'Falha no Live.',true);}finally{busy=false;update();}}
@@ -84,6 +84,9 @@ async function list(){
  if(!visible.length&&!invitation)box.append(node('p',showArchived?'Nenhum torneio arquivado.':'Nenhum torneio online.','muted'));
  $('archive-filter').textContent=showArchived?'Mostrar ativos':'Mostrar arquivados';$('archive-filter').setAttribute('aria-pressed',String(showArchived));
 }
+function reportPage(page,id=null){if(pending||drafts.size||Date.now()<selectHold)throw Error('Salve ou descarte as seleções e operações pendentes antes de abrir relatórios.');const q=new URLSearchParams({live:'1'});if(id)q.set('event',id);location.href=page+'?'+q;}
+$('stats-open').onclick=()=>run(()=>reportPage('statistics.html'));
+$('registry-open').onclick=()=>run(async()=>{const v=$('registry-panel');if(!v.hidden){v.hidden=true;v.replaceChildren();return;}v.hidden=false;const principal=api.user().id,connected=api;await ChessLiveComplement.registryPanel(v,{node,button,api:connected,active:()=>api===connected&&api.user()?.id===principal&&!v.hidden});});
 $('archive-filter').onclick=()=>run(async()=>{showArchived=!showArchived;await list();});
 $('import-copy').onclick=()=>{if(!busy&&!pending)$('backup-file').click();else notice('Resolva a operação pendente primeiro.',true);};
 $('backup-file').onchange=e=>{const file=e.target.files[0];e.target.value='';if(!file)return;run(async()=>{
@@ -101,6 +104,7 @@ $('backup-file').onchange=e=>{const file=e.target.files[0];e.target.value='';if(
  showArchived=false;await list();await open({id:x.id,role:'admin'});importAttempt=null;notice('Cópia importada. Convites e Display precisam ser criados novamente.');
  });};
 async function open(s){
+ $('registry-panel').hidden=true;$('registry-panel').replaceChildren();
  if(pending)throw Error('Confirme ou descarte a operação pendente antes de trocar de torneio.');
  ChessLiveAdvanced.close();stopSync();current=null;drafts.clear();selectHold=0;selection={id:s.id,role:s.role};tab=s.role==='admin'?'players':'rounds';
  queue=ChessLiveSync.outbox(localStorage,cfg.url+':'+api.user().id+':'+s.id);restorePending();await read();startSync();
@@ -189,12 +193,28 @@ function renderParticipants(v,s,base){
   });};editor.append(f);
  }
  edit(null);
+ if(ind){
+  const regBox=node('div',undefined,'settings-group');v.append(regBox);
+  const linked=new Set(t.players.map(x=>x.registryId).filter(Boolean));
+  const scope=selection;
+  async function choose(player=null){
+   const x=await api.api('registry',{mode:'list'});if(selection!==scope||tab!=='players')return;if(current.revision!==base)throw Error('Competição atualizada; abra novamente a seleção.');
+   regBox.replaceChildren(node('h3',player?'Vincular cadastro · '+player.name:'Inscrever do cadastro permanente'));
+   const search=node('input');search.type='search';search.placeholder='Filtrar nomes';search.setAttribute('aria-label','Filtrar nomes do cadastro');const pick=node('select');pick.setAttribute('aria-label','Cadastro');const available=x.items.filter(p=>!p.archived&&(!linked.has(p.id)||p.id===player?.registryId));
+   function fill(){pick.replaceChildren();for(const p of available.filter(p=>p.name.toLocaleLowerCase('pt-BR').includes(search.value.toLocaleLowerCase('pt-BR'))).slice(0,150)){const o=node('option',p.name+' · '+(p.club||'Sem clube')+' · '+(p.baseElo??'Sem Elo'));o.value=p.id;pick.append(o);}}search.oninput=fill;fill();
+   regBox.append(search,pick,button(player?'Confirmar vínculo':'Inscrever',()=>{const p=available.find(x=>x.id===pick.value);if(!p)throw Error('Selecione um cadastro disponível.');if(player&&!confirm('Vincular sem alterar os resultados ou o Elo inicial?'))return;return command({type:player?'linkRegistry':'enrollRegistry',registryId:p.id,registryVersion:p.version,...(player?{id:player.id,confirm:true}:{})},base);},'primary'));
+   if(player?.registryId)regBox.append(button('Remover vínculo',()=>{if(confirm('Desvincular sem alterar o histórico da competição?'))return command({type:'linkRegistry',id:player.id,registryId:null,confirm:true},base);}));
+   regBox.append(button('Fechar',()=>regBox.replaceChildren()));
+  }
+  if(enrollmentAllowed)v.append(button('Inscrever do cadastro permanente',()=>choose()));
+  v.registryChoose=choose;
+ }
  const list=node('div');v.append(list);
  for(const item of ind?t.players:t.teams){
-  const row=node('div',undefined,'live-row'),info=node('div');info.append(node('strong',item.name),node('p',ind?[(item.elo??'Sem Elo'),item.club,item.category,item.active===false?'Inativo':'Ativo'].filter(Boolean).join(' · '):item.members.map(m=>m.name).join(', '),'muted'));
+  const row=node('div',undefined,'live-row'),info=node('div');info.append(node('strong',item.name),node('p',ind?[(item.elo??'Sem Elo'),item.club,item.category,item.active===false?'Inativo':'Ativo',item.registryId?'Cadastro vinculado':''].filter(Boolean).join(' · '):item.members.map(m=>m.name).join(', '),'muted'));
   const actions=node('div',undefined,'live-actions');
   const e=button('Editar',()=>{edit(item);editor.scrollIntoView({block:'nearest'});});e.disabled=!ind&&!!t.rounds.length;actions.append(e);
-  if(ind){const active=button(item.active===false?'Ativar':'Pausar',()=>command({type:'playerActive',id:item.id,active:item.active===false},base));active.disabled=!editingAllowed;actions.append(active);}
+  if(ind){actions.append(button(item.registryId?'Alterar vínculo':'Vincular cadastro',()=>v.registryChoose(item)));const active=button(item.active===false?'Ativar':'Pausar',()=>command({type:'playerActive',id:item.id,active:item.active===false},base));active.disabled=!editingAllowed;actions.append(active);}
   const remove=button('Excluir',()=>{if(confirm('Excluir '+item.name+'?'))return command({type:ind?'removePlayer':'removeTeam',id:item.id},base);});remove.disabled=!!t.rounds.length;actions.append(remove);
   row.append(info,actions);list.append(row);
  }
@@ -206,7 +226,7 @@ function renderParticipants(v,s,base){
 }
 function render(){
  if(!current)return;selectHold=0;heldKey=null;renderedRevision=current.revision;const viewRevision=renderedRevision,p=current.projection,admin=selection.role==='admin',v=$('view');$('role').textContent=admin?'ORGANIZADOR · LIVE':'ÁRBITRO · LIVE';$('tname').textContent=p.name;$('revision').textContent=p.format+' · Revisão '+current.revision;$('metrics').replaceChildren(metric('Rodada',p.round),metric('Resultados',p.games.filter(g=>g.result).length+' / '+p.games.length),metric('Situação',p.finished?'Concluído':'Em andamento'));
- for(const b of $('tabs').querySelectorAll('button')){b.hidden=(!admin&&['players','invites','display','data','settings','history'].includes(b.dataset.tab))||(b.dataset.tab==='arbitration'&&!admin&&!['incident','resolveIncident'].some(k=>ChessLiveArbitration.has(current,k)))||(b.dataset.tab==='arbitration'&&current.kind!=='individual'&&!admin);b.classList.toggle('active',b.dataset.tab===tab);}
+ for(const b of $('tabs').querySelectorAll('button')){b.hidden=(!admin&&['players','invites','display','data','settings','history','awards'].includes(b.dataset.tab))||(b.dataset.tab==='awards'&&current.kind!=='individual')||(b.dataset.tab==='arbitration'&&!admin&&!['incident','resolveIncident'].some(k=>ChessLiveArbitration.has(current,k)))||(b.dataset.tab==='arbitration'&&current.kind!=='individual'&&!admin);b.classList.toggle('active',b.dataset.tab===tab);}
  v.replaceChildren();if(pending){const box=node('div',undefined,'notice warn');box.append(node('p',pending.blocked?'Operação exige conferência: '+(pending.error||'Conflito'):'Operação salva na fila local. Reenvio seguro com o mesmo identificador.'),button('Reenviar mesma operação',sendPending,'primary'),button('Descartar e atualizar',async()=>{if(confirm('Descartar a tentativa local? Uma operação já confirmada não será desfeita.')){queue.remove(pending.operationId);restorePending();await read();}}));v.append(box);}
  const scope=selection, snapshot=current, has=key=>admin||ChessLiveArbitration.has(snapshot,key);
  const advanced=(target,which)=>ChessLiveAdvanced.mount(target,snapshot,which,{node,button,table,send:async cmd=>{
@@ -215,7 +235,8 @@ function render(){
   if(drafts.size||Date.now()<selectHold)throw Error('Salve ou descarte as seleções de resultados antes de alterar a competição.');
   const wasBusy=busy;busy=true;try{await command(cmd,viewRevision);}finally{busy=wasBusy;update();}
  }});
- if(admin&&['settings','history'].includes(tab)){advanced(v,tab);
+ if(admin&&tab==='awards'&&current.kind==='individual'){ChessLiveComplement.mountAwards(v,current.payload.events[0],{node,button,table,send:cmd=>{if(drafts.size)throw Error('Salve ou descarte as seleções antes de modificar a premiação.');return command(cmd,viewRevision);}});
+ }else if(admin&&['settings','history'].includes(tab)){advanced(v,tab);
  }else if(tab==='players'&&admin){
   renderParticipants(v,current,viewRevision);
  }else if(tab==='rounds'){v.append(node('h2','Rodada '+p.round));if(!admin&&current.member){const m=current.member;v.append(node('p',m.name+' · '+(m.firstTable==null?'Todas as mesas':'Mesas '+m.firstTable+'–'+m.lastTable)+' · '+m.permissions.map(k=>ChessLiveArbitration.labels[k]).join(', '),'muted'));}if(admin||['generate','review','reopen'].some(has)){const actions=node('div',undefined,'live-actions');if(!p.finished&&has('generate'))actions.append(button('Gerar próxima rodada',()=>{if(drafts.size)throw Error('Salve ou descarte as seleções antes de gerar.');return command({type:'generate'},viewRevision);},'primary'));if(current.kind==='individual'&&p.round&&has(p.reviewed?'reopen':'review'))actions.append(button(p.reviewed?'Reabrir rodada':'Conferir rodada',()=>{if(drafts.size)throw Error('Salve ou descarte as seleções antes de conferir.');const reason=p.reviewed?prompt('Motivo da reabertura:'):null;if(p.reviewed&&!reason)return;return command({type:p.reviewed?'reopen':'review',round:p.round,...(reason?{reason}:{})},viewRevision);}));v.append(actions);}
@@ -264,8 +285,19 @@ function render(){
   const stem=x=>'ChessKing-'+String(x.projection.name).replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,70)+'-r'+x.revision;
   const csv=ChessInterface.csv;
   v.append(button('Baixar backup JSON',async()=>{const x=await snapshot();await ChessDownload.save(JSON.stringify({...x.payload,exportedAt:new Date().toISOString()}),stem(x)+'.json','application/json');notice('Backup da revisão '+x.revision+' preparado.');},'primary'));
-  v.append(button('Classificação CSV',async()=>{const x=await snapshot(),team=x.kind==='team';await ChessDownload.save(csv([['Posição','Nome','Pontos',...(team?['Tabuleiros']:[])],...x.projection.standings.map(r=>[r.position,r.name,r.points,...(team?[r.boards]:[])])]),stem(x)+'-classificacao.csv','text/csv');}));
-  v.append(button('Mesas da rodada atual CSV',async()=>{const x=await snapshot();await ChessDownload.save(csv([['Rodada','Mesa','Brancas','Pretas','Resultado'],...x.projection.games.map(g=>[x.projection.round,g.table,g.white,g.black,g.result])]),stem(x)+'-mesas.csv','text/csv');}));
+  v.append(button('Classificação completa CSV',async()=>{const x=await snapshot(),team=x.kind==='team',t=team?x.payload.teamEvents[0]:x.payload.events[0];await ChessDownload.save(csv(team?ChessTeams.rankingRows(t):ChessTournament.rankingRows(t)),stem(x)+'-classificacao.csv','text/csv');}));
+  v.append(button('Todas as rodadas CSV',async()=>{const x=await snapshot(),team=x.kind==='team',t=team?x.payload.teamEvents[0]:x.payload.events[0],rows=[['Rodada','Mesa','Brancas','Pretas','Resultado']];if(!team){for(const r of t.rounds)for(const row of ChessTournament.roundRows(t,r.no).slice(1))rows.push([r.no,row[0],row[1],row[4],row[7]]);}else{for(const r of t.rounds){let i=0;for(const m of r.matches){if(!m.b){rows.push([r.no,'Folga',ChessTeams.team(t,m.a).name,'','BYE']);continue;}const a=ChessTeams.team(t,m.a),b=ChessTeams.team(t,m.b);for(const g of m.boards){const w=(g.aWhite?a:b).members.find(p=>p.id===(g.aWhite?g.a:g.b)),z=(g.aWhite?b:a).members.find(p=>p.id===(g.aWhite?g.b:g.a));rows.push([r.no,++i,w.name,z.name,g.result??'Pendente']);}}}}await ChessDownload.save(csv(rows),stem(x)+'-rodadas.csv','text/csv');}));
+  v.append(button('Documentos e certificados',()=>reportPage('documents.html',scope.id)),button('Estatísticas desta competição',()=>reportPage('statistics.html',scope.id)));
+  if(current.kind==='individual'){
+   const t=current.payload.events[0];
+   v.append(button('Tabela cruzada CSV',async()=>{const x=await snapshot();await ChessDownload.save(csv(ChessInterface.crossRows(x.payload.events[0],ChessEngine)),stem(x)+'-cruzada.csv','text/csv');}),button('Participantes CSV',async()=>{const x=await snapshot();await ChessDownload.save(csv(ChessTournament.rosterRows(x.payload.events[0])),stem(x)+'-participantes.csv','text/csv');}));
+   const box=node('div',undefined,'settings-group'),fields={};box.append(node('h3','Intercâmbio TRF'),node('p','Intercâmbio não homologado para rating oficial. Use JSON para restauração completa.','muted'));
+   for(const [k,label] of [['city','Cidade'],['federation','Federação (BRA)'],['start','Data inicial'],['end','Data final'],['arbiter','Árbitro'],['time','Ritmo de jogo']]){const [d,i]=input(label,['start','end'].includes(k)?'date':'text',t.exchange?.[k]??'');i.required=false;i.maxLength=k==='federation'?3:100;fields[k]=i;box.append(d);}
+   box.append(button('Salvar metadados',()=>command({type:'exchangeSettings',metadata:ChessExchange.metadata(Object.fromEntries(Object.entries(fields).map(([k,i])=>[k,i.value])))},viewRevision),'primary'));
+   const rating=node('input');rating.type='checkbox';const l=node('label',undefined,'live-permission');l.append(rating,node('span','Incluir Elo local (não verificado pela FIDE)'));box.append(l);
+   for(const version of ['16','26'])box.append(button('Exportar TRF'+version,async()=>{const x=await snapshot(),out=ChessExchange.exportTRF(x.payload.events[0],{version,localRating:rating.checked});if(out.warnings.length&&!confirm(out.warnings.join('\n')+'\nContinuar?'))return;await ChessDownload.save(out.data,stem(x)+'-TRF'+version+'.txt','text/plain');}));
+   v.append(box);
+  }
   v.append(button('Verificar conexão Live',async()=>{const x=await api.api('health');notice('Serviço acessível · protocolo '+x.protocol+' · schema '+x.schema+'.');}));
   v.append(node('p','Para recuperar, use Importar backup como cópia no catálogo. Para organizar, arquive pela lista de torneios; nenhum dado será apagado.','muted'));
  }else if(tab==='display'&&admin){
