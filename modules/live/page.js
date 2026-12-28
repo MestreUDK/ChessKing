@@ -38,14 +38,14 @@ function clearInvite(){invitation=null;$('invite').value='';try{sessionStorage.r
 try{
  const q=new URLSearchParams(location.hash.slice(1)),saved=JSON.parse(sessionStorage.getItem(invitationKey)||'null');
  const incoming=q.has('invite')?{url:q.get('url'),key:q.get('key'),token:q.get('invite')}:saved;
- if(incoming){invitation=incoming.token;const c=ChessLive.config(incoming.url,incoming.key);if(!/^[a-f0-9]{48}$/.test(invitation))throw Error('Convite inválido.');$('url').value=c.url;$('key').value=c.key;$('invite').value=invitation;keepInvite(c,invitation);history.replaceState(null,'',location.pathname+location.search);openConfig(c);}
+ if(incoming){invitation=incoming.token;const c=ChessLive.config(incoming.url,incoming.key);if(!ChessLiveArbitration.validInvite(invitation))throw Error('Convite inválido.');$('url').value=c.url;$('key').value=c.key;$('invite').value=invitation;keepInvite(c,invitation);history.replaceState(null,'',location.pathname+location.search);openConfig(c);}
  else{const c=JSON.parse(localStorage.getItem(configKey));if(c){$('url').value=c.url;$('key').value=c.key;openConfig(c);}}
 }catch{clearInvite();history.replaceState(null,'',location.pathname+location.search);}
 let theme;try{theme=localStorage.getItem('chessking-theme');}catch{}theme=theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=theme;$('theme').onclick=()=>{theme=theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;try{localStorage.setItem('chessking-theme',theme);}catch{}};
 $('config-form').onsubmit=e=>{e.preventDefault();run(async()=>{openConfig({url:$('url').value,key:$('key').value.trim()});try{await api.api('health');notice('Projeto Live conectado.');}catch(e){api=null;throw e;}update();if(api.user())await list();});};
 $('login').onsubmit=e=>{e.preventDefault();run(async()=>{await api.signIn($('email').value.trim(),$('password').value);$('password').value='';await list();notice('Conectado.');});};
 async function join(token){
- if(pending)throw Error('Resolva a fila antes de aceitar outro convite.');if(!/^[a-f0-9]{48}$/.test(token))throw Error('Convite inválido.');
+ if(pending)throw Error('Resolva a fila antes de aceitar outro convite.');if(!ChessLiveArbitration.validInvite(token))throw Error('Convite inválido.');
  if(api.user()&&!api.user().is_anonymous)throw Error('Você está conectado como organizador. Use outro navegador ou saia da conta antes de aceitar o convite.');
  invitation=token;keepInvite(cfg,token);
  if(!api.user())await api.guest();
@@ -68,6 +68,7 @@ $('kind').onchange=()=>{const team=$('kind').value==='team';$('boards-field').hi
 $('create').onsubmit=e=>{e.preventDefault();run(async()=>{const kind=$('kind').value,settings={name:$('name').value,format:$('format').value,mode:'manual',color:'white',limit:Number($('rounds').value),boards:Number($('boards').value)};const signature=JSON.stringify({kind,settings});if(!creation||creation.signature!==signature)creation={signature,input:{creationId:crypto.randomUUID(),kind,settings}};const res=await api.api('create',{input:creation.input});creation=null;$('create').hidden=true;await list();await open({id:res.id,role:'admin'});notice('Torneio criado.');});};
 async function list(){
  const rows=await api.api('list'),box=$('sessions');box.replaceChildren();
+ if(api.user()?.is_anonymous){const f=node('form',undefined,'settings-group'),[d,i]=input('Código ou token de convite','password');f.append(d,node('button','Aceitar novo convite'));f.onsubmit=e=>{e.preventDefault();run(()=>join(i.value.trim()));};box.append(f);}
  if(invitation)box.append(button('Aceitar convite recebido',()=>join(invitation),'primary'),button('Descartar convite recebido',async()=>{clearInvite();await list();}));
  const visible=rows.filter(s=>showArchived?!!s.archivedAt:!s.archivedAt);
  for(const s of visible){
@@ -109,12 +110,13 @@ async function read(background=false){
  try{const x=await api.api('read',scope);if(selection!==scope)return;if(x.id!==scope.id||!x.projection)throw Error('Sessão inválida.');
  if(current&&x.revision<current.revision)return;
  const previous=current,changed=!current||current.revision!==x.revision;current=x;
+ if(previous&&JSON.stringify(previous.member)!==JSON.stringify(x.member)){drafts.clear();if(tab==='arbitration'&&!['incident','resolveIncident'].some(k=>ChessLiveArbitration.has(x,k)))tab='rounds';render();needsRender=false;return;}
  if(!background||changed){if(background&&(editing()||busy||['invites','display'].includes(tab))){needsRender=true;renderSummary();if(!busy&&tab==='rounds'&&previous)patchRounds(previous);}else{render();needsRender=false;}}
  }catch(e){if(selection===scope&&(e.status===403||e.status===401))loseAccess();throw e;}
 }
 async function command(cmd,base=renderedRevision){
  if(pending)throw Error('Resolva a operação pendente primeiro.');
- const item={revision:base,operationId:crypto.randomUUID().replaceAll('-',''),command:cmd,queuedAt:Date.now(),action:cmd.type==='result'?'result3':'command'};
+ const item={revision:base,operationId:crypto.randomUUID().replaceAll('-',''),command:cmd,queuedAt:Date.now(),action:cmd.type==='result'&&(selection.role==='admin'||cmd.confirm!==true)?'result3':'command'};
  try{queue.put(item);}catch{throw Error('Não foi possível gravar a fila local. Nenhuma operação enviada.');}
  pending=item;notice('Enviando operação…');await sendPending();
 }
@@ -131,7 +133,8 @@ async function sendPending(){
  if(selection!==scope)return;
  nextRetry=Date.now()+10000;
  if(e.status&&e.status<500&&e.status!==429){item.blocked=true;item.error=e.message;try{queue.put(item);}catch{}}
- if(e.status===403||e.status===401){loseAccess();notice('Acesso indisponível. A tentativa permanece na fila local.',true);return;}
+ if(e.status===401){loseAccess();notice('Acesso indisponível. A tentativa permanece na fila local.',true);return;}
+ if(e.status===403){try{await read();}catch{}if(selection!==scope){notice('Acesso indisponível. A tentativa permanece na fila local.',true);return;}}
  notice(e.message+(item.blocked?' Confira o conflito antes de reenviar ou descartar.':' A fila será reenviada automaticamente quando possível.'),true);
  }finally{if(selection===scope){render();needsRender=false;}}
 }
@@ -139,11 +142,11 @@ function draftKey(round,g){return round+':'+g.game+':'+(g.board??'-');}
 function metric(label,value){const d=node('div',undefined,'metric');d.append(node('small',label),node('strong',String(value)));return d;}
 function table(headers,rows){const w=node('div',undefined,'table-wrap'),t=node('table'),h=node('thead'),r=node('tr');headers.forEach(x=>r.append(node('th',x)));h.append(r);t.append(h);const b=node('tbody');for(const row of rows){const tr=node('tr');row.forEach(x=>tr.append(node('td',String(x??'—'))));b.append(tr);}t.append(b);w.append(t);return w;}
 function input(label,type='text',value=''){const d=node('div',undefined,'field'),l=node('label',label),i=node('input');i.type=type;i.value=value;i.required=true;l.append(i);d.append(l);return [d,i];}
-function renderGame(g,p,admin,viewRevision){const card=node('div',undefined,'game live-game'),top=node('div','Mesa '+g.table,'game-top'),players=node('div',undefined,'opponents');players.append(node('div',g.white),node('span','×'),node('div',g.black||'Folga'));card.dataset.game=draftKey(p.round,g);const label=node('p',g.result||'Pendente','muted');label.dataset.confirmed='1';card.append(top,players,label);if(g.black&&!p.reviewed&&(admin||g.result==null)){const actions=node('div',undefined,'live-actions'),s=node('select');for(const r of ['1-0','½-½','0-1','1F-0F','0F-1F','0F-0F']){const o=node('option',r);o.value=r;s.append(o);}const k=draftKey(p.round,g),d=drafts.get(k);
+function renderGame(g,p,admin,viewRevision){const card=node('div',undefined,'game live-game'),top=node('div','Mesa '+g.table,'game-top'),players=node('div',undefined,'opponents');players.append(node('div',g.white),node('span','×'),node('div',g.black||'Folga'));card.dataset.game=draftKey(p.round,g);const label=node('p',g.result||'Pendente','muted');label.dataset.confirmed='1';card.append(top,players,label);if(g.black&&!p.reviewed&&(admin||ChessLiveArbitration.has(current,g.result==null?'result':'correct'))){const actions=node('div',undefined,'live-actions'),s=node('select');for(const r of ['1-0','½-½','0-1','1F-0F','0F-1F','0F-0F']){const o=node('option',r);o.value=r;s.append(o);}const k=draftKey(p.round,g),d=drafts.get(k);
  s.setAttribute('aria-label','Resultado mesa '+g.table);s.value=d?.value??(g.result||'1-0');
  s.onpointerdown=()=>{heldKey=k;selectHold=Date.now()+60000;};s.onblur=()=>{selectHold=0;heldKey=null;};s.onchange=()=>{selectHold=0;drafts.set(k,{value:s.value,revision:d?.revision??viewRevision});};
- actions.append(s,button('Salvar',()=>{if(g.result&&g.result!==s.value&&!confirm('Corrigir o resultado confirmado?'))return;return command({type:'result',round:p.round,game:g.game,...(g.board!==undefined?{board:g.board}:{}),result:s.value,...(admin&&g.result?{confirm:true}:{})},drafts.get(k)?.revision??viewRevision);},'primary'));
- if(d&&d.revision!==viewRevision)actions.append(button('Limpar seleção',()=>{drafts.delete(k);render();}));card.append(actions);}if(admin&&!p.reviewed&&g.advanceChoices?.length){for(const a of g.advanceChoices)card.append(button('Avança: '+a.name,()=>{if(g.advance&&!confirm('Alterar a decisão de avanço?'))return;return command({type:'advance',round:p.round,game:g.game,advance:a.id,confirm:!!g.advance},viewRevision);}));}return card;}
+ actions.append(s,button('Salvar',()=>{if(g.result&&g.result!==s.value&&!confirm('Corrigir o resultado confirmado?'))return;return command({type:'result',round:p.round,game:g.game,...(g.board!==undefined?{board:g.board}:{}),result:s.value,...(g.result?{confirm:true}:{})},drafts.get(k)?.revision??viewRevision);},'primary'));
+ if(d&&d.revision!==viewRevision)actions.append(button('Limpar seleção',()=>{drafts.delete(k);render();}));card.append(actions);}if((admin||ChessLiveArbitration.has(current,'advance')&&(!g.advance||ChessLiveArbitration.has(current,'correct')))&&!p.reviewed&&g.advanceChoices?.length){for(const a of g.advanceChoices)card.append(button('Avança: '+a.name,()=>{if(g.advance&&!confirm('Alterar a decisão de avanço?'))return;return command({type:'advance',round:p.round,game:g.game,advance:a.id,confirm:!!g.advance},viewRevision);}));}return card;}
 function renderSummary(){if(!current)return;const p=current.projection; $('revision').textContent=p.format+' · Revisão '+current.revision;$('metrics').replaceChildren(metric('Rodada',p.round),metric('Resultados',p.games.filter(g=>g.result).length+' / '+p.games.length),metric('Situação',p.finished?'Concluído':'Em andamento'));}
 function patchRounds(previous){
  const p=current.projection,old=previous.projection,admin=selection.role==='admin';
@@ -203,9 +206,9 @@ function renderParticipants(v,s,base){
 }
 function render(){
  if(!current)return;selectHold=0;heldKey=null;renderedRevision=current.revision;const viewRevision=renderedRevision,p=current.projection,admin=selection.role==='admin',v=$('view');$('role').textContent=admin?'ORGANIZADOR · LIVE':'ÁRBITRO · LIVE';$('tname').textContent=p.name;$('revision').textContent=p.format+' · Revisão '+current.revision;$('metrics').replaceChildren(metric('Rodada',p.round),metric('Resultados',p.games.filter(g=>g.result).length+' / '+p.games.length),metric('Situação',p.finished?'Concluído':'Em andamento'));
- for(const b of $('tabs').querySelectorAll('button')){b.hidden=!admin&&['players','invites','display','data','settings','history'].includes(b.dataset.tab);b.classList.toggle('active',b.dataset.tab===tab);}
+ for(const b of $('tabs').querySelectorAll('button')){b.hidden=(!admin&&['players','invites','display','data','settings','history'].includes(b.dataset.tab))||(b.dataset.tab==='arbitration'&&!admin&&!['incident','resolveIncident'].some(k=>ChessLiveArbitration.has(current,k)))||(b.dataset.tab==='arbitration'&&current.kind!=='individual'&&!admin);b.classList.toggle('active',b.dataset.tab===tab);}
  v.replaceChildren();if(pending){const box=node('div',undefined,'notice warn');box.append(node('p',pending.blocked?'Operação exige conferência: '+(pending.error||'Conflito'):'Operação salva na fila local. Reenvio seguro com o mesmo identificador.'),button('Reenviar mesma operação',sendPending,'primary'),button('Descartar e atualizar',async()=>{if(confirm('Descartar a tentativa local? Uma operação já confirmada não será desfeita.')){queue.remove(pending.operationId);restorePending();await read();}}));v.append(box);}
- const scope=selection, snapshot=current;
+ const scope=selection, snapshot=current, has=key=>admin||ChessLiveArbitration.has(snapshot,key);
  const advanced=(target,which)=>ChessLiveAdvanced.mount(target,snapshot,which,{node,button,table,send:async cmd=>{
   if(selection!==scope||current?.revision!==viewRevision)throw Error('O torneio mudou enquanto você editava. Feche e abra novamente para conferir a revisão atual.');
   if(pending)throw Error('Resolva a fila antes de alterar a competição.');
@@ -215,13 +218,46 @@ function render(){
  if(admin&&['settings','history'].includes(tab)){advanced(v,tab);
  }else if(tab==='players'&&admin){
   renderParticipants(v,current,viewRevision);
- }else if(tab==='rounds'){v.append(node('h2','Rodada '+p.round));if(admin){const actions=node('div',undefined,'live-actions');if(!p.finished)actions.append(button('Gerar próxima rodada',()=>{if(drafts.size)throw Error('Salve ou descarte as seleções antes de gerar.');return command({type:'generate'},viewRevision);},'primary'));if(current.kind==='individual'&&p.round)actions.append(button(p.reviewed?'Reabrir rodada':'Conferir rodada',()=>{if(drafts.size)throw Error('Salve ou descarte as seleções antes de conferir.');const reason=p.reviewed?prompt('Motivo da reabertura:'):null;if(p.reviewed&&!reason)return;return command({type:p.reviewed?'reopen':'review',round:p.round,...(reason?{reason}:{})},viewRevision);}));v.append(actions);}
+ }else if(tab==='rounds'){v.append(node('h2','Rodada '+p.round));if(!admin&&current.member){const m=current.member;v.append(node('p',m.name+' · '+(m.firstTable==null?'Todas as mesas':'Mesas '+m.firstTable+'–'+m.lastTable)+' · '+m.permissions.map(k=>ChessLiveArbitration.labels[k]).join(', '),'muted'));}if(admin||['generate','review','reopen'].some(has)){const actions=node('div',undefined,'live-actions');if(!p.finished&&has('generate'))actions.append(button('Gerar próxima rodada',()=>{if(drafts.size)throw Error('Salve ou descarte as seleções antes de gerar.');return command({type:'generate'},viewRevision);},'primary'));if(current.kind==='individual'&&p.round&&has(p.reviewed?'reopen':'review'))actions.append(button(p.reviewed?'Reabrir rodada':'Conferir rodada',()=>{if(drafts.size)throw Error('Salve ou descarte as seleções antes de conferir.');const reason=p.reviewed?prompt('Motivo da reabertura:'):null;if(p.reviewed&&!reason)return;return command({type:p.reviewed?'reopen':'review',round:p.round,...(reason?{reason}:{})},viewRevision);}));v.append(actions);}
  if(drafts.size)v.append(button('Descartar seleções não salvas',()=>{if(confirm('Descartar todas as seleções locais de resultados?')){drafts.clear();render();}}));
  for(const g of p.games)v.append(renderGame(g,p,admin,viewRevision));
  if(admin){const tools=node('div',undefined,'settings-group');tools.append(node('h3','Gerenciar rodadas'));advanced(tools,'rounds');v.append(tools);}
- }else if(tab==='rank'){v.append(node('h2','Classificação'),table(['Pos.','Nome','Pontos'],p.standings.map(x=>[x.position,x.name,x.points])));}else if(tab==='invites'&&admin){v.append(node('h2','Árbitros'),node('p','Convites individuais de uso único, válidos por 24 horas.','muted'));const f=node('form'),[d,n]=input('Nome do árbitro');f.append(d,node('button','Criar convite','primary'));const out=node('div'),listBox=node('div');v.append(f,out,listBox);
- async function refreshInvites(){const x=await api.api('invites',{...selection,mode:'list'});listBox.replaceChildren();for(const i of x.items){const row=node('div',undefined,'live-row');row.append(node('span',i.name+' · '+(i.revoked?'Revogado':i.redeemed?'Aceito':new Date(i.expiresAt)<new Date()?'Expirado':'Pendente')));if(!i.revoked)row.append(button('Revogar',async()=>{if(confirm('Revogar este acesso?')){await api.api('invites',{...selection,mode:'revoke',inviteId:i.id});await refreshInvites();}}));listBox.append(row);}}
- f.onsubmit=e=>{e.preventDefault();run(async()=>{const x=await api.api('invites',{...selection,mode:'create',name:n.value});const link=new URL(location.pathname,location.origin);link.hash=new URLSearchParams({url:cfg.url,key:cfg.key,invite:x.token});const field=node('input',undefined,'live-invite');field.type='password';field.readOnly=true;field.value=link.href;out.replaceChildren(node('p','Copie agora: o link não será exibido novamente.'),field,button('Mostrar / ocultar',()=>{field.type=field.type==='password'?'text':'password';}),button('Copiar convite',async()=>{await navigator.clipboard.writeText(link.href);notice('Convite copiado.');}));n.value='';await refreshInvites();});};v.append(button('Atualizar convites',refreshInvites));refreshInvites().catch(e=>notice(e.message,true));
+ }else if(tab==='rank'){v.append(node('h2','Classificação'),table(['Pos.','Nome','Pontos'],p.standings.map(x=>[x.position,x.name,x.points])));}else if(tab==='arbitration'&&(admin||has('incident')||has('resolveIncident'))){
+ v.append(node('h2','Arbitragem'));
+ if(current.kind==='individual'){
+  const incidentList=admin?current.payload.events[0].arbitration?.incidents??[]:current.incidents??[];
+  if(has('incident')){
+   const f=node('form',undefined,'settings-group'),cat=node('select'),round=node('select'),desc=node('textarea');
+   for(const [key,name] of Object.entries(ChessArbitration.TYPES)){const o=node('option',name);o.value=key;cat.append(o);}
+   const none=node('option','Sem rodada específica');none.value='';round.append(none);
+   for(let i=1;i<=p.round;i++){const o=node('option','Rodada '+i);o.value=i;round.append(o);}
+   round.value=p.round||'';desc.required=true;desc.maxLength=1000;desc.placeholder='Descrição da ocorrência';desc.setAttribute('aria-label','Descrição');
+   f.append(node('h3','Registrar ocorrência'),cat,round,desc,node('button','Registrar','primary'));
+   f.onsubmit=e=>{e.preventDefault();run(()=>command({type:'incident',category:cat.value,round:round.value?Number(round.value):null,description:desc.value},viewRevision));};v.append(f);
+  }
+  v.append(node('h3','Ocorrências'));
+  if(!incidentList.length)v.append(node('p','Nenhuma ocorrência registrada.','muted'));
+  for(const i of [...incidentList].reverse()){
+   const box=node('div',undefined,'settings-group');box.append(node('strong',(ChessArbitration.TYPES[i.type]||i.type)+' · '+(i.status==='open'?'Aberta':'Resolvida')),node('p',i.description),node('p',(i.round?'Rodada '+i.round+' · ':'')+i.operator+' · '+new Date(i.at).toLocaleString('pt-BR'),'muted'));
+   if(i.resolution)box.append(node('p','Decisão: '+i.resolution));
+   if(has('resolveIncident'))box.append(button(i.status==='open'?'Resolver':'Reabrir',()=>{const resolution=prompt(i.status==='open'?'Decisão:':'Motivo da reabertura:');if(!resolution?.trim())return;if(resolution.trim().length>1000)throw Error('Informe uma decisão de até 1.000 caracteres.');return command({type:'resolveIncident',id:i.id,resolution:resolution.trim(),reopen:i.status==='closed'},viewRevision);}));
+   v.append(box);
+  }
+ }
+ if(admin){const box=node('div',undefined,'settings-group');box.append(node('h3','Auditoria do Live'),node('p','Últimas 200 operações e alterações de acesso.','muted'));const logs=node('div');box.append(button('Consultar auditoria',async()=>{const x=await api.api('audit',{id:scope.id});if(selection!==scope||tab!=='arbitration')return;logs.replaceChildren(table(['Data','Ator','Ação','Revisão','Detalhe'],x.items.map(i=>[new Date(i.at).toLocaleString('pt-BR'),i.actor,i.action,i.revision,JSON.stringify(i.detail)])));}),logs);v.append(box);}
+ }else if(tab==='invites'&&admin){
+ v.append(node('h2','Árbitros'),node('p','Convites de uso único: link por 24 horas, código por 15 minutos.','muted'));
+ const f=node('form'),[d,n]=input('Nome do árbitro'),editor=ChessLiveArbitration.permissions(node,current.kind);n.maxLength=80;f.append(d,editor.box,node('button','Criar convite','primary'));const out=node('div'),listBox=node('div');v.append(f,out,listBox);
+ async function refreshInvites(){const x=await api.api('invites',{id:scope.id,mode:'list'});if(selection!==scope||tab!=='invites')return;listBox.replaceChildren();for(const i of x.items){
+  const row=node('div',undefined,'settings-group');row.append(node('strong',i.name+' · '+(i.revoked?'Revogado':i.redeemed?'Aceito':new Date(i.expiresAt)<new Date()?'Expirado':'Pendente')),node('p',(i.firstTable==null?'Todas as mesas':'Mesas '+i.firstTable+'–'+i.lastTable)+' · '+(i.permissions.map(k=>ChessLiveArbitration.labels[k]).join(', ')||'Somente leitura'),'muted'));
+  if(!i.revoked){
+   const bar=node('div',undefined,'live-actions'),editBox=node('div');bar.append(button('Editar privilégios',()=>{editBox.replaceChildren();const ed=ChessLiveArbitration.permissions(node,current.kind,i);editBox.append(ed.box,button('Salvar privilégios',async()=>{await api.api('invites',{id:scope.id,mode:'edit',inviteId:i.id,version:i.version,...ed.read()});await refreshInvites();notice('Privilégios atualizados.');},'primary'),button('Cancelar',()=>editBox.replaceChildren()));}),button('Revogar',async()=>{if(confirm('Revogar este acesso?')){await api.api('invites',{id:scope.id,mode:'revoke',inviteId:i.id});await refreshInvites();}}));row.append(bar,editBox);
+  }listBox.append(row);
+ }}
+ f.onsubmit=e=>{e.preventDefault();run(async()=>{const x=await api.api('invites',{id:scope.id,mode:'create',name:n.value,...editor.read(),base:new URL('live.html',location.href).href});if(selection!==scope||tab!=='invites')return;
+  const field=node('input',undefined,'live-invite'),code=node('input',undefined,'live-invite');field.type=code.type='password';field.readOnly=code.readOnly=true;field.value=x.link;code.value=x.code;field.setAttribute('aria-label','Link de convite');code.setAttribute('aria-label','Código curto');const qr=ChessLiveArbitration.qr(node,x.matrix);
+  out.replaceChildren(node('p','Guarde agora: link e código não são recuperáveis. O destinatário que usar apenas o código deve estar configurado no mesmo projeto Supabase.'),node('label','Link de convite'),field,node('label','Código CK (15 minutos)'),code,button('Mostrar / ocultar',()=>{const show=field.type==='password';field.type=code.type=show?'text':'password';qr.hidden=!show;}),button('Copiar link',async()=>{await navigator.clipboard.writeText(field.value);notice('Convite copiado.');}),button('Copiar código',async()=>{await navigator.clipboard.writeText(code.value);notice('Código copiado.');}),qr);n.value='';await refreshInvites();
+ });};v.append(button('Atualizar convites',refreshInvites));refreshInvites().catch(e=>notice(e.message,true));
  }else if(tab==='data'&&admin){
   v.append(node('h2','Dados e backups'),node('p','Exporte a competição confirmada em JSON para recuperar no Local, Host ou Live. Convites, senhas e permissões não fazem parte do arquivo.','muted'));
   async function snapshot(){if(pending)throw Error('Resolva a fila antes de exportar.');const scope=selection,x=await api.api('read',scope);if(x.id!==scope.id||!x.payload||!x.projection)throw Error('Backup indisponível.');return x;}

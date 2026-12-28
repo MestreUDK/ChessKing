@@ -821,6 +821,65 @@ const copy={...t,rounds:[]};for(const r of t.rounds){ready(copy);if(!r||r.no!==c
 return {FORMATS,RESULTS,team,limit,done,finished,score,standings,individuals,individualRows,rankingRows,correction,generate,lineup,validate};});
 
 },{"../../core/engine.js":"core/engine.js"}],
+"server/host/permissions.js": [function(module,exports,require){
+'use strict';
+const PERMISSIONS=Object.freeze(['result','correct','advance','review','reopen','generate','incident','resolveIncident']);
+const GLOBAL=Object.freeze(['review','reopen','generate','incident','resolveIncident']);
+const INDIVIDUAL=Object.freeze(['advance','review','reopen','incident','resolveIncident']);
+const DEFAULT=Object.freeze(['result']);
+function scope(first,last,permissions,kind){
+ if((first!==null||last!==null)&&(!Number.isSafeInteger(first)||!Number.isSafeInteger(last)||first<1||last<first||last>384))throw Error('Intervalo de mesas inválido (1–384).');
+ if(!Array.isArray(permissions)||permissions.length>PERMISSIONS.length||new Set(permissions).size!==permissions.length||permissions.some(p=>!PERMISSIONS.includes(p)))throw Error('Permissões inválidas.');
+ if(first!==null&&permissions.some(p=>GLOBAL.includes(p)))throw Error('Operações de rodada inteira exigem todas as mesas.');
+ if(kind==='team'&&permissions.some(p=>INDIVIDUAL.includes(p)))throw Error('Conferência, reabertura, decisão de avanço e ocorrências são exclusivas de competições individuais.');
+ return PERMISSIONS.filter(p=>permissions.includes(p));
+}
+function read(c,kind){return scope(c.first_table,c.last_table,JSON.parse(c.permissions),kind);}
+module.exports={PERMISSIONS,GLOBAL,INDIVIDUAL,DEFAULT,scope,read};
+
+},{}],
+"server/live/arbitration.cjs": [function(module,exports,require){
+'use strict';
+const {randomBytes}=require('node:crypto');
+const P=require('../host/permissions.js'),O=require('../../modules/connectivity/operations.js');
+const alphabet='0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // 32 equally likely values
+function shortCode(){const raw=[...randomBytes(12)].map(x=>alphabet[x&31]).join('');return 'CK-'+raw.match(/.{4}/g).join('-');}
+function normalizeCode(value){if(typeof value!=='string'||value.length>32)return null;const s=value.trim().toUpperCase().replace(/[-\s]/g,'');return /^CK[0-9A-HJKMNP-TV-Z]{12}$/.test(s)&&[...s.slice(2)].every(x=>alphabet.includes(x))?s:null;}
+function member(s){const m=s.member;if(!m||!Array.isArray(m.permissions))throw Error('Permissões indisponíveis.');return m;}
+function allowed(m,g){return !!g?.black&&Number.isSafeInteger(Number(g.table))&&(m.firstTable===null||Number(g.table)>=m.firstTable&&Number(g.table)<=m.lastTable);}
+function rule(s,cmd){
+ const m=member(s),has=k=>m.permissions.includes(k),p=O.projection(s.payload,s.kind);
+ const denied=()=>{const e=Error('Operação não autorizada pelas permissões do árbitro.');e.status=403;throw e;};
+ const conflict=msg=>{const e=Error(msg);e.status=409;throw e;};
+ const keys={result:['type','round','game','board','result','confirm'],advance:['type','round','game','advance','confirm'],review:['type','round'],reopen:['type','round','reason'],generate:['type'],incident:['type','category','round','description'],resolveIncident:['type','id','resolution','reopen']};
+ if(!cmd||!Object.hasOwn(keys,cmd.type)||Object.keys(cmd).some(k=>!keys[cmd.type].includes(k)))denied();
+ if(cmd.type==='result'||cmd.type==='advance'){
+  if(!Number.isSafeInteger(cmd.game)||cmd.game<0||(s.kind==='team'?(!Number.isSafeInteger(cmd.board)||cmd.board<0):cmd.board!==undefined))denied();
+  const g=p.games.find(x=>x.game===cmd.game&&x.board===cmd.board);
+  if(cmd.round!==p.round||!allowed(m,g))denied();
+  if(p.reviewed)conflict('Rodada conferida. Reabra antes de alterar.');
+  if(cmd.type==='result'){
+   if(g.result!=null){if(!has('correct'))conflict('Resultado já registrado; solicite correção.');if(cmd.confirm!==true)conflict('Confirme a correção.');}
+   else if(!has('result')||cmd.confirm!==undefined)denied();
+  }else{
+   if(!has('advance')||s.kind!=='individual'||(g.advance||cmd.confirm===true)&&!has('correct'))denied();
+   if(g.advance&&cmd.confirm!==true)conflict('Confirme a correção do avanço.');
+  }
+ }else{
+  if(!has(cmd.type)||m.firstTable!==null||(s.kind==='team'&&P.INDIVIDUAL.includes(cmd.type)))denied();
+  if(['review','reopen'].includes(cmd.type)&&cmd.round!==p.round)denied();
+ }
+ return p;
+}
+function projection(s){
+ const m=member(s),p=O.projection(s.payload,s.kind);
+ p.games=p.games.filter(g=>allowed(m,g)).map(g=>{if(!m.permissions.includes('advance'))delete g.advanceChoices;return g;});
+ const incidents=s.kind==='individual'&&m.permissions.some(k=>['incident','resolveIncident'].includes(k))?O.competition(s.payload,s.kind).arbitration?.incidents??[]:undefined;
+ return {id:s.id,kind:s.kind,revision:s.revision,role:'arbiter',name:m.name,member:m,projection:p,...(incidents?{incidents}:{}),...(s.operation?{operation:s.operation}:{})};
+}
+module.exports={shortCode,normalizeCode,rule,projection,scope:P.scope};
+
+},{"node:crypto":"node:crypto","../host/permissions.js":"server/host/permissions.js","../../modules/connectivity/operations.js":"modules/connectivity/operations.js"}],
 "server/live/display.cjs": [function(module,exports,require){
 'use strict';
 const O=require('../../modules/connectivity/operations.js');
@@ -852,6 +911,7 @@ module.exports={matrix,link,projection};
 const {service}=require('./foundation.cjs');
 const O=require('../../modules/connectivity/operations.js');
 const D=require('./display.cjs');
+const A=require('./arbitration.cjs');
 const P=require('../../modules/connectivity/providers.js');
 const {randomUUID,randomBytes,createHash}=require('node:crypto');
 const MAX=96*1024,IMPORT_MAX=2*1024*1024+65536;
@@ -869,10 +929,6 @@ async function readBody(req){
  let data;try{data=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{throw new ApiError(400,'JSON inválido.');}
  check(data&&typeof data==='object'&&!Array.isArray(data),'Pedido inválido.');check(size<=MAX||data.action==='import-copy','Pedido grande demais.',413);return data;
 }
-function publicProjection(response){
- const p=O.projection(response.payload,response.kind);
- return {id:response.id,kind:response.kind,revision:response.revision,role:'arbiter',name:response.memberName,projection:p,...(response.operation?{operation:response.operation}:{})};
-}
 function createHandler({url,publicKey,serviceKey,fetcher=fetch}){
  check(typeof url==='string'&&typeof publicKey==='string'&&publicKey&&typeof serviceKey==='string'&&serviceKey,'Configuração de servidor indisponível.',503);
  url=url.replace(/\/$/,'');
@@ -888,7 +944,7 @@ function createHandler({url,publicKey,serviceKey,fetcher=fetch}){
   if(req.method!=='POST')return json({error:'Método inválido.'},405);
   try{
    const body=await readBody(req);
-   if(body.action==='health'){const status=await rpc('ck_live_v6_status',{});check(status?.schema===6&&status.collaboration===true,'Migração 006 não confirmada.',503);return json({protocol:1,schema:6,phase:'data'});}
+   if(body.action==='health'){const status=await rpc('ck_live_v7_status',{});check(status?.schema===7&&status.collaboration===true,'Migração 007 não confirmada.',503);return json({protocol:1,schema:7,phase:'arbitration'});}
    if(body.action==='display-read'){
     check(typeof body.watch==='string'&&TOKEN.test(body.watch),'Link indisponível.',403);
     check(body.since===undefined||Number.isSafeInteger(body.since)&&body.since>=0,'Revisão inválida.');
@@ -917,60 +973,81 @@ function createHandler({url,publicKey,serviceKey,fetcher=fetch}){
    if(body.action==='import-copy')return json(await owner().importCopy(body.input));
    if(body.action==='archive'){owner();check(typeof body.archived==='boolean','Estado inválido.');return json(await rpc('ck_live_v6_archive',{...args(),p_archived:body.archived}));}
    if(body.action==='join'){
-    check(typeof body.token==='string'&&TOKEN.test(body.token),'Convite inválido.');
-    try{return json(await rpc('ck_live_v2_join',{p_actor:actor,p_digest:hash(body.token)}));}catch(e){if(e.status===403)throw new ApiError(403,'Convite indisponível: já utilizado por outra identidade, revogado ou expirado. Se ainda estiver conectado, abra o torneio em Meus torneios; caso contrário, solicite um novo convite.');throw e;}
+    const short=A.normalizeCode(body.token),long=typeof body.token==='string'&&TOKEN.test(body.token);
+    check(short||long,'Convite inválido.');
+    const x=await rpc('ck_live_v7_join',{p_actor:actor,p_digest:hash(short||body.token),p_short:!!short});
+    if(x.error==='rate')throw new ApiError(429,'Muitas tentativas de código. Aguarde um minuto.');
+    if(x.error)throw new ApiError(403,'Convite indisponível: utilizado, revogado ou expirado. Solicite um novo convite.');
+    return json(x);
    }
+   if(body.action==='audit'){owner();return json({items:await rpc('ck_live_v7_audit',args())});}
    if(body.action==='invites'){
     owner();const a={...args(),p_action:body.mode};
-    if(body.mode==='create'){
+    if(['create','edit'].includes(body.mode)){
+     const permissions=body.permissions??['result'],first=body.firstTable??null,last=body.lastTable??null;
+     // SQL validates the actual stored kind and the same scope under lock.
+     A.scope(first,last,permissions,'individual');
+     Object.assign(a,{p_permissions:permissions,p_first:first,p_last:last});
+     if(body.mode==='edit'){
+      check(Number.isSafeInteger(body.version)&&body.version>=0,'Versão do convite inválida.');
+      return json({items:await rpc('ck_live_v7_invites',{...a,p_id:id(body.inviteId),p_version:body.version})});
+     }
      check(typeof body.name==='string'&&body.name.trim().length>=1&&body.name.trim().length<=80,'Informe o nome do árbitro.');
-     const raw=randomBytes(24).toString('hex');const items=await rpc('ck_live_v2_invites',{...a,p_id:randomUUID(),p_digest:hash(raw),p_name:body.name.trim()});return json({items,token:raw});
+     const raw=randomBytes(24).toString('hex'),code=A.shortCode();
+     let link,matrix;
+     if(body.base!==undefined){
+      const u=new URL(body.base);
+      check(u.protocol==='https:'&&!u.username&&!u.password&&!u.search&&!u.hash&&u.pathname.endsWith('/live.html')&&u.href.length<=512,'Endereço de convite inválido.');
+      check(/^sb_publishable_[a-zA-Z0-9_-]+$/.test(publicKey)||(()=>{try{return JSON.parse(Buffer.from(publicKey.split('.')[1],'base64url')).role==='anon';}catch{return false;}})(),'Chave pública inválida.');
+      u.hash=new URLSearchParams({url,key:publicKey,invite:raw});link=u.href;matrix=D.matrix(link);
+     }
+     const items=await rpc('ck_live_v7_invites',{...a,p_id:randomUUID(),p_digest:hash(raw),p_code_digest:hash(A.normalizeCode(code)),p_name:body.name.trim()});return json({items,token:raw,code,...(link?{link,matrix}:{})});
     }
     check(['list','revoke'].includes(body.mode),'Ação inválida.');
-    return json({items:await rpc('ck_live_v2_invites',{...a,...(body.mode==='revoke'?{p_id:id(body.inviteId)}:{})})});
+    return json({items:await rpc('ck_live_v7_invites',{...a,...(body.mode==='revoke'?{p_id:id(body.inviteId)}:{})})});
    }
-   if(body.action==='result3'){
+   if(body.action==='result3'&&!(body.role==='arbiter'&&body.input?.command?.confirm===true)){
     const role=body.role;check(['admin','arbiter'].includes(role),'Perfil inválido.');
     if(role==='admin')owner();
     const request=P.commandEnvelope(body.input,role),cmd=request.command;
     check(cmd.type==='result'&&Number.isSafeInteger(cmd.round)&&Number.isSafeInteger(cmd.game)&&cmd.game>=0&&(cmd.board===undefined||Number.isSafeInteger(cmd.board)&&cmd.board>=0)&&Object.keys(cmd).every(k=>['type','round','game','board','result',...(role==='admin'?['confirm']:[])].includes(k)),'Resultado inválido.',403);
-    const a={...args(),p_role:role,p_base:request.revision,p_operation:request.operationId,p_command:cmd};
-    const response=x=>{check(x.id===body.id&&x.operation?.id===request.operationId,'Recibo inválido.',503);return role==='arbiter'?publicProjection(x):{...x,projection:O.projection(x.payload,x.kind)};};
+    const a={...args(),...(role==='admin'?{p_role:role}:{}),p_base:request.revision,p_operation:request.operationId,p_command:cmd};
+    const resultRpc=role==='admin'?'ck_live_v3_result':'ck_live_v7_result';
+    const response=x=>{check(x.id===body.id&&x.operation?.id===request.operationId,'Recibo inválido.',503);return role==='arbiter'?A.projection(x):{...x,projection:O.projection(x.payload,x.kind)};};
     for(let attempt=0;attempt<4;attempt++){
-     const state=await rpc('ck_live_v3_result',a);
+     const state=await rpc(resultRpc,a);
      if(state.operation)return json(response(state));
+     if(role==='arbiter')A.rule(state,cmd);
      const p=O.projection(state.payload,state.kind),g=p.games.find(x=>x.game===cmd.game&&x.board===cmd.board);
      check(cmd.round===p.round&&g?.black&&!p.reviewed&&(role==='admin'||g.result==null),'Partida indisponível ou resultado já registrado.',409);
      const next=O.apply(state.payload,state.kind,cmd,role==='admin'?'Organizador (Live)':'Árbitro: '+state.memberName,'Live');
      check(Buffer.byteLength(JSON.stringify(next),'utf8')<=2*1024*1024,'Limite de armazenamento desta sessão.');
-     try{return json(response(await rpc('ck_live_v3_result',{...a,p_revision:state.revision,p_payload:next})));}catch(e){if(e.status!==409||attempt===3)throw e;}
+     try{return json(response(await rpc(resultRpc,{...a,p_revision:state.revision,p_payload:next})));}catch(e){if(e.status!==409||attempt===3)throw e;}
     }
    }
-   check(['read','command'].includes(body.action),'Ação inválida.');
+   check(['read','command','result3'].includes(body.action),'Ação inválida.');
    if(body.role==='admin')return json(body.action==='read'?await owner().read(id(body.id)):await owner().execute(id(body.id),body.input));
    check(body.role==='arbiter','Perfil inválido.');
    const a=args();
-   if(body.action==='read')return json(publicProjection(await rpc('ck_live_v2_member_read',a)));
-   const request=P.commandEnvelope(body.input,'arbiter'),cmd=request.command;
-   check(cmd.type==='result'&&Object.keys(cmd).every(k=>['type','round','game','board','result'].includes(k)),'Árbitro só pode lançar resultado pendente.',403);
+   if(body.action==='read')return json(A.projection(await rpc('ck_live_v7_member_read',a)));
+   // Validate envelope as an administrative envelope, then independently
+   // authorize exactly the delegated operations, never any owner commands.
+   const request=P.commandEnvelope(body.input,'admin'),cmd=request.command;
+   check(['result','advance','review','reopen','generate','incident','resolveIncident'].includes(cmd.type),'Operação não autorizada.',403);
    const params={...a,p_revision:request.revision,p_operation:request.operationId,p_command:cmd};
-   const old=await rpc('ck_live_v2_member_commit',params);if(old!==null)return json(publicProjection(old));
-   const current=await rpc('ck_live_v2_member_read',a);
-   if(current.revision!==request.revision){
-    const replay=await rpc('ck_live_v2_member_commit',params);if(replay!==null)return json(publicProjection(replay));
-    throw new ApiError(409,'Revisão desatualizada. Atualize e confira antes de salvar.');
-   }
-   const p=O.projection(current.payload,current.kind),g=p.games.find(x=>x.game===cmd.game&&x.board===cmd.board);
-   check(cmd.round===p.round&&g?.black&&g.result==null&&!p.reviewed,'Partida não está pendente. Solicite correção ao organizador.',409);
-   const next=O.apply(current.payload,current.kind,cmd,'Árbitro: '+current.memberName,'Live');
+   const state=await rpc('ck_live_v7_member_commit',params);
+   if(state.operation){check(state.id===body.id&&state.operation.id===request.operationId,'Recibo inválido.',503);return json(A.projection(state));}
+   check(state.revision===request.revision,'Revisão desatualizada.',409);
+   A.rule(state,cmd);
+   const next=O.apply(state.payload,state.kind,cmd,'Árbitro: '+state.memberName,'Live');
    check(Buffer.byteLength(JSON.stringify(next),'utf8')<=2*1024*1024,'Limite de armazenamento desta sessão.');
-   return json(publicProjection(await rpc('ck_live_v2_member_commit',{...params,p_payload:next})));
-  }catch(e){return json({error:e instanceof ApiError?e.message:'Operação inválida ou não permitida.'},e instanceof ApiError?e.status:400);}
+   const saved=await rpc('ck_live_v7_member_commit',{...params,p_payload:next});check(saved.id===body.id&&saved.operation?.id===request.operationId,'Recibo inválido.',503);return json(A.projection(saved));
+  }catch(e){return json({error:e instanceof ApiError||[403,409].includes(e.status)?e.message:'Operação inválida ou não permitida.'},e instanceof ApiError||[403,409].includes(e.status)?e.status:400);}
  };
 }
 module.exports={createHandler};
 
-},{"./foundation.cjs":"server/live/foundation.cjs","../../modules/connectivity/operations.js":"modules/connectivity/operations.js","./display.cjs":"server/live/display.cjs","../../modules/connectivity/providers.js":"modules/connectivity/providers.js","node:crypto":"node:crypto"}],
+},{"./foundation.cjs":"server/live/foundation.cjs","../../modules/connectivity/operations.js":"modules/connectivity/operations.js","./display.cjs":"server/live/display.cjs","./arbitration.cjs":"server/live/arbitration.cjs","../../modules/connectivity/providers.js":"modules/connectivity/providers.js","node:crypto":"node:crypto"}],
 "server/live/foundation.cjs": [function(module,exports,require){
 'use strict';
 // Trusted-server orchestration, NOT an HTTP endpoint. The dependency rpc must

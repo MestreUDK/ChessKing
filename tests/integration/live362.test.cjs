@@ -32,10 +32,10 @@ test('result3 retries CAS, preserves original base and does not expose guest bac
  let payload=O.F.payload({events:[t],registry:[],meetings:[],teamEvents:[]},'individual',id);
  for(const name of ['Ana','Beto','Carlos','Dora'])payload=O.apply(payload,'individual',{type:'addPlayer',player:{name,elo:1500}});
  payload=O.apply(payload,'individual',{type:'generate'});
- let state={id,kind:'individual',revision:3,payload,memberName:'Árbitro'},failed=false,receipt=null;
+ let state={id,kind:'individual',revision:3,payload,memberName:'Árbitro',member:{id:actor,name:'Árbitro',permissions:['result'],firstTable:null,lastTable:null}},failed=false,receipt=null;
  const fetcher=async(path,opts)=>{
  if(path.endsWith('/auth/v1/user'))return Response.json({id:actor,is_anonymous:true});
- assert(path.endsWith('ck_live_v3_result'));const a=JSON.parse(opts.body);assert.equal(a.p_actor,actor);assert.equal(a.p_base,3);assert.equal(a.p_command.game,0);
+ assert(path.endsWith('ck_live_v7_result'));const a=JSON.parse(opts.body);assert.equal(a.p_actor,actor);assert.equal(a.p_base,3);assert.equal(a.p_command.game,0);
  if(receipt)return Response.json({...state,operation:{...receipt,replayed:true}});
  if(!a.p_payload)return Response.json(state);
  if(!failed){failed=true;state={...state,revision:4,payload:O.apply(state.payload,'individual',{type:'result',round:1,game:1,result:'0-1'})};return Response.json({code:'40001'},{status:400});}

@@ -1,0 +1,32 @@
+begin;
+set local role service_role;
+do $$
+declare a uuid:='00000000-0000-4000-8000-000000000001';b uuid:='00000000-0000-4000-8000-000000000002';g uuid:='00000000-0000-4000-8000-000000000003';s uuid:='00000000-0000-4000-8000-000000000060';i uuid:='00000000-0000-4000-8000-000000000061';x jsonb; rev bigint; cmd jsonb:='{"type":"review","round":1}';k int;
+begin
+ perform public.ck_live_create(a,s,'individual','{}','{"events":[{"name":"Arbitragem"}]}');
+ perform public.ck_live_v7_invites(a,s,'create',i,repeat('e',64),'Teste',array['result'],1,2,repeat('f',64));
+ x:=public.ck_live_v7_join(g,repeat('f',64),true);
+ if x->>'id' is distinct from s::text then raise exception 'Falha no código';end if;
+ x:=public.ck_live_v7_member_read(g,s);
+ if x#>'{member,permissions}' is distinct from '["result"]'::jsonb or x#>>'{member,firstTable}' is distinct from '1' then raise exception 'Permissões iniciais inválidas';end if;
+ rev:=(x->>'revision')::bigint;
+ begin perform public.ck_live_v7_member_commit(g,s,rev,repeat('a',32),cmd);raise exception 'Conferência sem autorização';exception when insufficient_privilege then null;end;
+ begin perform public.ck_live_v7_invites(b,s,'edit',i,null,null,array['review'],null,null,null,0);raise exception 'Edição por terceiro';exception when insufficient_privilege then null;end;
+ begin perform public.ck_live_v7_invites(a,s,'edit',i,null,null,array['review'],1,2,null,0);raise exception 'Escopo inválido';exception when invalid_parameter_value then null;end;
+ perform public.ck_live_v7_invites(a,s,'edit',i,null,null,array['review','result'],null,null,null,0);
+ begin perform public.ck_live_v7_member_commit(g,s,rev,repeat('a',32),cmd);raise exception 'Revisão anterior aceita';exception when serialization_failure then null;end;
+ x:=public.ck_live_v7_member_read(g,s);rev:=(x->>'revision')::bigint;
+ x:=public.ck_live_v7_member_commit(g,s,rev,repeat('a',32),cmd,'{"events":[{"name":"Arbitragem"}]}');
+ if x#>>'{operation,replayed}' is distinct from 'false' then raise exception 'Recibo inválido';end if;
+ x:=public.ck_live_v7_member_commit(g,s,rev,repeat('a',32),cmd);
+ if x#>>'{operation,replayed}' is distinct from 'true' then raise exception 'Reenvio inválido';end if;
+ begin perform public.ck_live_v7_invites(a,s,'edit',i,null,null,array['result'],null,null,null,0);raise exception 'Política desatualizada aceita';exception when serialization_failure then null;end;
+ for k in 1..5 loop x:=public.ck_live_v7_join(g,repeat('0',64),true);if x->>'error' is distinct from 'denied' then raise exception 'Código inválido aceito';end if;end loop;
+ x:=public.ck_live_v7_join(g,repeat('0',64),true);if x->>'error' is distinct from 'rate' then raise exception 'Limite de tentativas ausente';end if;
+ x:=public.ck_live_v7_audit(a,s);if jsonb_array_length(x)<4 then raise exception 'Auditoria incompleta';end if;
+ begin perform public.ck_live_v7_audit(g,s);raise exception 'Auditoria exposta';exception when insufficient_privilege then null;end;
+ perform public.ck_live_v7_invites(a,s,'revoke',i);
+ begin perform public.ck_live_v7_member_read(g,s);raise exception 'Acesso revogado aceito';exception when insufficient_privilege then null;end;
+end $$;
+rollback;
+select 'OK — escopo, conflito, recibo, código limitado e revogação' as resultado;

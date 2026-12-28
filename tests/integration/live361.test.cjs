@@ -9,21 +9,21 @@ let base=O.F.payload({events:[t],registry:[],meetings:[],teamEvents:[]},'individ
 for(const name of ['Ana','Beto'])base=O.apply(base,'individual',{type:'addPlayer',player:{name,elo:1500}});
 base=O.apply(base,'individual',{type:'generate'});
 function mock(actor=guest){
- let state={id:sid,kind:'individual',revision:1,payload:structuredClone(base),memberName:'Árbitro'},calls=[],old=null;
+ let state={id:sid,kind:'individual',revision:1,payload:structuredClone(base),memberName:'Árbitro',member:{id:guest,name:'Árbitro',permissions:['result'],firstTable:null,lastTable:null}},calls=[],old=null;
  const rpc=async(path,opt)=>{
   calls.push({path,auth:opt.headers.Authorization,body:opt.body?JSON.parse(opt.body):null});
   if(path.endsWith('/auth/v1/user'))return Response.json({id:actor,is_anonymous:actor===guest});
   assert.equal(opt.headers.Authorization,'Bearer secret-only-server');
   const a=JSON.parse(opt.body);if(a.p_actor)assert.equal(a.p_actor,actor);
   if(path.endsWith('ck_live_v2_status'))return Response.json({schema:2,collaboration:true});
-  if(path.endsWith('ck_live_v2_member_read'))return Response.json(state);
-  if(path.endsWith('ck_live_v2_member_commit')){
+  if(path.endsWith('ck_live_v7_member_read'))return Response.json(state);
+  if(path.endsWith('ck_live_v7_member_commit')){
    if(old&&old.operation.id===a.p_operation)return Response.json({...state,operation:{...old.operation,replayed:true}});
-   if(a.p_payload===undefined)return Response.json(null);
+   if(a.p_payload===undefined){if(a.p_command.type!=='result')return Response.json({code:'42501'},{status:403});return Response.json(state);}
    assert.equal(a.p_revision,state.revision);state={...state,revision:state.revision+1,payload:a.p_payload};old={...state,operation:{id:a.p_operation,appliedRevision:state.revision,replayed:false}};return Response.json(old);
   }
-  if(path.endsWith('ck_live_v2_invites')){assert.match(a.p_digest,/^[a-f0-9]{64}$/);return Response.json([{id:a.p_id,name:a.p_name}]);}
-  if(path.endsWith('ck_live_v2_join'))return Response.json({id:sid,role:'arbiter'});
+  if(path.endsWith('ck_live_v7_invites')){assert.match(a.p_digest,/^[a-f0-9]{64}$/);return Response.json([{id:a.p_id,name:a.p_name}]);}
+  if(path.endsWith('ck_live_v7_join'))return Response.json({id:sid,role:'arbiter'});
   throw Error('unexpected '+path);
  };
  const handle=createHandler({url,publicKey:'public',serviceKey:'secret-only-server',fetcher:rpc});
