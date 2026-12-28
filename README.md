@@ -2,19 +2,26 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 3.8.0 · Live experimental · Android Host experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 3.8.1 · Live experimental · Android Host experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. O modo Local funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. O Host opcional usa Node.js e SQLite na rede local. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
 
 ## Ambientes de trabalho
 
 - **Local:** abra o site ou `index.html`; armazenamento e recursos offline preservados.
-- **Host:** servidor opcional do mesmo repositório, com criação direta de torneios individuais e coletivos, cadastro, eventos, documentos, estatísticas, inscrições e colaboração. Distribuição portátil `ChessKing-v3.8.0-Windows-x64`, com Node.js e SQLite incorporados, acessível pela janela Desktop ou pelo navegador. Crie diretamente no Host ou importe uma competição preparada na Central de Conectividade. Consulte [Guia do Host](docs/HOST.md) e [migração](docs/HOST-INTEGRACAO.md).
+- **Host:** servidor opcional do mesmo repositório, com criação direta de torneios individuais e coletivos, cadastro, eventos, documentos, estatísticas, inscrições e colaboração. Distribuição portátil `ChessKing-v3.8.1-Windows-x64`, com Node.js e SQLite incorporados, acessível pela janela Desktop ou pelo navegador. Crie diretamente no Host ou importe uma competição preparada na Central de Conectividade. Consulte [Guia do Host](docs/HOST.md) e [migração](docs/HOST-INTEGRACAO.md).
 - **Live:** modo experimental na PWA HTTPS, com autenticação do organizador, torneios online, árbitro por convite, Realtime e concorrência protegida por partida. Requer migrações 001 a 006 e Edge Function atualizada; não contém credenciais.
 
 A v3.2.1 introduz o contrato de provedores compartilhado, já usado pelo editor Local e pelos painéis Host, árbitro e Display. Veja [protocolo](docs/PROTOCOLO.md).
 
 O modo Simples/Avançado é independente do ambiente de trabalho. A criação direta de torneios individuais e por equipes e os primeiros módulos avançados estão disponíveis. O Desktop e a edição Android Host oferecem o Gerenciador único para operação individual e colaboração; a PWA e a edição Android Cliente permanecem independentes. Não exponha o Host à internet; use rede privada confiável, pois o HTTP da LAN não é criptografado.
+
+## Novidades da v3.8.1 — administração de torneios Live
+
+- Ajustes individuais, disponibilidade e folgas, emparceiramento manual, conferência, histórico e correções.
+- Escalações e correções coletivas; proteção por revisão e fila de comandos.
+- Sem nova migração SQL ou publicação da Edge Function; schema 6 permanece.
+- Consulte [Live — gestão avançada](docs/LIVE-ADVANCED.md).
 
 ## Novidades da v3.8.0 — dados e primeiros recursos de paridade Live
 
@@ -436,8 +443,9 @@ As propostas experimentais v2.2.0 e v2.2.1 com integração em nuvem foram desca
 | 3.5.x | Validada pelo mantenedor | Android com servidor local e paridade pré-Live. |
 | 3.6.x | Validada pelo mantenedor | Live experimental (Supabase), autenticação, RLS, Realtime e integridade. |
 | 3.7.0 | Validada pelo mantenedor | Display online e compartilhamento. |
-| 3.8.0 | Em homologação | Backups, arquivo, importação por cópia e participantes. |
-| 3.8.1–3.8.3 | Planejada | Paridade funcional Live e retenção/disponibilidade. |
+| 3.8.0 | Aprovada | Backups, arquivo, importação por cópia e participantes. |
+| 3.8.1 | Em homologação | Ajustes, rodadas, folgas, histórico e correções. |
+| 3.8.2–3.8.3 | Planejada | Paridade funcional Live e retenção/disponibilidade. |
 | 3.9.x | Planejada | Paridade de interface e integração nativa. |
 | 4.0.0 | Planejada | Consolidação do ecossistema. |
 

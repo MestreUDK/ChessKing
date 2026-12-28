@@ -65,8 +65,8 @@ Inventário, divergências, critérios visuais e portão de aceite: [Paridade e 
 | 3.6.2 | Realtime, recuperação, concorrência por partida, recibos/auditoria e fila persistente — aprovada pelo mantenedor com ressalvas corrigidas em 3.6.3 |
 | 3.6.3 | Correção de latência e recuperação de convites — aprovada pelo mantenedor |
 | 3.7.0 | Display online, compartilhamento opcional por link e QR — aprovado pelo mantenedor |
-| 3.8.0 | Catálogo arquivado reversível, exportação e recuperação por cópia, participantes e equipes — implementado; homologação pendente |
-| 3.8.1 | Ajustes de torneio, folgas, emparceiramento manual, revisão de rodadas, correção e histórico individual/coletivo |
+| 3.8.0 | Catálogo arquivado reversível, exportação e recuperação por cópia, participantes e equipes — aprovado |
+| 3.8.1 | Ajustes de torneio, folgas, emparceiramento manual, revisão de rodadas, correção e histórico individual/coletivo — implementado; homologação pendente |
 | 3.8.2 | Arbitragem completa: privilégios granulares, seleção coletiva, ocorrências, auditoria, convites e códigos curtos protegidos |
 | 3.8.3 | Premiações, documentos, relatórios, TRF, estatísticas, cadastro permanente e multicategorias; definir retenção e monitorar disponibilidade |
 | 3.9.x | Auditoria de paridade, interface unificada nos três ambientes, adaptador Live para Windows/Android e homologação física |
