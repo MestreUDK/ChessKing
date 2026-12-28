@@ -67,7 +67,7 @@ function client(cfg,storage,fetcher=fetch,{guestStorage=null,locks=null}={}){
   if(persist)return lock(async()=>{const saved=get(guestStorage,guestScope);if(saved?.user?.is_anonymous){auth=saved;persistent=true;return auth.user;}persistent=false;return login('/auth/v1/signup',{data:{}});});
   persistent=false;return login('/auth/v1/signup',{data:{}});
  }
- async function api(action,params={}){return call('/functions/v1/chessking-live',{...params,action},action==='health'?null:await token());}
+ async function api(action,params={}){return call('/functions/v1/chessking-live',{...params,action},['health','display-read'].includes(action)?null:await token());}
  async function signal(id){
   if(!/^[0-9a-f-]{36}$/.test(id))throw Error('Sessão inválida.');
   const r=await fetcher(cfg.url+'/rest/v1/ck_live_signal?select=revision&session_id=eq.'+id,{headers:{apikey:cfg.key,Authorization:'Bearer '+await token()},redirect:'error',signal:AbortSignal.timeout(10000)});

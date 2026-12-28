@@ -8,7 +8,7 @@ const {createEvents}=require('./events');
 const {createDownloads,MAX_BODY}=require('./downloads');
 const root=path.join(__dirname,'frontend');
 const project=path.resolve(__dirname,'../..');
-const localRoots=new Set(['index.html','live.html','display.html','documents.html','statistics.html','manifest.webmanifest','sw.js']);
+const localRoots=new Set(['index.html','live.html','live-display.html','display.html','documents.html','statistics.html','manifest.webmanifest','sw.js']);
 const localTypes={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png'};
 const localPolicy="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
 function serveLocal(res,p,prefix='/local/'){

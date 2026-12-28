@@ -62,9 +62,9 @@ Inventário, divergências, critérios visuais e portão de aceite: [Paridade e 
 |---|---|
 | 3.6.0 | Fundação Supabase: migração, RLS, Auth, RPC transacionais e motor — migração 001 verificada pelo mantenedor |
 | 3.6.1 | Live experimental: PWA, autenticação, sessões, convite e resultados pendentes — implantação 002/Edge e colaboração manual aprovadas pelo mantenedor |
-| 3.6.2 | Realtime, recuperação, concorrência por partida, recibos/auditoria e fila persistente — implementada; homologação Supabase/PWA pendente |
-| 3.6.3 | Correção de latência e recuperação de convites — homologação pendente |
-| 3.7.0 | Display online, compartilhamento opcional por link e QR |
+| 3.6.2 | Realtime, recuperação, concorrência por partida, recibos/auditoria e fila persistente — aprovada pelo mantenedor com ressalvas corrigidas em 3.6.3 |
+| 3.6.3 | Correção de latência e recuperação de convites — aprovada pelo mantenedor |
+| 3.7.0 | Display online, compartilhamento opcional por link e QR — implementado; homologação pendente |
 | 3.8.0 | Retenção, exportação, recuperação e disponibilidade |
 | 4.0.0 | Consolidação Web, Windows, Android, Local, Host, Live e Display |
 

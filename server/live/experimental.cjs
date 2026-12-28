@@ -1,6 +1,7 @@
 'use strict';
 const {service}=require('./foundation.cjs');
 const O=require('../../modules/connectivity/operations.js');
+const D=require('./display.cjs');
 const P=require('../../modules/connectivity/providers.js');
 const {randomUUID,randomBytes,createHash}=require('node:crypto');
 const MAX=96*1024;
@@ -37,7 +38,13 @@ function createHandler({url,publicKey,serviceKey,fetcher=fetch}){
   if(req.method!=='POST')return json({error:'Método inválido.'},405);
   try{
    const body=await readBody(req);
-   if(body.action==='health'){const status=await rpc('ck_live_v4_status',{});check(status?.schema===4&&status.collaboration===true,'Migração 004 não confirmada.',503);return json({protocol:1,schema:4,phase:'sync'});}
+   if(body.action==='health'){const status=await rpc('ck_live_v5_status',{});check(status?.schema===5&&status.collaboration===true,'Migração 005 não confirmada.',503);return json({protocol:1,schema:5,phase:'display'});}
+   if(body.action==='display-read'){
+    check(typeof body.watch==='string'&&TOKEN.test(body.watch),'Link indisponível.',403);
+    check(body.since===undefined||Number.isSafeInteger(body.since)&&body.since>=0,'Revisão inválida.');
+    const x=await rpc('ck_live_v5_display_read',{p_digest:hash(body.watch),p_since:body.since??null});
+    return json(x.unchanged===true?{revision:x.revision,unchanged:true}:D.projection(x));
+   }
    const token=req.headers.get('authorization')?.match(/^Bearer ([A-Za-z0-9_.-]{20,8192})$/i)?.[1];
    check(token,'Autenticação necessária.',401);
    // Never trust decoded claims or the caller's actor field.
@@ -45,6 +52,16 @@ function createHandler({url,publicKey,serviceKey,fetcher=fetch}){
    const actor=id(user.id),permanent=user.is_anonymous===false;
    const args=()=>({p_actor:actor,p_session:id(body.id)});
    const owner=()=>{check(permanent,'Conta de organizador necessária.',403);return service({rpc,verifiedActorId:actor});};
+   if(body.action==='display-manage'){
+    owner();check(['status','create','revoke'].includes(body.mode),'Ação inválida.');
+    const a={...args(),p_action:body.mode};
+    if(body.mode==='create'){
+     const raw=randomBytes(24).toString('hex'),link=D.link(body.base,url,publicKey,raw),matrix=D.matrix(link);
+     const state=await rpc('ck_live_v5_display_manage',{...a,p_digest:hash(raw)});
+     return json({...state,link,matrix});
+    }
+    return json(await rpc('ck_live_v5_display_manage',a));
+   }
    if(body.action==='list')return json(await rpc('ck_live_v2_list',{p_actor:actor}));
    if(body.action==='create')return json(await owner().create(body.input));
    if(body.action==='join'){

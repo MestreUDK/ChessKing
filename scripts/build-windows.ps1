@@ -64,7 +64,7 @@ $runtime = Join-Path $stage 'runtime'
 New-Item -ItemType Directory -Path $runtime | Out-Null
 Copy-Item (Join-Path $nodeDir 'node.exe') $runtime
 Copy-Item (Join-Path $nodeDir 'LICENSE') (Join-Path $runtime 'LICENSE.txt')
-foreach ($item in @('server.js','server','core','modules','vendor','LICENSE','README.md','docs','package.json','index.html','display.html','documents.html','statistics.html','manifest.webmanifest','sw.js','assets')) { Copy-Item (Join-Path $root $item) $stage -Recurse }
+foreach ($item in @('server.js','server','core','modules','vendor','LICENSE','README.md','docs','package.json','index.html','live.html','live-display.html','display.html','documents.html','statistics.html','manifest.webmanifest','sw.js','assets')) { Copy-Item (Join-Path $root $item) $stage -Recurse }
 $env:GOOS = 'windows'; $env:GOARCH = 'amd64'; $env:CGO_ENABLED = '0'
 $launcher = Join-Path $stage 'ChessKing-Host.exe'
 & go build -trimpath -ldflags '-s -w' -o $launcher ./platforms/windows/main.go

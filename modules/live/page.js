@@ -12,7 +12,7 @@ function startSync(){
  loop=ChessLiveSync.refreshLoop({revision:()=>current?.revision??-1,ready:()=>same()&&!busy,
   read:()=>read(true),signal:async()=>{const r=await api.signal(scope.id);return same()?r:-1;},
   interval:()=>syncMode==='live'?12000:2500,
-  onSuccess:()=>{if(!same())return;if(needsRender&&!editing()&&tab!=='invites'){render();needsRender=false;}
+  onSuccess:()=>{if(!same())return;if(needsRender&&!editing()&&!['invites','display'].includes(tab)){render();needsRender=false;}
    syncLabel(syncMode==='live'?'Realtime conectado · sincronizado':'Consultas automáticas · Realtime indisponível');
    if(pending&&!pending.blocked&&Date.now()>=nextRetry&&!busy)run(sendPending);
   },
@@ -76,7 +76,7 @@ async function read(background=false){
  try{const x=await api.api('read',scope);if(selection!==scope)return;if(x.id!==scope.id||!x.projection)throw Error('Sessão inválida.');
  if(current&&x.revision<current.revision)return;
  const previous=current,changed=!current||current.revision!==x.revision;current=x;
- if(!background||changed){if(background&&(editing()||busy||tab==='invites')){needsRender=true;renderSummary();if(!busy&&tab==='rounds'&&previous)patchRounds(previous);}else{render();needsRender=false;}}
+ if(!background||changed){if(background&&(editing()||busy||['invites','display'].includes(tab))){needsRender=true;renderSummary();if(!busy&&tab==='rounds'&&previous)patchRounds(previous);}else{render();needsRender=false;}}
  }catch(e){if(selection===scope&&(e.status===403||e.status===401))loseAccess();throw e;}
 }
 async function command(cmd,base=renderedRevision){
@@ -129,7 +129,7 @@ function patchRounds(previous){
 }
 function render(){
  if(!current)return;selectHold=0;heldKey=null;renderedRevision=current.revision;const viewRevision=renderedRevision,p=current.projection,admin=selection.role==='admin',v=$('view');$('role').textContent=admin?'ORGANIZADOR · LIVE':'ÁRBITRO · LIVE';$('tname').textContent=p.name;$('revision').textContent=p.format+' · Revisão '+current.revision;$('metrics').replaceChildren(metric('Rodada',p.round),metric('Resultados',p.games.filter(g=>g.result).length+' / '+p.games.length),metric('Situação',p.finished?'Concluído':'Em andamento'));
- for(const b of $('tabs').querySelectorAll('button')){b.hidden=!admin&&['players','invites'].includes(b.dataset.tab);b.classList.toggle('active',b.dataset.tab===tab);}
+ for(const b of $('tabs').querySelectorAll('button')){b.hidden=!admin&&['players','invites','display'].includes(b.dataset.tab);b.classList.toggle('active',b.dataset.tab===tab);}
  v.replaceChildren();if(pending){const box=node('div',undefined,'notice warn');box.append(node('p',pending.blocked?'Operação exige conferência: '+(pending.error||'Conflito'):'Operação salva na fila local. Reenvio seguro com o mesmo identificador.'),button('Reenviar mesma operação',sendPending,'primary'),button('Descartar e atualizar',async()=>{if(confirm('Descartar a tentativa local? Uma operação já confirmada não será desfeita.')){queue.remove(pending.operationId);restorePending();await read();}}));v.append(box);}
  if(tab==='players'&&admin){const t=current.kind==='individual'?current.payload.events[0]:current.payload.teamEvents[0];v.append(node('h2',current.kind==='individual'?'Participantes':'Equipes'));
  if(current.kind==='individual'){v.append(table(['Nome','Elo','Clube','Ativo'],t.players.map(x=>[x.name,x.elo,x.club,x.active===false?'Não':'Sim'])));const f=node('form'),[d,n]=input('Nome'),[de,elo]=input('Elo','number','1500');elo.min=0;elo.max=4000;f.append(d,de,node('button','+ Adicionar','primary'));f.onsubmit=e=>{e.preventDefault();run(()=>command({type:'addPlayer',player:{name:n.value,elo:Number(elo.value)}}));};v.append(f);}
@@ -139,10 +139,28 @@ function render(){
  }else if(tab==='rank'){v.append(node('h2','Classificação'),table(['Pos.','Nome','Pontos'],p.standings.map(x=>[x.position,x.name,x.points])));}else if(tab==='invites'&&admin){v.append(node('h2','Árbitros'),node('p','Convites individuais de uso único, válidos por 24 horas.','muted'));const f=node('form'),[d,n]=input('Nome do árbitro');f.append(d,node('button','Criar convite','primary'));const out=node('div'),listBox=node('div');v.append(f,out,listBox);
  async function refreshInvites(){const x=await api.api('invites',{...selection,mode:'list'});listBox.replaceChildren();for(const i of x.items){const row=node('div',undefined,'live-row');row.append(node('span',i.name+' · '+(i.revoked?'Revogado':i.redeemed?'Aceito':new Date(i.expiresAt)<new Date()?'Expirado':'Pendente')));if(!i.revoked)row.append(button('Revogar',async()=>{if(confirm('Revogar este acesso?')){await api.api('invites',{...selection,mode:'revoke',inviteId:i.id});await refreshInvites();}}));listBox.append(row);}}
  f.onsubmit=e=>{e.preventDefault();run(async()=>{const x=await api.api('invites',{...selection,mode:'create',name:n.value});const link=new URL(location.pathname,location.origin);link.hash=new URLSearchParams({url:cfg.url,key:cfg.key,invite:x.token});const field=node('input',undefined,'live-invite');field.type='password';field.readOnly=true;field.value=link.href;out.replaceChildren(node('p','Copie agora: o link não será exibido novamente.'),field,button('Mostrar / ocultar',()=>{field.type=field.type==='password'?'text':'password';}),button('Copiar convite',async()=>{await navigator.clipboard.writeText(link.href);notice('Convite copiado.');}));n.value='';await refreshInvites();});};v.append(button('Atualizar convites',refreshInvites));refreshInvites().catch(e=>notice(e.message,true));
+ }else if(tab==='display'&&admin){
+ const scope=selection;
+ v.append(node('h2','ChessKing Display'),node('p','Compartilhe nomes, mesas, resultados e classificação com espectadores, sem conta e sem permissão de edição. O link vale por 7 dias e pode ser revogado a qualquer momento.','muted'));
+ const state=node('p','Consultando…','muted'),out=node('div'),actions=node('div',undefined,'live-actions');v.append(state,actions,out);
+ async function status(){const x=await api.api('display-manage',{...scope,mode:'status'});if(selection!==scope||tab!=='display')return;state.textContent=x.enabled?'Compartilhamento ativo até '+new Date(x.expiresAt).toLocaleString('pt-BR'):'Compartilhamento desativado';}
+ const create=button('Gerar link e QR Code',async()=>{
+  if(!confirm('Publicar nomes e resultados por link? Um novo link invalida o anterior.'))return;
+  const base=new URL('live-display.html',location.href).href;
+  const x=await api.api('display-manage',{...scope,mode:'create',base});if(selection!==scope||tab!=='display')return;
+  const field=node('input',undefined,'live-invite');field.type='password';field.readOnly=true;field.value=x.link;field.setAttribute('aria-label','Link do Display');
+  const qr=node('canvas',undefined,'display-qr');const n=x.matrix.length,scale=Math.max(3,Math.floor(320/(n+8)));qr.width=qr.height=(n+8)*scale;qr.hidden=true;qr.setAttribute('aria-label','QR Code do Display');
+  const ctx=qr.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,qr.width,qr.height);ctx.fillStyle='#000';x.matrix.forEach((row,y)=>[...row].forEach((bit,col)=>{if(bit==='1')ctx.fillRect((col+4)*scale,(y+4)*scale,scale,scale);}));
+  const anchor=node('a','Abrir Display','button');anchor.href=x.link;anchor.target='_blank';anchor.rel='noopener noreferrer';
+  const buttons=node('div',undefined,'live-actions');buttons.append(button('Mostrar / ocultar link e QR',()=>{const show=field.type==='password';field.type=show?'text':'password';qr.hidden=!show;}),button('Copiar link',async()=>{await navigator.clipboard.writeText(x.link);notice('Link do Display copiado.');}),anchor);
+  out.replaceChildren(node('p','Guarde o link agora. Ele não será recuperável depois de sair desta aba.','muted'),field,buttons,qr);await status();
+ },'primary');
+ actions.append(create,button('Revogar link',async()=>{if(confirm('Revogar o Display para todos os espectadores?')){await api.api('display-manage',{...scope,mode:'revoke'});out.replaceChildren();await status();notice('Compartilhamento revogado.');}}));
+ status().catch(e=>{state.textContent=e.message;});
  }
  update();
 }
-document.addEventListener('focusout',()=>setTimeout(()=>{if(needsRender&&!editing()&&!busy&&tab!=='invites'){render();needsRender=false;}},250));
+document.addEventListener('focusout',()=>setTimeout(()=>{if(needsRender&&!editing()&&!busy&&!['invites','display'].includes(tab)){render();needsRender=false;}},250));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&selection)loop?.check();});
 window.addEventListener('online',()=>{if(selection)startSync();});
 window.addEventListener('offline',()=>{if(selection)syncLabel('Sem internet · dados da última confirmação');});
