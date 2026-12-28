@@ -64,8 +64,12 @@ Inventário, divergências, critérios visuais e portão de aceite: [Paridade e 
 | 3.6.1 | Live experimental: PWA, autenticação, sessões, convite e resultados pendentes — implantação 002/Edge e colaboração manual aprovadas pelo mantenedor |
 | 3.6.2 | Realtime, recuperação, concorrência por partida, recibos/auditoria e fila persistente — aprovada pelo mantenedor com ressalvas corrigidas em 3.6.3 |
 | 3.6.3 | Correção de latência e recuperação de convites — aprovada pelo mantenedor |
-| 3.7.0 | Display online, compartilhamento opcional por link e QR — implementado; homologação pendente |
-| 3.8.0 | Retenção, exportação, recuperação e disponibilidade |
+| 3.7.0 | Display online, compartilhamento opcional por link e QR — aprovado pelo mantenedor |
+| 3.8.0 | Catálogo arquivado reversível, exportação e recuperação por cópia, participantes e equipes — implementado; homologação pendente |
+| 3.8.1 | Ajustes de torneio, folgas, emparceiramento manual, revisão de rodadas, correção e histórico individual/coletivo |
+| 3.8.2 | Arbitragem completa: privilégios granulares, seleção coletiva, ocorrências, auditoria, convites e códigos curtos protegidos |
+| 3.8.3 | Premiações, documentos, relatórios, TRF, estatísticas, cadastro permanente e multicategorias; definir retenção e monitorar disponibilidade |
+| 3.9.x | Auditoria de paridade, interface unificada nos três ambientes, adaptador Live para Windows/Android e homologação física |
 | 4.0.0 | Consolidação Web, Windows, Android, Local, Host, Live e Display |
 
 O projeto Supabase está reservado pelo mantenedor. A migração da v3.6.0 está no repositório; deve ser aplicada e homologada antes de expor sessões Live. Consulte [configuração](LIVE-SUPABASE.md). Auth do organizador apenas no Live é uma proposta; árbitros por convite e autenticação técnica sem conta tradicional, espectadores somente leitura. Validar políticas RLS, autorização e regras em funções servidoras; não incorporar chaves privilegiadas ao cliente. Medir limites Free, considerar pausa e monitorar disponibilidade sem prometer impedir pausas. Não expor o Host LAN diretamente à internet.
@@ -74,4 +78,4 @@ O projeto Supabase está reservado pelo mantenedor. A migração da v3.6.0 está
 
 Cada campeonato tem uma autoridade de gravação por vez. O Core usa `chessking-v1`, backup JSON v10 e transferência v1; Host usa SQLite, permissões, revisões por partida, transações e SSE. O Live deverá usar HTTPS, transações e autorização no servidor, com Realtime como notificação. Nenhuma troca automática de autoridade durante falha de rede. A transferência manual continua disponível para migração/recuperação. A unificação da interface virá por comandos explícitos, não por sobrescrita remota indiscriminada de snapshots. Veja [protocolo](PROTOCOLO.md), [API do Host](HOST-API.md) e [migração](HOST-INTEGRACAO.md).
 
-Após a validação de Live, voltar ao Windows e Android para validar o modo online nos mesmos aplicativos.
+O Live ainda não tem paridade com Local/Host. Cada etapa poderá ser subdividida, e a v4.0.0 só deve ser formalizada após inventário, testes de integridade, validação de permissões e homologação visual/funcional de PWA, Windows e Android. Não apagar torneios ou credenciais automaticamente; retenção definitiva exige política explícita. A disponibilização depende da rede e do serviço Supabase; sem promessa de funcionar durante indisponibilidade.

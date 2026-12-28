@@ -3,6 +3,7 @@
 // execute with service_role on a trusted backend after verifying the user JWT.
 // Never accept actorId or a replacement payload from a browser's request body.
 const O=require('../../modules/connectivity/operations');
+const {createHash}=require('node:crypto');
 const P=require('../../modules/connectivity/providers');
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const MAX=2*1024*1024;
@@ -31,6 +32,22 @@ function service({rpc,verifiedActorId}){
   const result=await rpc('ck_live_create',{...args(id),p_kind:kind,p_request:{kind,settings},p_payload:payload});
   return projection(result,id,kind);
  }
+ // Import is a new identity, never a replacement of an existing session.
+ async function importCopy(input){
+  const newId=identity(input?.creationId),raw=size(input?.backup,MAX);
+  const parsed=O.B.parse(raw);
+  check(parsed.version===O.B.VERSION&&!parsed.meetings.length&&parsed.events.length+parsed.teamEvents.length===1,'Selecione um backup v10 com uma única competição.');
+  const kind=parsed.events.length?'individual':'team',original=O.competition(parsed,kind);
+  check(newId!==original.id,'A cópia precisa de uma nova identidade.');
+  const normalized=O.F.payload(parsed,kind,original.id);
+  // Preserve the origin (including rating source) via the common backup planner.
+  const copy=O.B.plan({events:[],teamEvents:[],registry:[],meetings:[]},normalized,'copy',()=>newId).db;
+  const payload=O.F.payload(copy,kind,newId);
+  size(payload,MAX);
+  const fingerprint=createHash('sha256').update(O.F.canonical(normalized)).digest('hex');
+  const result=await rpc('ck_live_create',{...args(newId),p_kind:kind,p_request:{kind,import:fingerprint},p_payload:payload});
+  return projection(result,newId,kind);
+ }
  async function read(id){return projection(await rpc('ck_live_read_for_owner',args(id)),id);}
  async function execute(id,input){
   const request=P.commandEnvelope(input,'admin'),command=request.command;
@@ -50,6 +67,6 @@ function service({rpc,verifiedActorId}){
   size(next,MAX);
   return projection(await rpc('ck_live_commit',{...a,p_payload:next}),id,current.kind,request);
  }
- return Object.freeze({create,read,execute});
+ return Object.freeze({create,read,execute,importCopy});
 }
 module.exports={service};

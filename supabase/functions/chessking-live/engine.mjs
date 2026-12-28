@@ -854,7 +854,7 @@ const O=require('../../modules/connectivity/operations.js');
 const D=require('./display.cjs');
 const P=require('../../modules/connectivity/providers.js');
 const {randomUUID,randomBytes,createHash}=require('node:crypto');
-const MAX=96*1024;
+const MAX=96*1024,IMPORT_MAX=2*1024*1024+65536;
 const UUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const TOKEN=/^[a-f0-9]{48}$/;
 class ApiError extends Error{constructor(status,message){super(message);this.status=status;}}
@@ -863,11 +863,11 @@ function id(value){check(typeof value==='string'&&UUID.test(value),'Identidade i
 const hash=token=>createHash('sha256').update(token).digest('hex');
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','X-Content-Type-Options':'nosniff'}});
 async function readBody(req){
- check(!req.headers.get('content-length')||Number(req.headers.get('content-length'))<=MAX,'Pedido grande demais.',413);
+ check(!req.headers.get('content-length')||Number(req.headers.get('content-length'))<=IMPORT_MAX,'Pedido grande demais.',413);
  check(req.body,'Pedido vazio.');const reader=req.body.getReader();let size=0;const chunks=[];
- try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>MAX){await reader.cancel();throw new ApiError(413,'Pedido grande demais.');}chunks.push(value);}}finally{reader.releaseLock();}
+ try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>IMPORT_MAX){await reader.cancel();throw new ApiError(413,'Pedido grande demais.');}chunks.push(value);}}finally{reader.releaseLock();}
  let data;try{data=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{throw new ApiError(400,'JSON inválido.');}
- check(data&&typeof data==='object'&&!Array.isArray(data),'Pedido inválido.');return data;
+ check(data&&typeof data==='object'&&!Array.isArray(data),'Pedido inválido.');check(size<=MAX||data.action==='import-copy','Pedido grande demais.',413);return data;
 }
 function publicProjection(response){
  const p=O.projection(response.payload,response.kind);
@@ -888,7 +888,7 @@ function createHandler({url,publicKey,serviceKey,fetcher=fetch}){
   if(req.method!=='POST')return json({error:'Método inválido.'},405);
   try{
    const body=await readBody(req);
-   if(body.action==='health'){const status=await rpc('ck_live_v5_status',{});check(status?.schema===5&&status.collaboration===true,'Migração 005 não confirmada.',503);return json({protocol:1,schema:5,phase:'display'});}
+   if(body.action==='health'){const status=await rpc('ck_live_v6_status',{});check(status?.schema===6&&status.collaboration===true,'Migração 006 não confirmada.',503);return json({protocol:1,schema:6,phase:'data'});}
    if(body.action==='display-read'){
     check(typeof body.watch==='string'&&TOKEN.test(body.watch),'Link indisponível.',403);
     check(body.since===undefined||Number.isSafeInteger(body.since)&&body.since>=0,'Revisão inválida.');
@@ -912,8 +912,10 @@ function createHandler({url,publicKey,serviceKey,fetcher=fetch}){
     }
     return json(await rpc('ck_live_v5_display_manage',a));
    }
-   if(body.action==='list')return json(await rpc('ck_live_v2_list',{p_actor:actor}));
+   if(body.action==='list')return json(await rpc('ck_live_v6_list',{p_actor:actor}));
    if(body.action==='create')return json(await owner().create(body.input));
+   if(body.action==='import-copy')return json(await owner().importCopy(body.input));
+   if(body.action==='archive'){owner();check(typeof body.archived==='boolean','Estado inválido.');return json(await rpc('ck_live_v6_archive',{...args(),p_archived:body.archived}));}
    if(body.action==='join'){
     check(typeof body.token==='string'&&TOKEN.test(body.token),'Convite inválido.');
     try{return json(await rpc('ck_live_v2_join',{p_actor:actor,p_digest:hash(body.token)}));}catch(e){if(e.status===403)throw new ApiError(403,'Convite indisponível: já utilizado por outra identidade, revogado ou expirado. Se ainda estiver conectado, abra o torneio em Meus torneios; caso contrário, solicite um novo convite.');throw e;}
@@ -975,6 +977,7 @@ module.exports={createHandler};
 // execute with service_role on a trusted backend after verifying the user JWT.
 // Never accept actorId or a replacement payload from a browser's request body.
 const O=require('../../modules/connectivity/operations');
+const {createHash}=require('node:crypto');
 const P=require('../../modules/connectivity/providers');
 const uuid=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const MAX=2*1024*1024;
@@ -1003,6 +1006,22 @@ function service({rpc,verifiedActorId}){
   const result=await rpc('ck_live_create',{...args(id),p_kind:kind,p_request:{kind,settings},p_payload:payload});
   return projection(result,id,kind);
  }
+ // Import is a new identity, never a replacement of an existing session.
+ async function importCopy(input){
+  const newId=identity(input?.creationId),raw=size(input?.backup,MAX);
+  const parsed=O.B.parse(raw);
+  check(parsed.version===O.B.VERSION&&!parsed.meetings.length&&parsed.events.length+parsed.teamEvents.length===1,'Selecione um backup v10 com uma única competição.');
+  const kind=parsed.events.length?'individual':'team',original=O.competition(parsed,kind);
+  check(newId!==original.id,'A cópia precisa de uma nova identidade.');
+  const normalized=O.F.payload(parsed,kind,original.id);
+  // Preserve the origin (including rating source) via the common backup planner.
+  const copy=O.B.plan({events:[],teamEvents:[],registry:[],meetings:[]},normalized,'copy',()=>newId).db;
+  const payload=O.F.payload(copy,kind,newId);
+  size(payload,MAX);
+  const fingerprint=createHash('sha256').update(O.F.canonical(normalized)).digest('hex');
+  const result=await rpc('ck_live_create',{...args(newId),p_kind:kind,p_request:{kind,import:fingerprint},p_payload:payload});
+  return projection(result,newId,kind);
+ }
  async function read(id){return projection(await rpc('ck_live_read_for_owner',args(id)),id);}
  async function execute(id,input){
   const request=P.commandEnvelope(input,'admin'),command=request.command;
@@ -1022,11 +1041,11 @@ function service({rpc,verifiedActorId}){
   size(next,MAX);
   return projection(await rpc('ck_live_commit',{...a,p_payload:next}),id,current.kind,request);
  }
- return Object.freeze({create,read,execute});
+ return Object.freeze({create,read,execute,importCopy});
 }
 module.exports={service};
 
-},{"../../modules/connectivity/operations":"modules/connectivity/operations.js","../../modules/connectivity/providers":"modules/connectivity/providers.js"}],
+},{"../../modules/connectivity/operations":"modules/connectivity/operations.js","node:crypto":"node:crypto","../../modules/connectivity/providers":"modules/connectivity/providers.js"}],
 "vendor/qr/QRCode/QR8bitByte.js": [function(module,exports,require){
 var QRMode = require('./QRMode');
 

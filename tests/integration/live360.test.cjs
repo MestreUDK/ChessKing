@@ -46,7 +46,7 @@ test('regras rejeitam comandos inválidos antes de escrita e não expõem funç�
  await assert.rejects(s.execute(id,request(0,{type:'generate'})));
  assert.equal(m.calls.includes('ck_live_commit'),false);
  assert.throws(()=>service({rpc:m.rpc,verifiedActorId:'guest'}));
- assert.deepEqual(Object.keys(s),['create','read','execute']);
+ assert.deepEqual(Object.keys(s),['create','read','execute','importCopy']);
 });
 test('sonda HTTPS aceita chave pública, não segue redirects e recusa chave privilegiada',async()=>{
  assert.throws(()=>config('https://evil.example','sb_publishable_abc'));

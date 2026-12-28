@@ -3,7 +3,8 @@ const $=id=>document.getElementById(id), node=(tag,text,cls)=>{const e=document.
 let cfg,api,current=null,selection=null,tab='rounds',busy=false,pending=null,creation=null;
 let stopWatch=null,loop=null,syncMode='fallback',renderedRevision=0,needsRender=false,queue=null,nextRetry=0,selectHold=0,heldKey=null;
 const drafts=new Map();
-function editing(){return Date.now()<selectHold||!!$('view').contains(document.activeElement)&&['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)||[...$('view').querySelectorAll('form input[type=text]')].some(e=>e.value.trim());}
+let showArchived=false,importAttempt=null;
+function editing(){return Date.now()<selectHold||!!$('view').contains(document.activeElement)&&['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)||[...$('view').querySelectorAll('form input[type=text],form textarea')].some(e=>e.value.trim());}
 function syncLabel(text){$('sync-state').hidden=!selection;$('sync-state').textContent=text+(pending?' · Fila local: '+(queue?.list().length||1):'');}
 function stopSync(){stopWatch?.();stopWatch=null;loop?.stop();loop=null;syncMode='fallback';$('sync-state').hidden=true;}
 function startSync(){
@@ -25,7 +26,7 @@ function restorePending(){pending=queue?.list()[0]||null;nextRetry=0;}
 const configKey='chessking-live-config-v1';
 function notice(msg='',warn=false){$('status').textContent=msg;$('status').hidden=!msg;$('status').classList.toggle('warn',warn);}
 function update(){
- const user=api?.user();$('change-project').hidden=!api||!!user;$('setup').hidden=!!api;$('auth').hidden=!api||!!user;$('catalog').hidden=!user;$('refresh').hidden=!user;$('logout').hidden=!user;$('new').hidden=!user||user.is_anonymous;
+ const user=api?.user();$('change-project').hidden=!api||!!user;$('setup').hidden=!!api;$('auth').hidden=!api||!!user;$('catalog').hidden=!user;$('refresh').hidden=!user;$('logout').hidden=!user;$('new').hidden=!user||user.is_anonymous;$('catalog-tools').hidden=!user||user.is_anonymous;
  $('tournament').hidden=!current;$('back-catalog').hidden=!current;$('logout').textContent=user?.is_anonymous?'Desconectar árbitro':'Sair';$('connection').textContent=user?(user.is_anonymous?'Árbitro conectado · internet':'Organizador conectado · internet'):api?'Projeto: '+cfg.url+' · entre para continuar':'Conecte seu projeto Supabase.';
 }
 async function run(fn){if(busy)return;busy=true;try{await fn();}catch(e){notice(e.message||'Falha no Live.',true);}finally{busy=false;update();}}
@@ -58,14 +59,46 @@ async function join(token){
  await open(result);await list();notice('Convite aceito. Você pode voltar aos torneios sem desconectar este árbitro.');
 }
 $('join').onsubmit=e=>{e.preventDefault();run(()=>join($('invite').value.trim()));};
-$('logout').onclick=()=>run(async()=>{if(pending&&!confirm('Há operação sem confirmação. Sair mesmo assim?'))return;if(api.user()?.is_anonymous&&!confirm('Desconectar este árbitro deste navegador? O convite já utilizado não poderá ser recuperado em outra identidade. Para voltar depois, use Voltar aos torneios.'))return;stopSync();await api.signOut();clearInvite();current=null;selection=null;pending=null;queue=null;drafts.clear();creation=null;$('sessions').replaceChildren();notice('Sessão encerrada.');});
+$('logout').onclick=()=>run(async()=>{if(pending&&!confirm('Há operação sem confirmação. Sair mesmo assim?'))return;if(api.user()?.is_anonymous&&!confirm('Desconectar este árbitro deste navegador? O convite já utilizado não poderá ser recuperado em outra identidade. Para voltar depois, use Voltar aos torneios.'))return;stopSync();await api.signOut();clearInvite();current=null;selection=null;pending=null;queue=null;drafts.clear();creation=null;importAttempt=null;showArchived=false;$('sessions').replaceChildren();notice('Sessão encerrada.');});
 $('change-project').onclick=()=>run(async()=>{if(api?.user()||pending)throw Error('Saia da sessão antes de trocar o projeto.');stopSync();api=null;current=null;selection=null;invitation=null;clearInvite();try{localStorage.removeItem(configKey);}catch{}notice('Informe o novo projeto.');});
 $('back-catalog').onclick=()=>run(async()=>{if(pending)throw Error('Resolva a fila pendente antes de voltar.');stopSync();current=null;selection=null;queue=null;drafts.clear();await list();});
 $('refresh').onclick=()=>run(async()=>{await list();if(selection)await read();notice('Dados atualizados.');});
 $('new').onclick=()=>$('create').hidden=!$('create').hidden;
 $('kind').onchange=()=>{const team=$('kind').value==='team';$('boards-field').hidden=!team;for(const o of $('format').options)o.hidden=team&&['ko','deko'].includes(o.value);if(team&&['ko','deko'].includes($('format').value))$('format').value='swiss';};
 $('create').onsubmit=e=>{e.preventDefault();run(async()=>{const kind=$('kind').value,settings={name:$('name').value,format:$('format').value,mode:'manual',color:'white',limit:Number($('rounds').value),boards:Number($('boards').value)};const signature=JSON.stringify({kind,settings});if(!creation||creation.signature!==signature)creation={signature,input:{creationId:crypto.randomUUID(),kind,settings}};const res=await api.api('create',{input:creation.input});creation=null;$('create').hidden=true;await list();await open({id:res.id,role:'admin'});notice('Torneio criado.');});};
-async function list(){const rows=await api.api('list');$('sessions').replaceChildren();if(invitation)$('sessions').append(button('Aceitar convite recebido',()=>join(invitation),'primary'),button('Descartar convite recebido',async()=>{clearInvite();await list();}));for(const s of rows)$('sessions').append(button((s.name||'Torneio')+' · '+(s.role==='admin'?'Organizador':'Árbitro'),()=>open(s)));if(!rows.length&&!invitation)$('sessions').append(node('p','Nenhum torneio online.','muted'));}
+async function list(){
+ const rows=await api.api('list'),box=$('sessions');box.replaceChildren();
+ if(invitation)box.append(button('Aceitar convite recebido',()=>join(invitation),'primary'),button('Descartar convite recebido',async()=>{clearInvite();await list();}));
+ const visible=rows.filter(s=>showArchived?!!s.archivedAt:!s.archivedAt);
+ for(const s of visible){
+  const row=node('div',undefined,'live-row catalog-row');
+  row.append(button((s.name||'Torneio')+' · '+(s.role==='admin'?'Organizador':'Árbitro'),()=>open(s)));
+  if(s.role==='admin')row.append(button(s.archivedAt?'Desarquivar':'Arquivar',async()=>{
+   if(pending)throw Error('Resolva a fila antes de arquivar.');
+   if(!confirm(s.archivedAt?'Retornar aos torneios ativos?':'Arquivar sem excluir? Convites e Display continuam ativos até serem revogados.'))return;
+   await api.api('archive',{id:s.id,archived:!s.archivedAt});await list();notice(s.archivedAt?'Torneio desarquivado.':'Torneio arquivado.');
+  }));
+  box.append(row);
+ }
+ if(!visible.length&&!invitation)box.append(node('p',showArchived?'Nenhum torneio arquivado.':'Nenhum torneio online.','muted'));
+ $('archive-filter').textContent=showArchived?'Mostrar ativos':'Mostrar arquivados';$('archive-filter').setAttribute('aria-pressed',String(showArchived));
+}
+$('archive-filter').onclick=()=>run(async()=>{showArchived=!showArchived;await list();});
+$('import-copy').onclick=()=>{if(!busy&&!pending)$('backup-file').click();else notice('Resolva a operação pendente primeiro.',true);};
+$('backup-file').onchange=e=>{const file=e.target.files[0];e.target.value='';if(!file)return;run(async()=>{
+ if(pending)throw Error('Resolva a fila antes de importar.');
+ if(file.size>2*1024*1024)throw Error('Backup acima do limite de 2 MiB do Live.');
+ const raw=await file.text();let backup;try{backup=JSON.parse(raw.replace(/^\uFEFF/,''));}catch{throw Error('Backup JSON inválido.');}
+ const events=backup?.events,teams=backup?.teamEvents??[];
+ if(backup?.format!=='ChessKing'||backup.version!==10||!Array.isArray(events)||!Array.isArray(teams)||events.length+teams.length!==1||backup.meetings?.length)throw Error('Selecione um backup ChessKing v10 de uma única competição.');
+ const original=(events.length?events:teams)[0];
+ if(!confirm('Importar '+String(original?.name||'torneio')+' como NOVA cópia online? O original não será alterado. Não edite os dois simultaneamente.'))return;
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))),b=>b.toString(16).padStart(2,'0')).join('');
+ const signature=cfg.url+':'+api.user().id+':'+hash;
+ if(importAttempt?.signature!==signature)importAttempt={signature,id:crypto.randomUUID()};
+ const x=await api.api('import-copy',{input:{creationId:importAttempt.id,backup}});
+ showArchived=false;await list();await open({id:x.id,role:'admin'});importAttempt=null;notice('Cópia importada. Convites e Display precisam ser criados novamente.');
+ });};
 async function open(s){
  if(pending)throw Error('Confirme ou descarte a operação pendente antes de trocar de torneio.');
  stopSync();current=null;drafts.clear();selectHold=0;selection={id:s.id,role:s.role};tab=s.role==='admin'?'players':'rounds';
@@ -127,18 +160,68 @@ function patchRounds(previous){
   card.replaceWith(renderGame(g,p,admin,current.revision));
  }
 }
+function renderParticipants(v,s,base){
+ const ind=s.kind==='individual',t=ind?s.payload.events[0]:s.payload.teamEvents[0],p=s.projection;
+ const editingAllowed=!t.rounds.length||ind&&t.format==='swiss'&&p.games.every(g=>!!g.result);
+ const enrollmentAllowed=!t.rounds.length||editingAllowed&&!p.finished;
+ v.append(node('h2',ind?'Participantes':'Equipes'));
+ const editor=node('div',undefined,'settings-group');v.append(editor);
+ function edit(record){
+  editor.replaceChildren();const f=node('form'),grid=node('div',undefined,'form-grid'),fields={};
+  function field(key,label,type,value,required=false){const [d,i]=input(label,type,String(value??''));i.required=required;fields[key]=i;grid.append(d);return i;}
+  const n=field('name','Nome','text',record?.name,true);n.maxLength=100;
+  if(ind){
+   const elo=field('elo','Elo','number',record?.elo);elo.min=0;elo.max=4000;elo.step=1;elo.disabled=!!record&&!!t.rounds.length;
+   for(const [k,label] of [['club','Turma / clube'],['category','Categoria'],['school','Escola']])field(k,label,'text',record?.[k]).maxLength=80;
+   const age=field('age','Idade','number',record?.age);age.min=0;age.max=120;age.step=1;
+  }else{field('captain','Capitão','text',record?.captain).maxLength=100;field('members','Integrantes separados por vírgula','text',record?.members.map(m=>m.name).join(', '),true);}
+  f.append(node('h3',record?'Editar '+(ind?'participante':'equipe'):ind?'Novo participante':'Nova equipe'),grid);
+  const submit=node('button',record?'Salvar alterações':'Adicionar','primary');f.append(submit);
+  if(record)f.append(button('Cancelar',()=>edit(null)));
+  submit.disabled=!record&&!enrollmentAllowed;
+  f.onsubmit=e=>{e.preventDefault();run(()=>{
+   const obj=Object.fromEntries(Object.entries(fields).map(([k,i])=>[k,i.value]));
+   if(ind){obj.elo=obj.elo===''?null:Number(obj.elo);obj.age=obj.age===''?null:Number(obj.age);return command({type:record?'editPlayer':'addPlayer',...(record?{id:record.id}:{}),player:obj},base);}
+   obj.members=obj.members.split(',').map(x=>x.trim()).filter(Boolean);return command({type:record?'editTeam':'addTeam',...(record?{id:record.id}:{}),team:obj},base);
+  });};editor.append(f);
+ }
+ edit(null);
+ const list=node('div');v.append(list);
+ for(const item of ind?t.players:t.teams){
+  const row=node('div',undefined,'live-row'),info=node('div');info.append(node('strong',item.name),node('p',ind?[(item.elo??'Sem Elo'),item.club,item.category,item.active===false?'Inativo':'Ativo'].filter(Boolean).join(' · '):item.members.map(m=>m.name).join(', '),'muted'));
+  const actions=node('div',undefined,'live-actions');
+  const e=button('Editar',()=>{edit(item);editor.scrollIntoView({block:'nearest'});});e.disabled=!ind&&!!t.rounds.length;actions.append(e);
+  if(ind){const active=button(item.active===false?'Ativar':'Pausar',()=>command({type:'playerActive',id:item.id,active:item.active===false},base));active.disabled=!editingAllowed;actions.append(active);}
+  const remove=button('Excluir',()=>{if(confirm('Excluir '+item.name+'?'))return command({type:ind?'removePlayer':'removeTeam',id:item.id},base);});remove.disabled=!!t.rounds.length;actions.append(remove);
+  row.append(info,actions);list.append(row);
+ }
+ if(ind&&enrollmentAllowed){
+  const f=node('form',undefined,'settings-group'),area=node('textarea');area.required=true;area.maxLength=60000;area.placeholder='Nome;Elo;Turma / clube;Categoria;Escola;Idade';area.setAttribute('aria-label','Inscrições em lote');
+  f.append(node('h3','Inscrição em lote'),node('p','Um jogador por linha; separe campos por ponto e vírgula. Apenas o nome é obrigatório.','muted'),area,node('button','Inscrever lista','primary'));
+  f.onsubmit=e=>{e.preventDefault();run(()=>command({type:'enroll',list:area.value,columns:['elo','club','category','school','age']},base));};v.append(f);
+ }
+}
 function render(){
  if(!current)return;selectHold=0;heldKey=null;renderedRevision=current.revision;const viewRevision=renderedRevision,p=current.projection,admin=selection.role==='admin',v=$('view');$('role').textContent=admin?'ORGANIZADOR · LIVE':'ÁRBITRO · LIVE';$('tname').textContent=p.name;$('revision').textContent=p.format+' · Revisão '+current.revision;$('metrics').replaceChildren(metric('Rodada',p.round),metric('Resultados',p.games.filter(g=>g.result).length+' / '+p.games.length),metric('Situação',p.finished?'Concluído':'Em andamento'));
- for(const b of $('tabs').querySelectorAll('button')){b.hidden=!admin&&['players','invites','display'].includes(b.dataset.tab);b.classList.toggle('active',b.dataset.tab===tab);}
+ for(const b of $('tabs').querySelectorAll('button')){b.hidden=!admin&&['players','invites','display','data'].includes(b.dataset.tab);b.classList.toggle('active',b.dataset.tab===tab);}
  v.replaceChildren();if(pending){const box=node('div',undefined,'notice warn');box.append(node('p',pending.blocked?'Operação exige conferência: '+(pending.error||'Conflito'):'Operação salva na fila local. Reenvio seguro com o mesmo identificador.'),button('Reenviar mesma operação',sendPending,'primary'),button('Descartar e atualizar',async()=>{if(confirm('Descartar a tentativa local? Uma operação já confirmada não será desfeita.')){queue.remove(pending.operationId);restorePending();await read();}}));v.append(box);}
- if(tab==='players'&&admin){const t=current.kind==='individual'?current.payload.events[0]:current.payload.teamEvents[0];v.append(node('h2',current.kind==='individual'?'Participantes':'Equipes'));
- if(current.kind==='individual'){v.append(table(['Nome','Elo','Clube','Ativo'],t.players.map(x=>[x.name,x.elo,x.club,x.active===false?'Não':'Sim'])));const f=node('form'),[d,n]=input('Nome'),[de,elo]=input('Elo','number','1500');elo.min=0;elo.max=4000;f.append(d,de,node('button','+ Adicionar','primary'));f.onsubmit=e=>{e.preventDefault();run(()=>command({type:'addPlayer',player:{name:n.value,elo:Number(elo.value)}}));};v.append(f);}
- else{v.append(table(['Equipe','Integrantes'],t.teams.map(x=>[x.name,x.members.map(m=>m.name).join(', ')])));const f=node('form'),[d,n]=input('Nome da equipe'),[dm,m]=input('Integrantes separados por vírgula');f.append(d,dm,node('button','+ Adicionar equipe','primary'));f.onsubmit=e=>{e.preventDefault();run(()=>command({type:'addTeam',team:{name:n.value,captain:'',members:m.value.split(',').map(x=>x.trim()).filter(Boolean)}}));};v.append(f);}
+ if(tab==='players'&&admin){
+  renderParticipants(v,current,viewRevision);
  }else if(tab==='rounds'){v.append(node('h2','Rodada '+p.round));if(admin){const actions=node('div',undefined,'live-actions');if(!p.finished)actions.append(button('Gerar próxima rodada',()=>command({type:'generate'}),'primary'));if(current.kind==='individual'&&p.round)actions.append(button(p.reviewed?'Reabrir rodada':'Conferir rodada',()=>{const reason=p.reviewed?prompt('Motivo da reabertura:'):null;if(p.reviewed&&!reason)return;return command({type:p.reviewed?'reopen':'review',round:p.round,...(reason?{reason}:{})});}));v.append(actions);}
  for(const g of p.games)v.append(renderGame(g,p,admin,viewRevision));
  }else if(tab==='rank'){v.append(node('h2','Classificação'),table(['Pos.','Nome','Pontos'],p.standings.map(x=>[x.position,x.name,x.points])));}else if(tab==='invites'&&admin){v.append(node('h2','Árbitros'),node('p','Convites individuais de uso único, válidos por 24 horas.','muted'));const f=node('form'),[d,n]=input('Nome do árbitro');f.append(d,node('button','Criar convite','primary'));const out=node('div'),listBox=node('div');v.append(f,out,listBox);
  async function refreshInvites(){const x=await api.api('invites',{...selection,mode:'list'});listBox.replaceChildren();for(const i of x.items){const row=node('div',undefined,'live-row');row.append(node('span',i.name+' · '+(i.revoked?'Revogado':i.redeemed?'Aceito':new Date(i.expiresAt)<new Date()?'Expirado':'Pendente')));if(!i.revoked)row.append(button('Revogar',async()=>{if(confirm('Revogar este acesso?')){await api.api('invites',{...selection,mode:'revoke',inviteId:i.id});await refreshInvites();}}));listBox.append(row);}}
  f.onsubmit=e=>{e.preventDefault();run(async()=>{const x=await api.api('invites',{...selection,mode:'create',name:n.value});const link=new URL(location.pathname,location.origin);link.hash=new URLSearchParams({url:cfg.url,key:cfg.key,invite:x.token});const field=node('input',undefined,'live-invite');field.type='password';field.readOnly=true;field.value=link.href;out.replaceChildren(node('p','Copie agora: o link não será exibido novamente.'),field,button('Mostrar / ocultar',()=>{field.type=field.type==='password'?'text':'password';}),button('Copiar convite',async()=>{await navigator.clipboard.writeText(link.href);notice('Convite copiado.');}));n.value='';await refreshInvites();});};v.append(button('Atualizar convites',refreshInvites));refreshInvites().catch(e=>notice(e.message,true));
+ }else if(tab==='data'&&admin){
+  v.append(node('h2','Dados e backups'),node('p','Exporte a competição confirmada em JSON para recuperar no Local, Host ou Live. Convites, senhas e permissões não fazem parte do arquivo.','muted'));
+  async function snapshot(){if(pending)throw Error('Resolva a fila antes de exportar.');const scope=selection,x=await api.api('read',scope);if(x.id!==scope.id||!x.payload||!x.projection)throw Error('Backup indisponível.');return x;}
+  const stem=x=>'ChessKing-'+String(x.projection.name).replace(/[^\p{L}\p{N}_-]+/gu,'-').slice(0,70)+'-r'+x.revision;
+  const csv=ChessInterface.csv;
+  v.append(button('Baixar backup JSON',async()=>{const x=await snapshot();await ChessDownload.save(JSON.stringify({...x.payload,exportedAt:new Date().toISOString()}),stem(x)+'.json','application/json');notice('Backup da revisão '+x.revision+' preparado.');},'primary'));
+  v.append(button('Classificação CSV',async()=>{const x=await snapshot(),team=x.kind==='team';await ChessDownload.save(csv([['Posição','Nome','Pontos',...(team?['Tabuleiros']:[])],...x.projection.standings.map(r=>[r.position,r.name,r.points,...(team?[r.boards]:[])])]),stem(x)+'-classificacao.csv','text/csv');}));
+  v.append(button('Mesas da rodada atual CSV',async()=>{const x=await snapshot();await ChessDownload.save(csv([['Rodada','Mesa','Brancas','Pretas','Resultado'],...x.projection.games.map(g=>[x.projection.round,g.table,g.white,g.black,g.result])]),stem(x)+'-mesas.csv','text/csv');}));
+  v.append(button('Verificar conexão Live',async()=>{const x=await api.api('health');notice('Serviço acessível · protocolo '+x.protocol+' · schema '+x.schema+'.');}));
+  v.append(node('p','Para recuperar, use Importar backup como cópia no catálogo. Para organizar, arquive pela lista de torneios; nenhum dado será apagado.','muted'));
  }else if(tab==='display'&&admin){
  const scope=selection;
  v.append(node('h2','ChessKing Display'),node('p','Compartilhe nomes, mesas, resultados e classificação com espectadores, sem conta e sem permissão de edição. O link vale por 7 dias e pode ser revogado a qualquer momento.','muted'));
