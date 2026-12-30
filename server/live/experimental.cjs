@@ -35,7 +35,7 @@ function createHandler({url,publicKey,serviceKey,fetcher=fetch}){
   if(req.method!=='POST')return json({error:'Método inválido.'},405);
   try{
    const body=await readBody(req);
-   if(body.action==='health'){const status=await rpc('ck_live_v8_status',{});check(status?.schema===8&&status.collaboration===true,'Migração 008 não confirmada.',503);return json({protocol:1,schema:8,phase:'reports'});}
+   if(body.action==='health'){const status=await rpc('ck_live_v9_status',{});check(status?.schema===9&&status.collaboration===true,'Migração 009 não confirmada.',503);return json({protocol:1,schema:9,phase:'deletion'});}
    if(body.action==='display-read'){
     check(typeof body.watch==='string'&&TOKEN.test(body.watch),'Link indisponível.',403);
     check(body.since===undefined||Number.isSafeInteger(body.since)&&body.since>=0,'Revisão inválida.');
@@ -72,6 +72,7 @@ function createHandler({url,publicKey,serviceKey,fetcher=fetch}){
    if(body.action==='create')return json(await owner().create(body.input));
    if(body.action==='import-copy')return json(await owner().importCopy(body.input));
    if(body.action==='archive'){owner();check(typeof body.archived==='boolean','Estado inválido.');return json(await rpc('ck_live_v6_archive',{...args(),p_archived:body.archived}));}
+   if(body.action==='delete'){owner();check(Number.isSafeInteger(body.revision)&&body.revision>=0,'Revisão inválida.');return json(await rpc('ck_live_v9_delete',{...args(),p_revision:body.revision}));}
    if(body.action==='join'){
     const short=A.normalizeCode(body.token),long=typeof body.token==='string'&&TOKEN.test(body.token);
     check(short||long,'Convite inválido.');

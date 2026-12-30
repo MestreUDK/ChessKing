@@ -24,19 +24,21 @@ function startSync(){
 function loseAccess(){ChessLiveAdvanced.close();stopSync();current=null;selection=null;pending=null;queue=null;drafts.clear();update();}
 function restorePending(){pending=queue?.list()[0]||null;nextRetry=0;}
 const configKey='chessking-live-config-v1';
+const fixedProject=ChessLive.boundProject(globalThis.ChessLiveProject);
+function resolveProject(c){return ChessLive.resolveProject(fixedProject,c);}
 function notice(msg='',warn=false){$('status').textContent=msg;$('status').hidden=!msg;$('status').classList.toggle('warn',warn);}
 function update(){
- const user=api?.user();if(!user||user.is_anonymous){$('registry-panel').hidden=true;$('registry-panel').replaceChildren();} $('paste-invite').hidden=!!user&&!user.is_anonymous;$('change-project').hidden=!api||!!user;$('setup').hidden=!!api;$('auth').hidden=!api||!!user;$('catalog').hidden=!user;$('refresh').hidden=!user;$('logout').hidden=!user;$('new').hidden=!user||user.is_anonymous;$('catalog-tools').hidden=!user||user.is_anonymous;
- $('tournament').hidden=!current;$('back-catalog').hidden=!current;$('logout').textContent=user?.is_anonymous?'Desconectar árbitro':'Sair';$('connection').textContent=user?(user.is_anonymous?'Árbitro conectado · internet':'Organizador conectado · internet'):api?'Projeto: '+cfg.url+' · entre para continuar':'Conecte seu projeto Supabase.';
+ const user=api?.user();if(!user||user.is_anonymous){$('registry-panel').hidden=true;$('registry-panel').replaceChildren();} $('paste-invite').hidden=!!user&&!user.is_anonymous;$('change-project').hidden=!!fixedProject||!api||!!user;$('setup').hidden=!!api;$('auth').hidden=!api||!!user;$('catalog').hidden=!user;$('refresh').hidden=!user;$('logout').hidden=!user;$('new').hidden=!user||user.is_anonymous;$('catalog-tools').hidden=!user||user.is_anonymous;
+ $('tournament').hidden=!current;$('back-catalog').hidden=!current;$('logout').textContent=user?.is_anonymous?'Desconectar árbitro':'Sair';$('connection').textContent=user?(user.is_anonymous?'Árbitro conectado · internet':'Organizador conectado · internet'):api?(fixedProject?'ChessKing Live · entre para continuar':'Projeto: '+cfg.url+' · entre para continuar'):'Conecte seu projeto Supabase.';
 }
 async function run(fn){if(busy)return;busy=true;try{await fn();}catch(e){notice(e.message||'Falha no Live.',true);}finally{busy=false;update();}}
-function openConfig(c){cfg=ChessLive.config(c.url,c.key);api=ChessLive.client(cfg,sessionStorage,fetch,{guestStorage:localStorage,locks:navigator.locks});try{localStorage.setItem(configKey,JSON.stringify(cfg));}catch{}}
+function openConfig(c){cfg=resolveProject(c);api=ChessLive.client(cfg,sessionStorage,fetch,{guestStorage:localStorage,locks:navigator.locks});try{localStorage.setItem(configKey,JSON.stringify(cfg));}catch{}}
 const native=ChessLivePlatform.native(location);
 const exitReady=()=>!busy&&!pending&&!drafts.size&&Date.now()>=selectHold&&!editing();
 globalThis.chesskingLiveReady=exitReady;
 if(native){$('return-local').href='/';$('return-local').onclick=e=>{if(!exitReady()){e.preventDefault();notice('Salve ou descarte as seleções e resolva a fila antes de voltar ao Gerenciador.',true);}};}
 async function copyText(value,message){try{await navigator.clipboard.writeText(value);notice(message);}catch{prompt('Copie o texto abaixo manualmente:',value);}}
-$('paste-invite').onclick=()=>run(async()=>{const raw=prompt('Cole o link completo de convite ChessKing Live:');if(!raw)return;if(pending||drafts.size||selection)throw Error('Volte ao catálogo e resolva as operações antes de trocar de convite.');const q=ChessLivePlatform.invite(raw),c=ChessLive.config(q.url,q.key);if(api?.user()&&(cfg.url!==c.url||cfg.key!==c.key))throw Error('Desconecte a identidade atual antes de trocar de projeto.');if(!api?.user())openConfig(c);await join(q.token);});
+$('paste-invite').onclick=()=>run(async()=>{const raw=prompt('Cole o link completo de convite ChessKing Live:');if(!raw)return;if(pending||drafts.size||selection)throw Error('Volte ao catálogo e resolva as operações antes de trocar de convite.');const q=ChessLivePlatform.invite(raw),c=resolveProject(q);if(api?.user()&&(cfg.url!==c.url||cfg.key!==c.key))throw Error('Desconecte a identidade atual antes de trocar de projeto.');if(!api?.user())openConfig(c);await join(q.token);});
 let invitation=null;
 const invitationKey='chessking-live-invitation-v1';
 function keepInvite(c,token){try{sessionStorage.setItem(invitationKey,JSON.stringify({url:c.url,key:c.key,token}));}catch{}}
@@ -44,9 +46,9 @@ function clearInvite(){invitation=null;$('invite').value='';try{sessionStorage.r
 try{
  const q=new URLSearchParams(location.hash.slice(1)),saved=JSON.parse(sessionStorage.getItem(invitationKey)||'null');
  const incoming=q.has('invite')?{url:q.get('url'),key:q.get('key'),token:q.get('invite')}:saved;
- if(incoming){invitation=incoming.token;const c=ChessLive.config(incoming.url,incoming.key);if(!ChessLiveArbitration.validInvite(invitation))throw Error('Convite inválido.');$('url').value=c.url;$('key').value=c.key;$('invite').value=invitation;keepInvite(c,invitation);history.replaceState(null,'',location.pathname+location.search);openConfig(c);}
- else{const c=JSON.parse(localStorage.getItem(configKey));if(c){$('url').value=c.url;$('key').value=c.key;openConfig(c);}}
-}catch{clearInvite();history.replaceState(null,'',location.pathname+location.search);}
+ if(incoming){invitation=incoming.token;const c=resolveProject(incoming);if(!ChessLiveArbitration.validInvite(invitation))throw Error('Convite inválido.');$('url').value=c.url;$('key').value=c.key;$('invite').value=invitation;keepInvite(c,invitation);history.replaceState(null,'',location.pathname+location.search);openConfig(c);}
+ else{const c=fixedProject||JSON.parse(localStorage.getItem(configKey));if(c){$('url').value=c.url;$('key').value=c.key;openConfig(c);}}
+}catch(e){clearInvite();history.replaceState(null,'',location.pathname+location.search);if(fixedProject)openConfig(fixedProject);notice(e.message||'Convite indisponível.',true);}
 let theme;try{theme=localStorage.getItem('chessking-theme');}catch{}theme=theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=theme;$('theme').onclick=()=>{theme=theme==='dark'?'light':'dark';document.documentElement.dataset.theme=theme;try{localStorage.setItem('chessking-theme',theme);}catch{}};
 $('config-form').onsubmit=e=>{e.preventDefault();run(async()=>{openConfig({url:$('url').value,key:$('key').value.trim()});try{await api.api('health');notice('Projeto Live conectado.');}catch(e){api=null;throw e;}update();if(api.user())await list();});};
 $('login').onsubmit=e=>{e.preventDefault();run(async()=>{await api.signIn($('email').value.trim(),$('password').value);$('password').value='';await list();notice('Conectado.');});};
@@ -84,6 +86,13 @@ async function list(){
    if(pending)throw Error('Resolva a fila antes de arquivar.');
    if(!confirm(s.archivedAt?'Retornar aos torneios ativos?':'Arquivar sem excluir? Convites e Display continuam ativos até serem revogados.'))return;
    await api.api('archive',{id:s.id,archived:!s.archivedAt});await list();notice(s.archivedAt?'Torneio desarquivado.':'Torneio arquivado.');
+  }));
+  if(s.role==='admin'&&s.archivedAt)row.append(button('Excluir definitivamente',async()=>{
+   if(current||pending||drafts.size)throw Error('Volte ao catálogo e resolva as operações pendentes antes de excluir.');
+   const x=await api.api('read',{id:s.id,role:'admin'});
+   if(!confirm('Excluir definitivamente '+s.name+'? Todos os resultados, convites e acessos deste torneio serão removidos. Exporte um backup antes de continuar.'))return;
+   if(prompt('Digite o nome exato do torneio para confirmar a exclusão:')!==s.name)return;
+   const deleted=await api.api('delete',{id:s.id,revision:x.revision});if(deleted.id!==s.id||deleted.deleted!==true)throw Error('Exclusão não confirmada. Atualize o catálogo.');await list();notice('Torneio excluído definitivamente.');
   }));
   box.append(row);
  }
@@ -157,7 +166,7 @@ function renderGame(g,p,admin,viewRevision){const card=node('div',undefined,'gam
  s.onpointerdown=()=>{heldKey=k;selectHold=Date.now()+60000;};s.onblur=()=>{selectHold=0;heldKey=null;};s.onchange=()=>{selectHold=0;drafts.set(k,{value:s.value,revision:d?.revision??viewRevision});};
  actions.append(s,button('Salvar',()=>{if(g.result&&g.result!==s.value&&!confirm('Corrigir o resultado confirmado?'))return;return command({type:'result',round:p.round,game:g.game,...(g.board!==undefined?{board:g.board}:{}),result:s.value,...(g.result?{confirm:true}:{})},drafts.get(k)?.revision??viewRevision);},'primary'));
  if(d&&d.revision!==viewRevision)actions.append(button('Limpar seleção',()=>{drafts.delete(k);render();}));card.append(actions);}if((admin||ChessLiveArbitration.has(current,'advance')&&(!g.advance||ChessLiveArbitration.has(current,'correct')))&&!p.reviewed&&g.advanceChoices?.length){for(const a of g.advanceChoices)card.append(button('Avança: '+a.name,()=>{if(g.advance&&!confirm('Alterar a decisão de avanço?'))return;return command({type:'advance',round:p.round,game:g.game,advance:a.id,confirm:!!g.advance},viewRevision);}));}return card;}
-function renderSummary(){if(!current)return;const p=current.projection; $('revision').textContent=p.format+' · Revisão '+current.revision;$('metrics').replaceChildren(metric('Rodada',p.round),metric('Resultados',p.games.filter(g=>g.result).length+' / '+p.games.length),metric('Situação',p.finished?'Concluído':'Em andamento'));}
+function renderSummary(){if(!current)return;const p=current.projection; $('revision').textContent=p.format+' · Revisão '+current.revision;$('metrics').replaceChildren(metric('Rodada',p.round),metric('Resultados',p.games.filter(g=>g.result).length+' / '+p.games.length),metric('Situação',p.finished?'Concluído':p.round?'Em andamento':'Inscrições abertas'));}
 function patchRounds(previous){
  const p=current.projection,old=previous.projection,admin=selection.role==='admin';
  // Do not move or remove an active native selector; show other confirmed boards immediately.
@@ -231,7 +240,7 @@ function renderParticipants(v,s,base){
  }
 }
 function render(){
- if(!current)return;selectHold=0;heldKey=null;renderedRevision=current.revision;const viewRevision=renderedRevision,p=current.projection,admin=selection.role==='admin',v=$('view');$('role').textContent=admin?'ORGANIZADOR · LIVE':'ÁRBITRO · LIVE';$('tname').textContent=p.name;$('revision').textContent=p.format+' · Revisão '+current.revision;$('metrics').replaceChildren(metric('Rodada',p.round),metric('Resultados',p.games.filter(g=>g.result).length+' / '+p.games.length),metric('Situação',p.finished?'Concluído':'Em andamento'));
+ if(!current)return;selectHold=0;heldKey=null;renderedRevision=current.revision;const viewRevision=renderedRevision,p=current.projection,admin=selection.role==='admin',v=$('view');$('role').textContent=admin?'ORGANIZADOR · LIVE':'ÁRBITRO · LIVE';$('tname').textContent=p.name;$('revision').textContent=p.format+' · Revisão '+current.revision;$('metrics').replaceChildren(metric('Rodada',p.round),metric('Resultados',p.games.filter(g=>g.result).length+' / '+p.games.length),metric('Situação',p.finished?'Concluído':p.round?'Em andamento':'Inscrições abertas'));
  for(const b of $('tabs').querySelectorAll('button')){b.hidden=(!admin&&['players','invites','display','data','settings','history','awards'].includes(b.dataset.tab))||(b.dataset.tab==='awards'&&current.kind!=='individual')||(b.dataset.tab==='arbitration'&&!admin&&!['incident','resolveIncident'].some(k=>ChessLiveArbitration.has(current,k)))||(b.dataset.tab==='arbitration'&&current.kind!=='individual'&&!admin);b.classList.toggle('active',b.dataset.tab===tab);}
  v.replaceChildren();if(pending){const box=node('div',undefined,'notice warn');box.append(node('p',pending.blocked?'Operação exige conferência: '+(pending.error||'Conflito'):'Operação salva na fila local. Reenvio seguro com o mesmo identificador.'),button('Reenviar mesma operação',sendPending,'primary'),button('Descartar e atualizar',async()=>{if(confirm('Descartar a tentativa local? Uma operação já confirmada não será desfeita.')){queue.remove(pending.operationId);restorePending();await read();}}));v.append(box);}
  const scope=selection, snapshot=current, has=key=>admin||ChessLiveArbitration.has(snapshot,key);
@@ -245,7 +254,7 @@ function render(){
  }else if(admin&&['settings','history'].includes(tab)){advanced(v,tab);
  }else if(tab==='players'&&admin){
   renderParticipants(v,current,viewRevision);
- }else if(tab==='rounds'){v.append(node('h2','Rodada '+p.round));if(!admin&&current.member){const m=current.member;v.append(node('p',m.name+' · '+(m.firstTable==null?'Todas as mesas':'Mesas '+m.firstTable+'–'+m.lastTable)+' · '+m.permissions.map(k=>ChessLiveArbitration.labels[k]).join(', '),'muted'));}if(admin||['generate','review','reopen'].some(has)){const actions=node('div',undefined,'live-actions');if(!p.finished&&has('generate'))actions.append(button('Gerar próxima rodada',()=>{if(drafts.size)throw Error('Salve ou descarte as seleções antes de gerar.');return command({type:'generate'},viewRevision);},'primary'));if(current.kind==='individual'&&p.round&&has(p.reviewed?'reopen':'review'))actions.append(button(p.reviewed?'Reabrir rodada':'Conferir rodada',()=>{if(drafts.size)throw Error('Salve ou descarte as seleções antes de conferir.');const reason=p.reviewed?prompt('Motivo da reabertura:'):null;if(p.reviewed&&!reason)return;return command({type:p.reviewed?'reopen':'review',round:p.round,...(reason?{reason}:{})},viewRevision);}));v.append(actions);}
+ }else if(tab==='rounds'){v.append(node('h2','Rodada '+p.round));if(p.finished&&p.exhausted)v.append(node('p','Torneio concluído: todos os confrontos sem repetição foram realizados.','muted'));if(!admin&&current.member){const m=current.member;v.append(node('p',m.name+' · '+(m.firstTable==null?'Todas as mesas':'Mesas '+m.firstTable+'–'+m.lastTable)+' · '+m.permissions.map(k=>ChessLiveArbitration.labels[k]).join(', '),'muted'));}if(admin||['generate','review','reopen'].some(has)){const actions=node('div',undefined,'live-actions');if(!p.finished&&has('generate'))actions.append(button('Gerar próxima rodada',()=>{if(drafts.size)throw Error('Salve ou descarte as seleções antes de gerar.');return command({type:'generate'},viewRevision);},'primary'));if(current.kind==='individual'&&p.round&&has(p.reviewed?'reopen':'review'))actions.append(button(p.reviewed?'Reabrir rodada':'Conferir rodada',()=>{if(drafts.size)throw Error('Salve ou descarte as seleções antes de conferir.');const reason=p.reviewed?prompt('Motivo da reabertura:'):null;if(p.reviewed&&!reason)return;return command({type:p.reviewed?'reopen':'review',round:p.round,...(reason?{reason}:{})},viewRevision);}));v.append(actions);}
  if(drafts.size)v.append(button('Descartar seleções não salvas',()=>{if(confirm('Descartar todas as seleções locais de resultados?')){drafts.clear();render();}}));
  for(const g of p.games)v.append(renderGame(g,p,admin,viewRevision));
  if(admin){const tools=node('div',undefined,'settings-group');tools.append(node('h3','Gerenciar rodadas'));advanced(tools,'rounds');v.append(tools);}
@@ -305,7 +314,7 @@ function render(){
    v.append(box);
   }
   v.append(button('Verificar conexão Live',async()=>{const x=await api.api('health');notice('Serviço acessível · protocolo '+x.protocol+' · schema '+x.schema+'.');}));
-  v.append(node('p','Para recuperar, use Importar backup como cópia no catálogo. Para organizar, arquive pela lista de torneios; nenhum dado será apagado.','muted'));
+  v.append(node('p','Para recuperar, use Importar backup como cópia no catálogo. Para organizar, arquive pela lista de torneios. A exclusão definitiva só fica disponível nos arquivados; guarde um backup antes.','muted'));
  }else if(tab==='display'&&admin){
  const scope=selection;
  v.append(node('h2','ChessKing Display'),node('p','Compartilhe nomes, mesas, resultados e classificação com espectadores, sem conta e sem permissão de edição. O link vale por 7 dias e pode ser revogado a qualquer momento.','muted'));

@@ -2,19 +2,26 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 3.9.0 · Live experimental · Android Host experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 3.9.1 · Live experimental · Android Host experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. O modo Local funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. O Host opcional usa Node.js e SQLite na rede local. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
 
 ## Ambientes de trabalho
 
 - **Local:** abra o site ou `index.html`; armazenamento e recursos offline preservados.
-- **Host:** servidor opcional do mesmo repositório, com criação direta de torneios individuais e coletivos, cadastro, eventos, documentos, estatísticas, inscrições e colaboração. Distribuição portátil `ChessKing-v3.9.0-Windows-x64`, com Node.js e SQLite incorporados, acessível pela janela Desktop ou pelo navegador. Crie diretamente no Host ou importe uma competição preparada na Central de Conectividade. Consulte [Guia do Host](docs/HOST.md) e [migração](docs/HOST-INTEGRACAO.md).
+- **Host:** servidor opcional do mesmo repositório, com criação direta de torneios individuais e coletivos, cadastro, eventos, documentos, estatísticas, inscrições e colaboração. Distribuição portátil `ChessKing-v3.9.1-Windows-x64`, com Node.js e SQLite incorporados, acessível pela janela Desktop ou pelo navegador. Crie diretamente no Host ou importe uma competição preparada na Central de Conectividade. Consulte [Guia do Host](docs/HOST.md) e [migração](docs/HOST-INTEGRACAO.md).
 - **Live:** modo experimental na PWA HTTPS, Desktop e Android Host, com autenticação do organizador, torneios online, árbitro por convite, Realtime e concorrência protegida por partida. Requer migrações 001 a 008 e Edge Function atualizada; não contém credenciais.
 
 A v3.2.1 introduz o contrato de provedores compartilhado, já usado pelo editor Local e pelos painéis Host, árbitro e Display. Veja [protocolo](docs/PROTOCOLO.md).
 
 O modo Simples/Avançado é independente do ambiente de trabalho. A criação direta de torneios individuais e por equipes e os primeiros módulos avançados estão disponíveis. O Desktop e a edição Android Host oferecem o Gerenciador único para operação individual e colaboração; a PWA e a edição Android Cliente permanecem independentes. Não exponha o Host à internet; use rede privada confiável, pois o HTTP da LAN não é criptografado.
+
+## Novidades da v3.9.1 — Live e consistência do suíço
+
+- Configuração pública única do Live em `modules/live/project-config.js` (PWA, Android e Desktop).
+- Exclusão definitiva de torneios online arquivados, exclusiva do organizador, com confirmação e revisão protegida. Requer migração 009.
+- Motor suíço compartilhado conclui torneios quando todos os confrontos possíveis foram disputados, mesmo antes do limite configurado.
+- Consulte [configuração e próximos passos](docs/LIVE-UNIFICACAO.md).
 
 ## Novidades da v3.9.0 — Live integrado ao Desktop e Android Host
 
@@ -466,6 +473,7 @@ As propostas experimentais v2.2.0 e v2.2.1 com integração em nuvem foram desca
 | 3.8.2 | Aprovada | Arbitragem granular, ocorrências, auditoria e convites. |
 | 3.8.3 | Aprovada para prosseguir | Paridade funcional Live e retenção/disponibilidade. |
 | 3.9.0 | Em homologação | Integração nativa Live no Desktop e Android Host. |
+| 3.9.1 | Em homologação | Configuração pública, exclusão online e conclusão do suíço. |
 | 3.9.x | Planejada | Auditoria de paridade e consolidação de interface. |
 | 4.0.0 | Planejada | Consolidação do ecossistema. |
 
@@ -480,3 +488,4 @@ O Core permanece offline e independente. Consulte [ROADMAP-II.md](docs/ROADMAP-I
 ## Estrutura do repositório
 
 As páginas HTML públicas, o manifesto e o service worker ficam na raiz para preservar os endereços e o escopo da PWA. O código principal fica em `core/`, os recursos independentes em `modules/`, os estilos e ícones em `assets/`, a documentação em `docs/` e os testes em `tests/`. O modo Local não exige build. O Host fica em `server/host/` e o lançador Windows em `platforms/windows/`. Consulte [Arquitetura](docs/ARQUITETURA.md).
+

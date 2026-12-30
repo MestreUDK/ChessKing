@@ -1,8 +1,8 @@
 /* ChessKing — cache atômico de cada versão, isolado pelo escopo da PWA. */
-const VERSION='3.9.0';
+const VERSION='3.9.1';
 const PREFIX='chessking-app:'+self.registration.scope+':';
 const CACHE=PREFIX+VERSION;
-const FILES=['./','./index.html','./live.html','./live-display.html','./modules/live/display-page.js','./assets/css/live.css','./modules/live/client.js','./modules/live/platform.js','./modules/live/sync.js','./modules/live/page.js','./modules/live/arbitration.js','./modules/live/advanced.js','./modules/live/complement.js','./modules/live/reports-source.js','./documents.html','./assets/css/documents.css','./modules/documents/documents.js','./modules/documents/documents-page.js','./display.html','./assets/css/display.css','./modules/display/display.js','./modules/display/display-page.js','./statistics.html','./assets/css/statistics.css','./modules/statistics/statistics.js','./modules/statistics/statistics-page.js','./assets/css/style.css','./assets/css/theme.css','./assets/css/print.css','./core/app.js','./modules/connectivity/local.js','./modules/connectivity/download.js','./modules/connectivity/providers.js','./modules/connectivity/operations.js','./modules/connectivity/transfer.js','./core/interface.js','./modules/backup/backup.js','./modules/teams/teams.js','./modules/teams/teams-ui.js','./modules/events/events.js','./modules/events/events-ui.js','./core/engine.js','./core/tournament.js','./modules/players/registry.js','./modules/players/categories.js','./modules/arbitration/arbitration.js','./modules/exchange/exchange.js','./manifest.webmanifest','./assets/icons/icon.svg','./assets/icons/icon-192.png','./assets/icons/icon-512.png'];
+const FILES=['./','./index.html','./live.html','./live-display.html','./modules/live/display-page.js','./assets/css/live.css','./modules/live/project-config.js','./modules/live/client.js','./modules/live/platform.js','./modules/live/sync.js','./modules/live/page.js','./modules/live/arbitration.js','./modules/live/advanced.js','./modules/live/complement.js','./modules/live/reports-source.js','./documents.html','./assets/css/documents.css','./modules/documents/documents.js','./modules/documents/documents-page.js','./display.html','./assets/css/display.css','./modules/display/display.js','./modules/display/display-page.js','./statistics.html','./assets/css/statistics.css','./modules/statistics/statistics.js','./modules/statistics/statistics-page.js','./assets/css/style.css','./assets/css/theme.css','./assets/css/print.css','./core/app.js','./modules/connectivity/local.js','./modules/connectivity/download.js','./modules/connectivity/providers.js','./modules/connectivity/operations.js','./modules/connectivity/transfer.js','./core/interface.js','./modules/backup/backup.js','./modules/teams/teams.js','./modules/teams/teams-ui.js','./modules/events/events.js','./modules/events/events-ui.js','./core/engine.js','./core/tournament.js','./modules/players/registry.js','./modules/players/categories.js','./modules/arbitration/arbitration.js','./modules/exchange/exchange.js','./manifest.webmanifest','./assets/icons/icon.svg','./assets/icons/icon-192.png','./assets/icons/icon-512.png'];
 const urls=new Set(FILES.map(p=>new URL(p,self.registration.scope).href));
 self.addEventListener('install',event=>{
  // Download every asset without reusing stale HTTP-cache responses. A failure
@@ -33,6 +33,11 @@ self.addEventListener('fetch',event=>{
  if(!urls.has(url.href))return;
  event.respondWith((async()=>{
   const cache=await caches.open(CACHE),hit=await cache.match(url.href);
+  // A maintainer can bind/rotate the public project after publishing the app.
+  // Prefer the current public config online, retaining the previous one offline.
+  if(url.href===new URL('modules/live/project-config.js',self.registration.scope).href){
+   try{const fresh=await fetch(req,{cache:'no-store'});if(fresh.ok){await cache.put(url.href,fresh.clone());return fresh;}if(!hit)return fresh;}catch(e){if(!hit)throw e;}
+  }
   return hit||fetch(req);
  })());
 });

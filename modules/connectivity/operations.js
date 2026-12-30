@@ -123,7 +123,7 @@ function projection(payload,kind){
  const games=[];if(r){if(ind){let table=0;for(const [i,g] of r.games.entries()){games.push({game:i,table:g.black?String(++table):'Folga',white:names.get(g.white),black:names.get(g.black)??null,result:g.result,advance:g.advance?names.get(g.advance):null,advanceChoices:r.knockout&&g.result==='½-½'?[{id:g.white,name:names.get(g.white)},{id:g.black,name:names.get(g.black)}]:[]});}}
  else{let table=0;for(const [i,m] of r.matches.entries()){if(!m.b){games.push({game:i,table:'Folga',white:T.team(t,m.a).name,black:null,result:'BYE'});continue;}for(const [j,g] of m.boards.entries()){games.push({game:i,board:j,table:String(++table),white:names.get(g.aWhite?g.a:g.b),black:names.get(g.aWhite?g.b:g.a),result:g.result});}}}}
  const standings=ind?E.standings(t).map((p,i)=>({position:p.position??i+1,name:p.name,points:p.points})):T.standings(t).map(p=>({position:p.position,name:p.name,points:p.mp,boards:p.bp}));
- return {name:t.name,kind,format:ind?E.FORMATS[E.format(t)]:T.FORMATS[t.format],round:r?.no??0,rounds:t.rounds.length,finished:ind?E.finished(t):T.finished(t),reviewed:!!(ind&&r&&A.reviewed(t,r)),knockout:!!r?.knockout,games,standings};
+ return {name:t.name,kind,format:ind?E.FORMATS[E.format(t)]:T.FORMATS[t.format],round:r?.no??0,rounds:t.rounds.length,finished:ind?E.finished(t):T.finished(t),exhausted:ind?E.exhausted(t):T.exhausted(t)&&T.finished(t),reviewed:!!(ind&&r&&A.reviewed(t,r)),knockout:!!r?.knockout,games,standings};
 }
 return {E,N,T,A,F,B,R,competition,apply,projection,participantCommands,teamCommands,teamSettings,makeTeam};
 });

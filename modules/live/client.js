@@ -9,6 +9,9 @@ function config(url,key){
  if(!ok)throw Error('Use apenas a chave publishable ou anon legada.');
  return {url:u.origin,key};
 }
+// Public project binding; custom installations may leave both fields empty.
+function boundProject(value){if(!value||(!value.url&&!value.key))return null;return config(value.url,value.key);}
+function resolveProject(bound,value){if(!bound)return config(value.url,value.key);if(value?.url&&new URL(value.url).origin!==bound.url)throw Error('Este convite pertence a outro projeto ChessKing Live.');return bound;}
 function client(cfg,storage,fetcher=fetch,{guestStorage=null,locks=null}={}){
  cfg=config(cfg.url,cfg.key);const scope='chessking-live-auth-v1:'+cfg.url;
  const guestScope=scope+':guest';let auth=null,persistent=false,renewing=null;
@@ -82,5 +85,5 @@ function client(cfg,storage,fetcher=fetch,{guestStorage=null,locks=null}={}){
  };
 
 }
-return {config,client};
+return {config,boundProject,resolveProject,client};
 });
