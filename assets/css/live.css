@@ -4,3 +4,17 @@
 .live-advanced-dialog{width:min(720px,calc(100% - 24px));max-height:90dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--panel);color:var(--ink)}
 .live-advanced-dialog::backdrop{background:#0009}.live-advanced-dialog form{display:grid;gap:12px}.advanced-fields{display:grid;gap:12px}.advanced-fields label{display:grid;gap:6px}.advanced-fields select,.advanced-fields input{width:100%;min-width:0}.live-advanced-dialog .live-actions{flex-wrap:wrap}.live-advanced-dialog .notice{position:static}#tabs{flex-wrap:wrap}.settings-group summary{cursor:pointer;padding:8px 0;font-weight:700}
 .live-permission{display:flex;align-items:center;gap:10px;padding:8px 0}.live-permission input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--accent);flex:none}.live-permission select{flex:1;min-width:0}.live-permission input[type=number]{min-width:0;width:100%}.live-permission input:disabled+span{opacity:.55}
+
+/* Unified catalog: independent local/online sources, one search and archive filter. */
+#catalog[hidden],#catalog [hidden]{display:none!important}
+.catalog-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,auto);gap:8px;margin:12px 0 18px}
+#local-catalog,#online-catalog{padding:12px 0}
+#online-catalog{border-top:1px solid var(--line)}
+.catalog-list{display:grid;gap:8px}
+.catalog-entry{display:block;text-decoration:none;color:inherit;border:1px solid var(--line);border-radius:10px;padding:12px;overflow-wrap:anywhere}
+.catalog-entry:hover{border-color:var(--accent)}
+#catalog .catalog-row{flex-wrap:wrap}
+#catalog .catalog-row>button:first-child{flex:1 1 180px;text-align:left;overflow-wrap:anywhere}
+#catalog .catalog-row>button:not(:first-child){width:auto;max-width:100%}
+#catalog #setup,#catalog #auth{max-width:650px;margin:12px 0;padding:12px}
+@media(max-width:600px){.catalog-filters{grid-template-columns:1fr}#catalog .section-head{flex-wrap:wrap;gap:8px}}
