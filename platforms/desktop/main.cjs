@@ -39,7 +39,7 @@ async function readyToSwitch(){
  if(!main||main.isDestroyed())return false;
  const url=main.webContents.getURL();
  if(isLivePage(url)&&new URL(url).pathname.endsWith('/live.html'))return main.webContents.executeJavaScript("typeof chesskingLiveReady==='function' && chesskingLiveReady()");
- if(url===ORIGIN+'/')return main.webContents.executeJavaScript("typeof chesskingNetworkReady==='function' && chesskingNetworkReady()");
+ if(new URL(url).origin===ORIGIN&&new URL(url).pathname==='/')return main.webContents.executeJavaScript("typeof chesskingNetworkReady==='function' && chesskingNetworkReady()");
  return main.webContents.executeJavaScript("!document.querySelector('dialog[open]')");
 }
 async function openScreen(which){
@@ -57,8 +57,8 @@ function menu(){
  const safe=fn=>()=>Promise.resolve().then(fn).catch(e=>showError(e.message));
  Menu.setApplicationMenu(Menu.buildFromTemplate([
   {label:'ChessKing',submenu:[
-   {label:'Gerenciador de torneios (offline e rede)',enabled:!busy,accelerator:'Ctrl+1',click:safe(()=>openScreen('host'))},
-   {label:'Central de torneios (Local / Live)',enabled:!busy,accelerator:'Ctrl+3',click:safe(()=>openScreen('live'))},
+   {label:'Todos os torneios',enabled:!busy,accelerator:'Ctrl+1',click:safe(()=>openScreen('live'))},
+   {label:'Ferramentas locais e rede',enabled:!busy,accelerator:'Ctrl+3',click:safe(()=>openScreen('host'))},
    {label:'Local clássico — dados antigos',enabled:!busy,accelerator:'Ctrl+2',click:safe(()=>openScreen('local'))},
    {type:'separator'},
    {label:lan?'Desativar rede local':'Ativar rede local…',enabled:!busy,click:safe(()=>{if(!transition){transition=changeNetwork(!lan).finally(()=>{transition=null;});}return transition;})},
@@ -95,7 +95,7 @@ async function changeNetwork(enabled,confirmed=false){
   await main.loadURL('about:blank'); // trusted main-process navigation, no exposed preload.
   const previous=host;host=null;await previous.stop();
   try{await launch(enabled);}catch(e){showError('Não foi possível alterar a rede. '+e.message+'\nRestaurando o modo somente neste PC.');await launch(false);}
-  await main.loadURL(ORIGIN+'/');
+  await main.loadURL(ORIGIN+'/live/live.html');
  }catch(e){showError(e.message);app.quit();}
  finally{busy=false;menu();}
 }
@@ -115,7 +115,7 @@ async function runSmoke(){
  const checks=[];
  const check=(name,value)=>{assert(value,name);checks.push(name);};
  const get=async url=>{const r=await fetch(url,{signal:AbortSignal.timeout(3000)});return r.json();};
- check('Gerenciador principal',await main.webContents.executeJavaScript("!!document.querySelector('#new-tournament')"));
+ check('Gerenciador principal',await main.webContents.executeJavaScript("!!document.querySelector('#sessions') && !!document.querySelector('#new')"));
  await openScreen('local');
  check('Janela Local',await main.webContents.executeJavaScript("document.title.includes('ChessKing') && !!document.querySelector('#openHost')"));
  await main.webContents.executeJavaScript("localStorage.setItem('desktop-smoke','ok')");
@@ -164,7 +164,7 @@ try{
   app.whenReady().then(async()=>{
    if(!fs.existsSync(node))throw Error('Runtime ausente. Extraia todos os arquivos do pacote.');
    configureSession();menu();await launch(false);createWindow();
-   if(quitting)return;await main.loadURL(ORIGIN+'/');main.maximize();main.show();busy=false;menu();
+   if(quitting)return;await main.loadURL(ORIGIN+'/live/live.html');main.maximize();main.show();busy=false;menu();
    if(smoke)await runSmoke();
   }).catch(async e=>{
    if(smoke){fs.writeFileSync(result,JSON.stringify({ok:false,error:e.stack||e.message}));}
