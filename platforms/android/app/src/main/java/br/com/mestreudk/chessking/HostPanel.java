@@ -71,14 +71,14 @@ final class HostPanel {
     private void networkMenu(){
         if(busy){notice("Aguarde a operação em andamento.");return;}
         if(admin==null){start(null);return;}
-        String[] options={activeIp==null?"Ativar Host na rede":"Desativar rede (continuar Local)","Conectar a outro Host","Imprimir / salvar PDF","Recarregar painel","Voltar ao início","Dados antigos","Central de torneios (Local / Live)"};
+        String[] options={activeIp==null?"Ativar Host na rede":"Desativar rede (continuar Local)","Conectar a outro Host","Imprimir / salvar PDF","Recarregar painel","Todos os torneios","Dados antigos","Ferramentas locais"};
         prompt=new AlertDialog.Builder(activity).setTitle("Rede e ferramentas").setItems(options,(d,i)->{
             if(i==0){if(activeIp==null)chooseNetwork();else confirmChange(null);}
             else if(i==1)ready(activity::openRemoteHost);
             else if(i==2&&admin!=null&&page(admin.getUrl()))activity.printHost(admin);
-            else if(i==4){if(admin!=null&&!MobileHostRuntime.ORIGIN.concat("/").equals(admin.getUrl()))ready(()->admin.loadUrl(MobileHostRuntime.ORIGIN+"/"));}
+            else if(i==4){if(admin!=null&&!MobileHostRuntime.ORIGIN.concat("/live/live.html").equals(admin.getUrl()))ready(()->admin.loadUrl(MobileHostRuntime.ORIGIN+"/live/live.html"));}
             else if(i==5)legacyMenu();
-            else if(i==6)ready(()->admin.loadUrl(MobileHostRuntime.ORIGIN+"/live/live.html"));
+            else if(i==6)ready(()->admin.loadUrl(MobileHostRuntime.ORIGIN+"/"));
             else if(i==3)new AlertDialog.Builder(activity).setTitle("Recarregar painel?").setMessage("Seleções ainda não salvas podem ser descartadas. As operações confirmadas permanecem no banco.").setNegativeButton("Cancelar",null).setPositiveButton("Recarregar",(dialog,w)->{if(!busy&&admin!=null)ready(()->admin.reload());}).show();
         }).setNegativeButton("Cancelar",null).create();prompt.show();
     }
@@ -214,7 +214,7 @@ final class HostPanel {
             admin.setDownloadListener((url,agent,disposition,mime,len)->{if(download(url))export(url,disposition);else notice("Formato de exportação não autorizado. Use os botões do ChessKing.");});
             panel.addView(admin,new LinearLayout.LayoutParams(-1,0,1));busy=false;setStatus(modeLabel());
             if(activeIp!=null)activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);else activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-            admin.loadUrl(MobileHostRuntime.ORIGIN+"/");
+            admin.loadUrl(MobileHostRuntime.ORIGIN+"/live/live.html");
             handler.postDelayed(monitor,2500);
         });
     }
@@ -249,11 +249,11 @@ final class HostPanel {
     }
     void back(){
         if(busy){notice("Aguarde a operação em andamento.");return;}
-        if(admin!=null&&page(admin.getUrl())&&!MobileHostRuntime.ORIGIN.concat("/").equals(admin.getUrl())){String target=livePage(admin.getUrl())&&!admin.getUrl().startsWith(MobileHostRuntime.ORIGIN+"/live/live.html")?"/live/live.html":"/";ready(()->admin.loadUrl(MobileHostRuntime.ORIGIN+target));return;}
+        if(admin!=null&&page(admin.getUrl())&&!MobileHostRuntime.ORIGIN.concat("/live/live.html").equals(admin.getUrl())){ready(()->admin.loadUrl(MobileHostRuntime.ORIGIN+"/live/live.html"));return;}
         if(admin==null&&!busy){new AlertDialog.Builder(activity).setTitle("Sair?").setNegativeButton("Cancelar",null).setPositiveButton("Sair",(d,w)->shutdown()).show();return;}
-        ready(()->new AlertDialog.Builder(activity).setTitle("Sair do ChessKing?")
+        ready(()->admin.evaluateJavascript("(()=>{const b=document.getElementById('back-catalog');if(b&&!b.hidden){b.click();return true;}return false;})()", value->{if(!destroyed&&!"true".equals(value))new AlertDialog.Builder(activity).setTitle("Sair do ChessKing?")
             .setMessage("Os dados gravados permanecem no SQLite. Se a rede estiver ativa, os participantes serão desconectados.")
-            .setNegativeButton("Cancelar",null).setPositiveButton("Sair",(d,w)->shutdown()).show());
+            .setNegativeButton("Cancelar",null).setPositiveButton("Sair",(d,w)->shutdown()).show();}));
     }
     private void shutdown(){
         if(busy)return;busy=true;generation++;handler.removeCallbacks(monitor);closeAdmin();setStatus("Encerrando Gerenciador…");
