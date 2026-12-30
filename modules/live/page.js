@@ -82,12 +82,10 @@ $('change-project').onclick=()=>run(async()=>{if(api?.user()||pending)throw Erro
 $('back-catalog').onclick=()=>run(async()=>{if(pending||drafts.size||Date.now()<selectHold||editing())throw Error('Salve ou descarte as seleções e resolva a fila antes de voltar.');closeManagerDialog();ChessLiveAdvanced.close();stopSync();current=null;selection=null;queue=null;drafts.clear();await list();});
 $('refresh').onclick=()=>run(async()=>{await refreshLocal();if(api?.user())await list();if(selection)await read();notice('Dados atualizados.');});
 $('new').onclick=()=>{const c=$('creation-choice');c.hidden=!c.hidden;$('create').hidden=true;};
-$('live-create').onclick=()=>{if(!api?.user()||api.user().is_anonymous){$('live-access').open=true;notice('Entre como organizador para criar um torneio Live.');return;}$('create').hidden=false;$('creation-choice').hidden=true;creationFields();};
+let creationEditor=null;
+$('live-create').onclick=()=>{if(!api?.user()||api.user().is_anonymous){$('live-access').open=true;notice('Entre como organizador para criar um torneio Live.');return;}$('create').hidden=false;$('creation-choice').hidden=true;if(!creationEditor)creationEditor=ChessManagerSettings.mountCreation($('live-create-editor'));};
 $('cancel-create').onclick=()=>{$('create').hidden=true;$('creation-choice').hidden=false;};
-$('kind').onchange=()=>{const team=$('kind').value==='team';$('boards-field').hidden=!team;for(const o of $('format').options)o.hidden=team&&['ko','deko'].includes(o.value);if(team&&['ko','deko'].includes($('format').value))$('format').value='swiss';creationFields();};
-function creationFields(){const swiss=$('format').value==='swiss',team=$('kind').value==='team';$('color-field').hidden=team;$('pairing-field').hidden=!swiss||team;$('rounds-field').hidden=!swiss||!team&&$('pairing').value==='auto';$('rounds').disabled=$('rounds-field').hidden;$('boards').disabled=!team;}
-$('format').onchange=$('pairing').onchange=creationFields;
-$('create').onsubmit=e=>{e.preventDefault();run(async()=>{const kind=$('kind').value,settings={name:$('name').value,format:$('format').value,mode:kind==='team'?'manual':$('pairing').value,color:$('color').value,limit:Number($('rounds').value),boards:Number($('boards').value)};const signature=JSON.stringify({kind,settings});if(!creation||creation.signature!==signature)creation={signature,input:{creationId:crypto.randomUUID(),kind,settings}};const res=await api.api('create',{input:creation.input});creation=null;$('create').hidden=true;await list();await open({id:res.id,role:'admin'});notice('Torneio criado.');});};
+$('create').onsubmit=e=>{e.preventDefault();run(async()=>{const {kind,settings}=creationEditor.read();const signature=JSON.stringify({kind,settings});if(!creation||creation.signature!==signature)creation={signature,input:{creationId:crypto.randomUUID(),kind,settings}};const res=await api.api('create',{input:creation.input});creation=null;creationEditor=null;$('live-create-editor').replaceChildren();$('create').hidden=true;await list();await open({id:res.id,role:'admin'});notice('Torneio criado.');});};
 function catalogCard(r){
  const row=node('div',undefined,'live-row catalog-row'),title=node(r.source==='live'?'button':'a',undefined,'catalog-entry');
  if(r.source==='live'){title.type='button';title.onclick=()=>run(()=>open({id:r.id,role:r.role}));}
@@ -331,17 +329,14 @@ function renderParticipants(v,s,base){
   ...(!locked?[{label:'Excluir',danger:true,run:()=>run(()=>{if(confirm('Excluir '+p.name+'?'))return guarded({type:'removePlayer',id:p.id});})}]:[])
  ]});
 }
+const liveTeamQueries=new Map();
 function renderTeamParticipants(v,s,base){
- const t=s.payload.teamEvents[0],locked=!!t.rounds.length;
- v.append(node('h2','Equipes'));const editor=node('div',undefined,'settings-group');v.append(editor);
- function edit(record){
-  editor.replaceChildren();const f=node('form'),grid=node('div',undefined,'form-grid'),fields={};
-  function field(key,label,value,required=false){const [d,i]=input(label,'text',String(value??''));i.required=required;fields[key]=i;grid.append(d);return i;}
-  field('name','Nome',record?.name,true).maxLength=100;field('captain','Capitão',record?.captain).maxLength=100;field('members','Integrantes separados por vírgula',record?.members.map(m=>m.name).join(', '),true);
-  f.append(node('h3',record?'Editar equipe':'Nova equipe'),grid);const submit=node('button',record?'Salvar alterações':'Adicionar','primary');submit.disabled=locked;f.append(submit);if(record)f.append(button('Cancelar',()=>edit(null)));
-  f.onsubmit=e=>{e.preventDefault();run(()=>{const team=Object.fromEntries(Object.entries(fields).map(([k,i])=>[k,i.value]));team.members=team.members.split(',').map(x=>x.trim()).filter(Boolean);return command({type:record?'editTeam':'addTeam',...(record?{id:record.id}:{}),team},base);});};editor.append(f);
- }
- edit(null);for(const item of t.teams){const row=node('div',undefined,'live-row'),info=node('div'),actions=node('div',undefined,'live-actions');info.append(node('strong',item.name),node('p',item.members.map(m=>m.name).join(', '),'muted'));const e=button('Editar',()=>edit(item)),remove=button('Excluir',()=>{if(confirm('Excluir '+item.name+'?'))return command({type:'removeTeam',id:item.id},base);});e.disabled=remove.disabled=locked;actions.append(e,remove);row.append(info,actions);v.append(row);}
+ const t=s.payload.teamEvents[0],locked=!!t.rounds.length,scope=selection,key=cfg.url+':'+scope.id;
+ v.append(node('h2','Equipes'));
+ function edit(record){let ctrl;managerDialog(record?'Editar equipe':'Nova equipe','Salvar equipe',body=>{ctrl=ChessManagerSettings.mountTeam(body,record,t.boards);},()=>({type:record?'editTeam':'addTeam',...(record?{id:record.id}:{}),team:ctrl.read()}),scope,base);}
+ const add=button('+ Equipe',()=>edit(null));add.disabled=locked||t.teams.length>=64;v.append(add);
+ if(locked)v.append(node('p','Composição protegida após a primeira rodada. Altere a escalação antes de registrar resultados.','muted'));
+ ChessManagerSettings.mountTeams(v,t.teams,t.boards,{query:liveTeamQueries.get(key)||'',onQuery:q=>liveTeamQueries.set(key,q),edit:locked?undefined:record=>run(()=>edit(record)),remove:locked?undefined:record=>run(()=>{if(selection!==scope||current?.revision!==base||pending||drafts.size)throw Error('Atualize os dados e resolva a fila antes de excluir.');if(confirm('Excluir '+record.name+'?'))return command({type:'removeTeam',id:record.id},base);})});
 }
 
 function render(){

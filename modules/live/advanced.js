@@ -67,18 +67,8 @@ function mount(v,s,tab,ui){
   },send);
  }
  function config(){
-  dialog('Ajustes do torneio',body=>{
-   const name=field(body,'Nome',inp('text',t.name));name.required=true;name.maxLength=100;
-   const format=field(body,'Sistema',select(Object.entries(E.FORMATS),E.format(t)));format.disabled=!!r;
-   const limit=field(body,'Rodadas (suíço)',inp('number',t.limit));limit.min=Math.max(1,t.rounds.length);limit.max=50;
-   const color=field(body,'Cor inicial',select([['true','Brancas'],['false','Pretas']],t.firstWhite));color.disabled=!!r;
-   const bye=field(body,'Pontos de folga',select(points,t.byePoints)),k=field(body,'Fator K',select([10,20,40].map(n=>[n,n]),t.k));
-   const model=field(body,'Modelo de desempate',select([['fide2026','Referência FIDE 2026'],['legacy','Legado']],t.tieModel||'legacy'));
-   const order=E.tieOrder(t),box=node('div',undefined,'tie-list');body.append(node('h3','Ordem dos desempates'),box);
-   const draw=()=>{box.replaceChildren();order.forEach((key,i)=>{const row=actions();row.append(node('span',(i+1)+'. '+E.CRITERIA[key].label+' — '+E.CRITERIA[key].name));for(const [txt,delta] of [['↑',-1],['↓',1]]){const b=node('button',txt);b.type='button';b.disabled=i+delta<0||i+delta>=order.length;b.onclick=()=>{[order[i],order[i+delta]]=[order[i+delta],order[i]];draw();};row.append(b);}const rm=node('button','Remover');rm.type='button';rm.onclick=()=>{order.splice(i,1);draw();};row.append(rm);box.append(row);});const add=select([['','Adicionar critério…'],...Object.entries(E.CRITERIA).filter(([key])=>!order.includes(key)).map(([key,x])=>[key,x.label+' — '+x.name])],'');add.onchange=()=>{if(add.value){order.push(add.value);draw();}};box.append(add);};draw();
-   const toggle=()=>{limit.disabled=format.value!=='swiss';};format.onchange=toggle;toggle();
-   return ()=>{const settings={name:name.value,format:format.value,limit:Number(limit.value),firstWhite:color.value==='true',byePoints:Number(bye.value),k:Number(k.value),tieModel:model.value,tieOrder:order,confirm:!!r};N.updateSettings(clone(t),settings);if(r&&!confirm('Salvar ajustes de uma competição iniciada? A classificação poderá mudar.'))return null;return {type:'tournamentSettings',settings};};
-  },send);
+  const model=ChessManagerSettings.rulesModel(t);
+  dialog('Regras e desempates',body=>{const ctrl=ChessManagerSettings.mountRules(body,model);return ()=>{const settings=ctrl.read();if(model.roundCount&&ChessManagerSettings.rulesChanged(model,settings)){if(!confirm('Alterar regras pode mudar a classificação e a premiação. Confirme somente se o regulamento permitir.'))return null;settings.confirm=true;}N.updateSettings(clone(t),settings);return {type:'tournamentSettings',settings};};},send);
  }
  function review(rd){const reviewed=A.reviewed(t,rd),rows=historyRows(t,false,rd).map(g=>({...g,table:g.label}));dialog('Resultados — rodada '+rd.no,body=>{ChessManagerRound.mountReview(body,rows,{knockout:rd.knockout,reviewed,allowReview:!reviewed&&E.roundDone(rd),allowReopen:reviewed,warnings:rd.warnings??[],note:A.get(t).reviews[rd.no]?.note,operator:A.get(t).reviews[rd.no]?.operator,at:A.get(t).reviews[rd.no]?.at});return ()=>{if(reviewed){const reason=body.querySelector('[name=reason]').value.trim();if(!reason)throw Error('Informe o motivo da reabertura.');return {type:'reopen',round:rd.no,reason};}if(!body.querySelector('[name=checked]').checked)throw Error('Confirme a conferência.');return {type:'review',round:rd.no};};},send);}
 
@@ -89,14 +79,11 @@ function mount(v,s,tab,ui){
    return ()=>({type:team?'teamCorrection':'historicalResult',round:rd.no,game:g.game,...(team?{board:g.board}:{}),result:val.value||null,confirm:true});
   },send);
  }
- function lineup(m,game){dialog('Escalação · '+T.team(t,m.a).name+' × '+T.team(t,m.b).name,body=>{
-  const rows=m.boards.map((g,i)=>{const row=node('div',undefined,'form-grid settings-group');const a=field(row,'Tabuleiro '+(i+1)+' · '+T.team(t,m.a).name,select(T.team(t,m.a).members.map(p=>[p.id,p.name]),g.a)),b=field(row,T.team(t,m.b).name,select(T.team(t,m.b).members.map(p=>[p.id,p.name]),g.b));body.append(row);return {a,b};});
-  return ()=>{const a=rows.map(x=>x.a.value),b=rows.map(x=>x.b.value);T.lineup(t,{...m,boards:clone(m.boards)},a,b);return {type:'lineup',round:r.no,game,a,b};};
- },send);}
+ function lineup(m,game){dialog('Escalação · '+T.team(t,m.a).name+' × '+T.team(t,m.b).name,body=>{const ctrl=ChessManagerSettings.mountLineup(body,T.team(t,m.a),T.team(t,m.b),m.boards);return ()=>{const {a,b}=ctrl.read();T.lineup(t,{...m,boards:clone(m.boards)},a,b);return {type:'lineup',round:r.no,game,a,b};};},send);}
  if(tab==='settings'){
   v.append(node('h2','Ajustes do torneio'));
-  if(team){v.append(node('p',T.FORMATS[t.format]+' · '+t.boards+' tabuleiros · '+T.limit(t)+' rodadas'),node('p','O motor coletivo não permite alterar estas regras por comando após a criação.','muted'));}
-  else{v.append(node('p',E.FORMATS[E.format(t)]+' · '+t.limit+' rodadas · Folga: '+t.byePoints+' · K: '+t.k),node('p','Desempates: '+E.tieOrder(t).map(x=>E.CRITERIA[x].label).join(' → ')),button('Editar ajustes',config,'primary'),node('h3','Conferência de rodadas'),button(t.arbitration?.required?'Desativar conferência obrigatória':'Exigir conferência antes de avançar',()=>direct({type:'arbitrationSettings',required:!t.arbitration?.required},'Alterar a exigência de conferência?')));}
+  if(team)ChessManagerSettings.overview(v,{...t,limit:T.limit(t)},'team');
+  else{ChessManagerSettings.overview(v,ChessManagerSettings.rulesModel(t));v.append(button('Regras e desempates',config,'primary'),node('h3','Conferência de rodadas'),button(t.arbitration?.required?'Desativar conferência obrigatória':'Exigir conferência antes de avançar',()=>direct({type:'arbitrationSettings',required:!t.arbitration?.required},'Alterar a exigência de conferência?')));}
  }else if(tab==='rounds'){
   const bar=actions(),reviewed=!team&&r&&A.reviewed(t,r);
   if(t.format==='swiss'){

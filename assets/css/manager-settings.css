@@ -1,0 +1,12 @@
+/* Shared settings and collective editor layout. */
+.manager-setting-summary{display:grid;align-content:start;gap:4px;border:1px solid var(--line, #7775);border-radius:10px;padding:10px}
+.manager-setting-summary small{opacity:.75}
+.manager-setting-summary strong{overflow-wrap:anywhere}
+.manager-tie-list{display:grid;gap:8px;margin:10px 0}
+.manager-tie-row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid var(--line,#7775);border-radius:9px;padding:10px}
+.manager-tie-row>div:first-child{flex:1;min-width:min(100%,220px)}
+.manager-tie-row small,.manager-team li small{display:block}
+.manager-team li{margin:5px 0;overflow-wrap:anywhere}
+.manager-lineup{padding:0 0 10px}
+.manager-field[hidden],.manager-team[hidden]{display:none!important}
+.manager-field select{width:100%;min-width:0;box-sizing:border-box}

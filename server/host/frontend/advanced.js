@@ -1,17 +1,18 @@
 'use strict';
 // Administrative views. No mutation is sent through the LAN listener.
+const teamRosterQueries=new Map();
 function renderTeams(box,s,send){
  box.append(el('h2','Equipes · '+s.settings.boards+' tabuleiro(s)'),el('p',s.teams.length+' equipe(s) · '+s.settings.limit+' rodada(s) prevista(s)'));
- if(s.canEditTeams){box.append(btn('+ Equipe',()=>teamEditor(s,null,send)));if(s.canGenerate)box.append(btn('Gerar 1ª rodada',()=>{send({type:'generate'});workspace.select('rounds');}));}
+ if(s.canEditTeams){const add=btn('+ Equipe',()=>teamEditor(s,null,send));add.disabled=s.teams.length>=64;box.append(add);if(s.canGenerate)box.append(btn('Gerar 1ª rodada',()=>{send({type:'generate'});workspace.select('rounds');}));}
  else if(s.round)box.append(el('p','Composição protegida após a primeira rodada. Altere a escalação em Rodadas antes de registrar resultados.'));
- for(const team of s.teams){const row=el('div',undefined,'game');row.append(el('h3',team.name),el('p',team.captain?'Capitão: '+team.captain:'Sem capitão informado'),el('p','Titulares e reservas (na ordem): '+team.members.map((p,i)=>(i+1)+'. '+p.name).join(' · ')));if(s.canEditTeams)row.append(btn('Editar equipe',()=>teamEditor(s,team,send),true),btn('Remover equipe',()=>{if(confirm('Remover '+team.name+'?'))send({type:'removeTeam',id:team.id});},true));box.append(row);}
+ ChessManagerSettings.mountTeams(box,s.teams,s.settings.boards,{query:teamRosterQueries.get(s.id)||'',onQuery:q=>teamRosterQueries.set(s.id,q),edit:s.canEditTeams?team=>teamEditor(s,team,send):undefined,remove:s.canEditTeams?team=>{if(confirm('Excluir '+team.name+'?'))send({type:'removeTeam',id:team.id});}:undefined});
 }
 function teamEditor(s,team,send){
- const ed=editor(team?'Editar equipe':'Nova equipe','Salvar equipe',(f,d)=>{const members=f.get('members').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(members.length<s.settings.boards||members.length>32||members.some(x=>x.length>100))throw Error('Informe de '+s.settings.boards+' a 32 integrantes (até 100 caracteres por nome).');send({type:team?'editTeam':'addTeam',id:team?.id,team:{name:f.get('name'),captain:f.get('captain'),members}});d.close();});
- const name=inputControl('name','text',team?.name),captain=inputControl('captain','text',team?.captain),members=el('textarea');name.required=true;name.maxLength=captain.maxLength=100;members.name='members';members.rows=8;members.required=true;members.value=team?.members.map(p=>p.name).join('\n')??'';ed.content.append(fieldControl('Nome da equipe',name),fieldControl('Capitão (opcional)',captain),fieldControl('Integrantes — um por linha, titulares primeiro',members));ed.show();
+ let ctrl;const ed=editor(team?'Editar equipe':'Nova equipe','Salvar equipe',(f,d)=>{send({type:team?'editTeam':'addTeam',id:team?.id,team:ctrl.read()});d.close();});
+ ctrl=ChessManagerSettings.mountTeam(ed.content,team,s.settings.boards);ed.show();
 }
 function renderLineupActions(box,s,send){
- for(const [i,m] of s.lineups.entries()){if(!m.b||m.boards.some(g=>g.result!==null))continue;const a=s.teams.find(t=>t.id===m.a),b=s.teams.find(t=>t.id===m.b);box.append(btn('Escalação: '+a.name+' × '+b.name,()=>{const ed=editor('Escalação do confronto','Salvar escalação',(f,d)=>{const a=[],b=[];for(let j=0;j<s.settings.boards;j++){a.push(f.get('a'+j));b.push(f.get('b'+j));}if(new Set(a).size!==a.length||new Set(b).size!==b.length)throw Error('Um jogador só pode ocupar um tabuleiro.');send({type:'lineup',round:s.round,game:i,a,b});d.close();});for(const [j,g] of m.boards.entries()){ed.content.append(el('h3','Tabuleiro '+(j+1)),fieldControl(a.name,selectControl('a'+j,a.members.map(p=>[p.id,p.name]),g.a)),fieldControl(b.name,selectControl('b'+j,b.members.map(p=>[p.id,p.name]),g.b)));}ed.show();},true));}
+ for(const [i,m] of s.lineups.entries()){if(!m.b||m.boards.some(g=>g.result!==null))continue;const a=s.teams.find(t=>t.id===m.a),b=s.teams.find(t=>t.id===m.b);box.append(btn('Escalação: '+a.name+' × '+b.name,()=>{let ctrl;const ed=editor('Escalação do confronto','Salvar escalação',(f,d)=>{const {a,b}=ctrl.read();send({type:'lineup',round:s.round,game:i,a,b});d.close();});ctrl=ChessManagerSettings.mountLineup(ed.content,a,b,m.boards);ed.show();},true));}
 }
 let catalogState=null,catalogBusy=false;
 async function loadCatalog(){const c=await api('/catalog');catalogState=c;return c;}

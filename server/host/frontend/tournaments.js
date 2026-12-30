@@ -32,9 +32,7 @@ function openCreation(){
   try{
    if(!pending){
     if(pendingCreation())throw Error('Outra aba iniciou uma criação. Feche este formulário e retome a tentativa existente.');
-    const team=kind.value==='team';const settings=team?{name:name.value.trim(),format:teamFormat.value,boards:Number(boards.value),limit:teamFormat.value==='swiss'?Number(teamLimit.value):5}:ChessTournament.settings({name:form.get('name'),format:form.get('format'),mode:form.get('mode')||'auto',limit:Number(form.get('limit')||5),color:form.get('color')});
-    if(team&&(!settings.name||!Object.hasOwn(ChessTeams.FORMATS,settings.format)||!Number.isInteger(settings.boards)||settings.boards<1||settings.boards>12||!Number.isInteger(settings.limit)||settings.limit<1||settings.limit>50))throw Error('Configuração coletiva inválida.');
-    const attempt={creationId:crypto.randomUUID(),kind:kind.value,settings};localStorage.setItem(CREATE_KEY,JSON.stringify(attempt));pending=attempt;
+    const {kind,settings}=creationEditor.read();const attempt={creationId:crypto.randomUUID(),kind,settings};localStorage.setItem(CREATE_KEY,JSON.stringify(attempt));pending=attempt;
    }
    // Retain exactly the same request through ambiguous failures and reloads.
    lock();
@@ -49,22 +47,11 @@ function openCreation(){
    status('Torneio criado e gravado no Host.');try{await refresh();workspace.select(result.round?'rounds':'players');rememberView();}catch(e){status('Torneio gravado. Atualize a lista para abri-lo. '+e.message,true);}
   }finally{busy=false;}
  });
- const kind=selectControl('kind',[['individual','Individual'],['team','Por equipes']],pending?.kind??'individual');
- const teamFormat=selectControl('teamFormat',Object.entries(ChessTeams.FORMATS),Object.hasOwn(ChessTeams.FORMATS,initial.format)?initial.format:'swiss'),boards=inputControl('boards','number',initial.boards??4),teamLimit=inputControl('teamLimit','number',initial.limit??5);boards.min=1;boards.max=12;teamLimit.min=1;teamLimit.max=50;
- const teamRows=[fieldControl('Sistema coletivo',teamFormat),fieldControl('Tabuleiros por confronto',boards),fieldControl('Rodadas (suíço)',teamLimit)];
- const name=inputControl('name','text',initial.name);name.required=true;name.maxLength=100;name.placeholder='Ex.: Torneio Escolar';
- const format=selectControl('format',Object.entries(ChessEngine.FORMATS),Object.hasOwn(ChessEngine.FORMATS,initial.format)?initial.format:'swiss');
- const mode=selectControl('mode',[['auto','Automático conforme participantes'],['manual','Definir manualmente']],initial.mode??'auto');
- const limit=inputControl('limit','number',initial.limit);limit.min=1;limit.max=50;limit.required=true;
- const color=selectControl('color',[['random','Sortear'],['white','Brancas'],['black','Pretas']],initial.color??'random');
- const modeRow=fieldControl('Número de rodadas (suíço)',mode),limitRow=fieldControl('Rodadas',limit);
+ const creationEditor=ChessManagerSettings.mountCreation(ed.content,{kind:pending?.kind??'individual',initial,locked:!!pending});
  const help=el('p','O torneio será armazenado no SQLite deste Host, com acesso por convite quando a rede estiver habilitada.');
  const discard=btn('Descartar tentativa local',()=>{if(busy)return;if(confirm('Descartar a tentativa de criação? Isso não exclui um torneio que já tenha sido gravado. Confira a lista de torneios antes de criar outro.')){if(pendingCreation()?.creationId===pending?.creationId)localStorage.removeItem(CREATE_KEY);refreshCreationNotice();ed.d.close();}},true);
- const formatRow=fieldControl('Sistema de competição',format),colorRow=fieldControl('Cor inicial do primeiro jogador',color);
- function refreshFields(){const collective=kind.value==='team';formatRow.hidden=colorRow.hidden=collective;modeRow.hidden=collective||format.value!=='swiss';limitRow.hidden=modeRow.hidden||mode.value!=='manual';limit.disabled=limitRow.hidden||!!pending;for(const row of teamRows)row.hidden=!collective;teamRows[2].hidden=!collective||teamFormat.value!=='swiss';teamFormat.disabled=boards.disabled=!collective||!!pending;teamLimit.disabled=teamRows[2].hidden||!!pending;format.disabled=color.disabled=collective||!!pending;mode.disabled=modeRow.hidden||!!pending;}
- function lock(){for(const c of [kind,name,format,mode,limit,color,teamFormat,boards,teamLimit])c.disabled=!!pending;discard.hidden=!pending;refreshFields();}
- kind.addEventListener('change',refreshFields);teamFormat.addEventListener('change',refreshFields);format.addEventListener('change',refreshFields);mode.addEventListener('change',refreshFields);
- ed.content.append(help,fieldControl('Nome do torneio',name),fieldControl('Modalidade',kind),formatRow,modeRow,limitRow,colorRow,...teamRows,discard);
+ ed.content.append(help,discard);
+ function lock(){creationEditor.lock(!!pending);discard.hidden=!pending;}
  lock();ed.show();
 }
 function metricCards(entries){const box=el('div',undefined,'profile-metrics');for(const [label,value] of entries){const card=el('div',undefined,'metric');card.append(el('small',label),el('strong',String(value??'—')));box.append(card);}return box;}
@@ -123,27 +110,19 @@ function enrollBatch(s,send){
 }
 function renderSettings(s,send){
  const box=$('settings-content');box.replaceChildren(el('h2','Ajustes do torneio'));
- if(s.kind!=='individual'){box.append(el('p','Sistema coletivo · '+s.settings.boards+' tabuleiros · '+s.settings.limit+' rodadas.'));return;}
  const q=s.settings;
- box.append(el('p','Formato e cor inicial só podem mudar antes da primeira rodada. Alterações após o início devem seguir o regulamento.'));
- const overview=el('div',undefined,'settings-overview');
- for(const [label,value] of [['Sistema de competição',s.format],['Cor inicial',q.firstWhite?'Brancas':'Pretas'],['Nome',s.name],['Rodadas previstas',q.limit],['Pontos da folga automática',q.byePoints],['Fator K',q.k]]){const item=el('div');item.append(el('small',label),el('strong',String(value)));overview.append(item);}
- box.append(overview,el('h3','Critérios de desempate'),el('p',q.tieOrder.map(k=>ChessEngine.CRITERIA[k].label).join(' → ')||'Sem critérios adicionais'),el('p','Modelo: '+(q.tieModel==='fide2026'?'Avançado — referência FIDE 2026':'Legado')+' · Conferência obrigatória: '+(q.required?'sim':'não')),el('p','Colunas dos relatórios: '+(q.reportColumns.map(k=>ChessCategories.COLUMNS[k]).join(', ')||'somente essenciais')));
+ if(s.kind!=='individual'){ChessManagerSettings.overview(box,{...q,name:s.name},'team');return;}
+ const model={...q,name:s.name,roundCount:s.round,activeCount:s.players.filter(p=>p.active!==false).length};
+ ChessManagerSettings.overview(box,model);
+ box.append(el('p','Colunas dos relatórios: '+(q.reportColumns.map(k=>ChessCategories.COLUMNS[k]).join(', ')||'somente essenciais')));
  if(s.state!=='active')return;
  box.append(btn('Regras e desempates',()=>{
-  const ed=editor('Regras e desempates','Salvar',(f,d)=>{
-   const settings={name:name.value,format:format.value,limit:Number(limit.value),firstWhite:color.value==='white',byePoints:Number(bye.value),k:Number(k.value),tieModel:model.value,tieOrder:[...order],confirm:false};
-   if(s.round&&!confirm('Alterar regras pode mudar a classificação e a premiação. Confirme somente se o regulamento permitir.'))return;
-   settings.confirm=!!s.round;send({type:'tournamentSettings',settings});d.close();
+  let ctrl;const ed=editor('Regras e desempates','Salvar ajustes',(f,d)=>{
+   const settings=ctrl.read();
+   if(model.roundCount&&ChessManagerSettings.rulesChanged(model,settings)){if(!confirm('Alterar regras pode mudar a classificação e a premiação. Confirme somente se o regulamento permitir.'))return;settings.confirm=true;}
+   send({type:'tournamentSettings',settings});d.close();
   });
-  const name=inputControl('name','text',s.name),format=selectControl('format',Object.entries(ChessEngine.FORMATS),q.format),limit=inputControl('limit','number',q.limit),color=selectControl('color',[['white','Brancas'],['black','Pretas']],q.firstWhite?'white':'black'),bye=selectControl('bye',[[0,'0'],[.5,'0,5'],[1,'1']],String(q.byePoints)),k=selectControl('k',[[10,'10'],[20,'20'],[40,'40']],String(q.k)),model=selectControl('model',[['legacy','Legado'],['fide2026','Avançado — referência FIDE 2026']],q.tieModel);
-  name.required=true;name.maxLength=100;limit.min=Math.max(1,s.round);limit.max=50;format.disabled=color.disabled=!!s.round;
-  const sync=()=>{limit.disabled=bye.disabled=format.value!=='swiss';if(!limit.disabled&&Number(limit.value)>50)limit.value=5;};format.addEventListener('change',sync);sync();
-  let order=[...q.tieOrder];const list=el('div'),add=selectControl('criterion',[],'');
-  const draw=()=>{list.replaceChildren();for(const [i,key] of order.entries()){const row=el('div',undefined,'row');row.append(el('span',(i+1)+'. '+ChessEngine.CRITERIA[key].name));if(i>0)row.append(btn('↑',()=>{[order[i-1],order[i]]=[order[i],order[i-1]];draw();},true));if(i<order.length-1)row.append(btn('↓',()=>{[order[i+1],order[i]]=[order[i],order[i+1]];draw();},true));row.append(btn('Remover',()=>{order.splice(i,1);draw();},true));list.append(row);}add.replaceChildren(...Object.entries(ChessEngine.CRITERIA).filter(([key])=>!order.includes(key)).map(([key,v])=>new Option(v.name,key)));};
-  const preset=selectControl('preset',[['','Escolher predefinição'],...Object.keys(ChessEngine.PRESETS).map(key=>[key,ChessEngine.PRESETS[key].map(x=>ChessEngine.CRITERIA[x].label).join(' → ')])],'');
-  preset.onchange=()=>{if(preset.value){order=[...ChessEngine.PRESETS[preset.value]];draw();preset.value='';}};draw();
-  ed.content.append(fieldControl('Nome',name),fieldControl('Sistema',format),fieldControl('Rodadas',limit),fieldControl('Cor inicial',color),fieldControl('Pontos da folga',bye),fieldControl('Fator K',k),fieldControl('Modelo de desempates',model),el('h3','Ordem dos critérios'),preset,list,add,btn('Adicionar critério',()=>{if(add.value){order.push(add.value);draw();}},true));ed.show();
+  ctrl=ChessManagerSettings.mountRules(ed.content,model);ed.show();
  }),btn(q.required?'Desativar conferência obrigatória':'Exigir conferência de todas as rodadas',()=>{if(confirm('Alterar a exigência de conferência para avançar?'))send({type:'arbitrationSettings',required:!q.required});},true),btn('Metadados TRF',()=>{
   const ed=editor('Metadados de intercâmbio','Salvar',(f,d)=>{const metadata=ChessExchange.metadata(Object.fromEntries(f));send({type:'exchangeSettings',metadata});d.close();});
   for(const [key,label] of [['city','Cidade'],['federation','Federação (BRA)'],['start','Início'],['end','Fim'],['arbiter','Árbitro'],['time','Ritmo']])ed.content.append(fieldControl(label,inputControl(key,['start','end'].includes(key)?'date':'text',q.exchange[key])));ed.show();
