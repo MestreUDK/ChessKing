@@ -206,7 +206,15 @@ function visualBoard(t){
 
 $('openDisplay').onclick=()=>{const t=current();if(!t)return;if(loadProblem||saveProblem){toast('Resolva a falha de gravação antes de abrir o telão.');return;}const url=new URL('display.html',location.href);url.searchParams.set('event',t.id);const a=document.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener';a.click();};
 
-initTeams();initMeetings();render();
+initTeams();initMeetings();
+const requestedTournament=ChessCatalog.requested(location.search),requestedNew=new URLSearchParams(location.search).get('ckNew')==='1';
+if(requestedTournament){
+ const {id,kind}=requestedTournament;
+ if(kind==='individual'&&db.events.some(t=>t.id===id)){db.selected=id;tab='players';}
+ if(kind==='team'&&(db.teamEvents??[]).some(t=>t.id===id)){teamsOpen=true;teamSelected=id;}
+}
+if(requestedTournament||requestedNew)history.replaceState(null,'',location.pathname);
+render();if(requestedNew&&!loadProblem)newEvent();
 
 function documentsView(t){const href='documents.html?event='+encodeURIComponent(t.id);return `<h2>Central de documentos</h2><p>Listas de inscrições e presença, fichas por mesa, relatórios e certificados. Personalize, confira a prévia e imprima ou salve em PDF pelo navegador.</p><p class="muted">Os certificados ficam disponíveis após a conclusão do torneio. A central lê somente os dados salvos neste navegador.</p>${loadProblem||saveProblem||externalProblem?'<p class="notice warn">Há uma divergência de armazenamento. Confira os dados salvos antes de emitir documentos.</p>':''}<a class="doc-open" href="${esc(href)}" target="_blank" rel="noopener">Abrir central de documentos ↗</a>`;}
 
