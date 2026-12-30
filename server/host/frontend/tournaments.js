@@ -74,7 +74,7 @@ function renderTournamentHeading(s){
  const node=$('tournament-heading'),title=el('h1',s.name),details=el('p',s.format+' · '+(s.archivedAt?'Arquivado · sessão encerrada':s.state==='closed'?'Sessão encerrada':s.finished?'Torneio concluído':s.round?'Rodada '+s.round+(s.knockout?'':' de '+s.settings.limit)+' • '+(s.history?.at(-1)?.complete?'Concluída':'Em andamento'):'Inscrições abertas'));
  node.replaceChildren(title,details);$('selected-summary').hidden=workspace.active()==='sessions';$('manager-select').value=s.id;
  const metrics=$('manager-metrics'),m=s.metrics;
- metrics.replaceChildren(metricCards([[s.kind==='team'?'Equipes':'Jogadores ativos',m.participants],['Rodadas concluídas',m.roundLimit===null?String(m.completedRounds):m.completedRounds+'/'+m.roundLimit],['Partidas concluídas',m.completedGames],['Pendentes',m.pending]]));metrics.hidden=workspace.active()==='sessions';
+ metrics.replaceChildren(metricCards(ChessManagerView.cards(m,s.kind)));metrics.hidden=workspace.active()==='sessions';
 }
 const profileNumber=v=>v==null?'—':typeof v==='number'?v.toLocaleString('pt-BR',{maximumFractionDigits:3}):String(v);
 async function showPlayerProfile(s,id){
