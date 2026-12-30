@@ -5,6 +5,7 @@ const {F,B,A,E,N,competition,apply,projection,participantCommands,teamCommands,t
 const P=require('./permissions');
 const X=require('./exports');
 const Catalog=require('./catalog');
+const ManagerView=require('../../modules/connectivity/manager-view');
 const BackupImport=require('./backup-import');
 const hash=s=>createHash('sha256').update(s).digest('hex');
 const now=()=>new Date().toISOString();
@@ -61,7 +62,7 @@ function openStore(filename){
  const subscribe=fn=>{listeners.add(fn);return ()=>listeners.delete(fn);};
  const tx=fn=>{db.exec('BEGIN IMMEDIATE');pending=new Set();let v;try{v=fn();db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');pending=null;throw e;}const changed=pending;pending=null;for(const id of changed)for(const fn of [...listeners]){try{fn(id);}catch{/* A notification must never undo or misreport a committed transaction. */}}return v;};
  function get(id){const s=db.prepare('SELECT * FROM sessions WHERE id=?').get(id);if(!s)throw new HostError('Sessão não encontrada.',404);return s;}
- function managerMetrics(s){const t=competition(JSON.parse(s.payload),s.kind);if(s.kind==='individual')return N.metrics(t);const r=t.rounds.at(-1),games=rr=>rr.matches.flatMap(m=>m.boards);return {participants:t.teams.length,completedRounds:t.rounds.filter(T.done).length,roundLimit:T.exhausted(t)?t.rounds.length:T.limit(t),completedGames:t.rounds.flatMap(games).filter(g=>g.result).length,pending:r?games(r).filter(g=>!g.result).length:0};}
+ function managerMetrics(s){return ManagerView.metrics(competition(JSON.parse(s.payload),s.kind),s.kind);}
  function summary(s){const p=editableProjection(s);return {id:s.id,native:!!s.creation_hash,revision:s.revision,state:s.state,archivedAt:s.archived_at??null,metrics:managerMetrics(s),created:s.created,updated:s.updated,viewer:!!s.viewer_hash,viewerGeneration:s.viewer_generation,viewerCodeExpires:s.viewer_code_expires,...p};}
  function check(s,revision){if(!Number.isSafeInteger(revision)||revision!==s.revision)throw new HostError('Revisão desatualizada. Atualize antes de alterar.',409);if(s.state!=='active')throw new HostError('Sessão encerrada.',409);}
  // A round-wide barrier invalidates every outstanding result after generation/review/reopen.
