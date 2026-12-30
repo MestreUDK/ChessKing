@@ -1,5 +1,7 @@
 # ChessKing — 3.9.1 e unificação do gerenciador
 
+> Desde 3.9.2, os builds oficiais também aceitam Actions Variables. Consulte [Central de torneios e distribuição](LIVE-CATALOGO.md).
+
 ## Vincular o projeto uma única vez
 
 No arquivo `modules/live/project-config.js` do repositório, substitua os dois

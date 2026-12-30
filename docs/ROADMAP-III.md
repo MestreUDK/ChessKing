@@ -71,6 +71,7 @@ Inventário, divergências, critérios visuais e portão de aceite: [Paridade e 
 | 3.8.3 | Premiações, documentos, relatórios, TRF, estatísticas, cadastro permanente e multicategorias; arquivamento sem exclusão automática e verificação manual de disponibilidade — aprovado para prosseguir |
 | 3.9.0 | Adaptador Live nativo no Windows e APK Host Android; mesma UI Web, downloads, convites públicos e segurança de navegação; homologação física pendente |
 | 3.9.1 | Configuração pública de projeto, exclusão protegida, conclusão suíça sem repetição |
+| 3.9.2 | Central de torneios, filtros comuns e configuração do Live integrada aos builds |
 | 3.9.x | Auditoria de paridade, interface unificada nos três ambientes, adaptador Live para Windows/Android e homologação física |
 | 4.0.0 | Consolidação Web, Windows, Android, Local, Host, Live e Display |
 
