@@ -1,0 +1,24 @@
+/* Identical participant controls in browser, desktop and Android. */
+.manager-form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.manager-field{display:grid;gap:5px;min-width:0;margin:6px 0;color:inherit}
+.manager-field>span{font-weight:600}
+.manager-field input,.manager-field textarea{width:100%;min-width:0;box-sizing:border-box}
+.manager-field input[readonly]{opacity:.75}
+.manager-help{color:inherit;opacity:.8;font-size:.9em}
+.manager-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.manager-actions button{margin:0}
+.manager-checks{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+.manager-checks label{display:flex;align-items:center;gap:6px}
+.manager-checks input{width:auto;min-height:0}
+.manager-search{display:flex;align-items:center;gap:10px;margin:12px 0}
+.manager-search input{flex:1;min-width:0}
+.manager-table{max-width:100%;overflow:auto}
+.manager-table td{vertical-align:middle}
+.manager-table .manager-actions{min-width:170px}
+.manager-profile-link{background:none!important;border:0!important;color:inherit;text-align:left;text-decoration:underline;font-weight:700;padding:4px!important}
+.manager-table .manager-help{display:block;font-size:.75em}
+.manager-state{display:inline-block;border:1px solid currentColor;border-radius:999px;padding:3px 8px;font-size:.8em;white-space:nowrap}
+.manager-state.inactive{opacity:.65}.manager-state.bye{color:#b47718}
+.manager-profile-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.manager-ties{display:flex;flex-wrap:wrap;gap:8px}.manager-ties span{border:1px solid currentColor;border-radius:8px;padding:5px 10px}
+@media(max-width:600px){.manager-table{overflow-x:auto}.manager-form-grid{grid-template-columns:1fr}.manager-search{flex-wrap:wrap}}

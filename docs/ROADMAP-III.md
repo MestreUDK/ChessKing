@@ -73,6 +73,7 @@ Inventário, divergências, critérios visuais e portão de aceite: [Paridade e 
 | 3.9.1 | Configuração pública de projeto, exclusão protegida, conclusão suíça sem repetição |
 | 3.9.2 | Central de torneios, filtros comuns e configuração do Live integrada aos builds |
 | 3.9.3 | Gerenciador único de entrada nas três plataformas, catálogo misto e modelos compartilhados de métricas/classificação; homologação pendente |
+| 3.9.4 | Primeira fase do editor único: componentes de jogadores, inscrição e perfis realmente compartilhados; busca de partidas, segurança de seleção e modos de interface Live |
 | 3.9.x | Auditoria de paridade, interface unificada nos três ambientes, adaptador Live para Windows/Android e homologação física |
 | 4.0.0 | Consolidação Web, Windows, Android, Local, Host, Live e Display |
 

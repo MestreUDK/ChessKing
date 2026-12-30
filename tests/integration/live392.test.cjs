@@ -50,7 +50,7 @@ test('catalog controller: bound APK starts with login, local metadata independen
  let user=null;const localId=randomUUID(),liveId=randomUUID(),requests=[];
  const client={user:()=>user,signIn:async()=>{user={id:randomUUID(),is_anonymous:false};},api:async(action)=>{requests.push(action);if(action==='list')return [{id:liveId,name:'Copa Live',kind:'individual',role:'admin'}];throw Error('unexpected action');}};
  const store=()=>{const d=new Map();return {getItem:k=>d.get(k)??null,setItem:(k,v)=>d.set(k,v),removeItem:k=>d.delete(k)};};
- const context=vm.createContext({document,window:{addEventListener(){}},location:new URL('http://127.0.0.1:8080/live/live.html'),history:{replaceState(){}},navigator:{},URL,URLSearchParams,AbortSignal,matchMedia:()=>({matches:false}),sessionStorage:store(),localStorage:store(),setTimeout,clearTimeout,console,ChessCatalog:C,ChessEngine:E,ChessTeams:T,ChessManagerView:require('../../modules/connectivity/manager-view'),ChessLivePlatform:require('../../modules/live/platform.js'),ChessLiveProject:{url:'https://'+ref+'.supabase.co',key},ChessLive:{...require('../../modules/live/client.js'),client:()=>client},fetch:async(url)=>{assert.equal(url,'/api/v1/catalog/entries');return Response.json([{id:localId,name:'Copa Local',kind:'individual',state:'active'}]);}});
+ const context=vm.createContext({document,window:{addEventListener(){}},location:new URL('http://127.0.0.1:8080/live/live.html'),history:{replaceState(){}},navigator:{},URL,URLSearchParams,AbortSignal,matchMedia:()=>({matches:false}),sessionStorage:store(),localStorage:store(),setTimeout,clearTimeout,console,ChessInterface:require('../../core/interface'),ChessCatalog:C,ChessEngine:E,ChessTeams:T,ChessManagerView:require('../../modules/connectivity/manager-view'),ChessManagerEditor:require('../../modules/connectivity/manager-editor'),ChessLivePlatform:require('../../modules/live/platform.js'),ChessLiveProject:{url:'https://'+ref+'.supabase.co',key},ChessLive:{...require('../../modules/live/client.js'),client:()=>client},fetch:async(url)=>{assert.equal(url,'/api/v1/catalog/entries');return Response.json([{id:localId,name:'Copa Local',kind:'individual',state:'active'}]);}});
  vm.runInContext(script,context);
  await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r));
  assert.equal(dom.get('setup').hidden,true);assert.equal(dom.get('auth').hidden,false);
@@ -73,6 +73,11 @@ test('catalog controller: bound APK starts with login, local metadata independen
  assert.deepEqual(dom.get('metrics').children.map(c=>c.children[0].textContent),['Jogadores ativos','Rodadas concluídas','Partidas concluídas','Pendentes']);
  vm.runInContext("selection={role:'arbiter'};current={kind:'individual',revision:1,projection:{format:'Suíço',round:0,games:[]}};renderSummary()",context);
  assert.deepEqual(dom.get('metrics').children.map(c=>c.children[0].textContent),['Rodada','Resultados','Situação']);
+ const card=vm.runInContext("renderGame({game:0,table:'1',white:'Ana',black:'Bia',result:null},{round:1,knockout:false,reviewed:false},true,1)",context);
+ const actions=card.children[3],select=actions.children[0],save=actions.children[1];
+ assert.equal(select.value,'');assert.equal(save.disabled,true);
+ select.value='½-½';select.onchange();assert.equal(save.disabled,false);assert.equal(vm.runInContext('drafts.size',context),1);
+ select.value='';select.onchange();assert.equal(save.disabled,true);assert.equal(vm.runInContext('drafts.size',context),0);
 });
 test('catalog HTTP sends metadata only and is not exposed to the LAN',async t=>{
  const {openStore}=require('../../server/host/database'),{createServer}=require('../../server/host/http');
