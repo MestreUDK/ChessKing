@@ -71,7 +71,7 @@ final class HostPanel {
     private void networkMenu(){
         if(busy){notice("Aguarde a operação em andamento.");return;}
         if(admin==null){start(null);return;}
-        String[] options={activeIp==null?"Ativar Host na rede":"Desativar rede (continuar Local)","Conectar a outro Host","Imprimir / salvar PDF","Recarregar painel","Voltar ao início","Dados antigos","ChessKing Live (internet)"};
+        String[] options={activeIp==null?"Ativar Host na rede":"Desativar rede (continuar Local)","Conectar a outro Host","Imprimir / salvar PDF","Recarregar painel","Voltar ao início","Dados antigos","Central de torneios (Local / Live)"};
         prompt=new AlertDialog.Builder(activity).setTitle("Rede e ferramentas").setItems(options,(d,i)->{
             if(i==0){if(activeIp==null)chooseNetwork();else confirmChange(null);}
             else if(i==1)ready(activity::openRemoteHost);
