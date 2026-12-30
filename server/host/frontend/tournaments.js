@@ -165,16 +165,9 @@ function metadataEditor(p,send){
 }
 function historyEditor(s,send){
  const ed=editor('Rodadas anteriores','Fechar',(f,d)=>d.close());
- for(const r of s.history??[]){const area=el('div',undefined,'game');area.append(el('h3','Rodada '+r.no+(r.reviewed?' · conferida':'')),table(['Brancas','Pretas','Resultado'],r.games.map(g=>[g.white,g.black,g.result])));
-  if(s.state==='active'&&r.complete){area.append(btn(r.reviewed?'Reabrir conferência':'Conferir',()=>{const reason=r.reviewed?prompt('Motivo da reabertura:'):'';if(r.reviewed&&!reason?.trim())return;ed.d.close();send({type:r.reviewed?'reopen':'review',round:r.no,reason});},true));}
+ for(const r of s.history??[]){const area=el('div',undefined,'game');area.append(el('h3','Rodada '+r.no+(r.reviewed?' · conferida':'')));ChessManagerRound.reviewTable(area,r.games,['ko','deko'].includes(s.settings.format));
+  if(s.state==='active'&&r.complete){area.append(btn(r.reviewed?'Reabrir conferência':'Conferir',()=>{ed.d.close();openRoundReview(s,{...r,knockout:['ko','deko'].includes(s.settings.format)},send,{guard:()=>{if(draft()||commands.hasPending('/sessions/'+s.id+'/command')){status('Salve ou descarte as seleções e resolva a fila antes de conferir.',true);return false;}return true;}});},true));}
   if(s.state==='active'&&!r.reviewed&&r.no!==s.round&&['rr','rr2'].includes(s.settings.format)){for(const g of r.games.filter(g=>g.black)){const row=el('div',undefined,'row'),sel=selectControl('result',Object.keys(ChessEngine.RESULTS).filter(x=>x!=='BYE').map(x=>[x,x]),g.result);row.append(el('span',g.white+' × '+g.black),sel,btn('Corrigir',()=>{if(sel.value===g.result||!confirm('Corrigir o resultado histórico?'))return;ed.d.close();send({type:'historicalResult',round:r.no,game:g.game,result:sel.value,confirm:true});},true));area.append(row);}}
   ed.content.append(area);
  }ed.show();
-}
-function swapColorsEditor(s,send){
- const games=s.games.filter(g=>g.black&&!g.result);const ed=editor('Inverter cores','Inverter',(f,d)=>{if(!confirm('Inverter cores desta mesa? Confira o equilíbrio.'))return;send({type:'swapColors',round:s.round,game:Number(f.get('game'))});d.close();});ed.content.append(fieldControl('Mesa',selectControl('game',games.map(g=>[g.game,g.table+' · '+g.white+' × '+g.black]),String(games[0]?.game))));ed.show();
-}
-function clearResultEditor(s,send){
- const games=s.games.filter(g=>g.black&&g.result);const ed=editor('Retirar resultado','Retirar',(f,d)=>{if(!confirm('Apagar o resultado desta mesa e deixá-la pendente?'))return;send({type:'clearResult',round:s.round,game:Number(f.get('game')),confirm:true});d.close();});
- ed.content.append(fieldControl('Mesa',selectControl('game',games.map(g=>[g.game,g.table+' · '+g.white+' × '+g.black+' · '+g.result]),String(games[0]?.game))));ed.show();
 }

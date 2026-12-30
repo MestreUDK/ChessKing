@@ -32,7 +32,7 @@ function mount(v,s,tab,ui){
  function field(parent,title,e){const l=node('label',title,'field');l.append(e);parent.append(l);return e;}
  function inp(type,val){const e=node('input');e.type=type;e.value=String(val??'');return e;}
  const points=[['0','0'],['0.5','½'],['1','1']];
- const results=Object.keys(E.RESULTS).filter(x=>x!=='BYE').map(x=>[x,x]);
+ 
  function dialog(title,build,submit){
   close();const d=node('dialog',undefined,'live-advanced-dialog');d.id='live-advanced-dialog';const f=node('form'),msg=node('p','','notice warn');msg.hidden=true;
   const body=node('div',undefined,'advanced-fields'),bar=actions(),ok=node('button','Confirmar','primary');ok.type='submit';
@@ -80,10 +80,11 @@ function mount(v,s,tab,ui){
    return ()=>{const settings={name:name.value,format:format.value,limit:Number(limit.value),firstWhite:color.value==='true',byePoints:Number(bye.value),k:Number(k.value),tieModel:model.value,tieOrder:order,confirm:!!r};N.updateSettings(clone(t),settings);if(r&&!confirm('Salvar ajustes de uma competição iniciada? A classificação poderá mudar.'))return null;return {type:'tournamentSettings',settings};};
   },send);
  }
- function review(rd){if(A.reviewed(t,rd)){dialog('Reabrir rodada '+rd.no,body=>{const reason=field(body,'Motivo',inp('text',''));reason.required=true;reason.maxLength=500;return ()=>({type:'reopen',round:rd.no,reason:reason.value});},send);}else return direct({type:'review',round:rd.no},'Confirmar a conferência da rodada '+rd.no+'?');}
+ function review(rd){const reviewed=A.reviewed(t,rd),rows=historyRows(t,false,rd).map(g=>({...g,table:g.label}));dialog('Resultados — rodada '+rd.no,body=>{ChessManagerRound.mountReview(body,rows,{knockout:rd.knockout,reviewed,allowReview:!reviewed&&E.roundDone(rd),allowReopen:reviewed,warnings:rd.warnings??[],note:A.get(t).reviews[rd.no]?.note,operator:A.get(t).reviews[rd.no]?.operator,at:A.get(t).reviews[rd.no]?.at});return ()=>{if(reviewed){const reason=body.querySelector('[name=reason]').value.trim();if(!reason)throw Error('Informe o motivo da reabertura.');return {type:'reopen',round:rd.no,reason};}if(!body.querySelector('[name=checked]').checked)throw Error('Confirme a conferência.');return {type:'review',round:rd.no};};},send);}
+
  function correction(rd,g){
   dialog('Corrigir resultado · '+g.white+' × '+g.black,body=>{
-   const opts=team&&rd===r?[['','Limpar resultado'],...results]:results;
+   const allowed=ChessManagerRound.options(rd.knockout);const opts=team&&rd===r?[['','Limpar resultado'],...allowed]:allowed;
    const val=field(body,'Resultado',select(opts,g.result??(team&&rd===r?'':'1-0')));
    return ()=>({type:team?'teamCorrection':'historicalResult',round:rd.no,game:g.game,...(team?{board:g.board}:{}),result:val.value||null,confirm:true});
   },send);
@@ -107,15 +108,14 @@ function mount(v,s,tab,ui){
   v.append(bar);
   if(r&&!reviewed){
    const rows=historyRows(t,team,r);
-   if(!team)for(const g of rows){const raw=r.games[g.game],a=actions();if(raw.black&&raw.result)a.append(button('Limpar resultado',()=>direct({type:'clearResult',round:r.no,game:g.game,confirm:true},'Retirar o resultado desta mesa?')));if(raw.black&&!raw.result&&t.format==='swiss')a.append(button('Inverter cores',()=>direct({type:'swapColors',round:r.no,game:g.game},'Inverter as cores desta mesa?')));if(!raw.black&&t.format==='swiss')a.append(button('Editar folga',()=>dialog('Pontos da folga · '+g.white,body=>{const p=field(body,'Pontos',select(points,raw.byePoints));return ()=>({type:'editBye',round:r.no,game:g.game,points:Number(p.value)});},send)));if(a.childNodes.length){const row=node('div',undefined,'live-row');row.append(node('span',g.label+' · '+g.white+(g.black?' × '+g.black:'')),a);v.append(row);}}
-   else{r.matches.forEach((m,i)=>{if(m.b){v.append(check('Escalação · '+T.team(t,m.a).name+' × '+T.team(t,m.b).name,()=>lineup(m,i),m.boards.every(g=>g.result===null)));}});for(const g of rows.filter(g=>g.black&&g.result))v.append(button('Limpar resultado · '+g.label+' · '+g.white+' × '+g.black,()=>direct({type:'teamCorrection',round:r.no,game:g.game,board:g.board,result:null,confirm:true},'Retirar o resultado deste tabuleiro?')));}
+   if(team){r.matches.forEach((m,i)=>{if(m.b){v.append(check('Escalação · '+T.team(t,m.a).name+' × '+T.team(t,m.b).name,()=>lineup(m,i),m.boards.every(g=>g.result===null)));}});for(const g of rows.filter(g=>g.black&&g.result))v.append(button('Limpar resultado · '+g.label+' · '+g.white+' × '+g.black,()=>direct({type:'teamCorrection',round:r.no,game:g.game,board:g.board,result:null,confirm:true},'Retirar o resultado deste tabuleiro?')));}
   }
  }else if(tab==='history'){
   v.append(node('h2','Histórico de rodadas'));
   if(!r)v.append(node('p','Nenhuma rodada gerada.','muted'));
   for(const rd of [...t.rounds].reverse()){
    const section=node('details',undefined,'settings-group'),reviewed=!team&&A.reviewed(t,rd);section.append(node('summary','Rodada '+rd.no+(!team?(reviewed?' · Conferida':' · Não conferida'):'')+(rd===r?' · Atual':'')));
-   const rows=historyRows(t,team,rd);section.append(table(['Mesa / tab.','Brancas','Pretas','Resultado','Avança'],rows.map(g=>[g.label,g.white,g.black,g.result??'Pendente',g.advance])));
+   const rows=historyRows(t,team,rd);if(team)section.append(table(['Mesa / tab.','Brancas','Pretas','Resultado','Avança'],rows.map(g=>[g.label,g.white,g.black,g.result??'Pendente',g.advance])));else ChessManagerRound.reviewTable(section,rows.map(g=>({...g,table:g.label})),rd.knockout);
    if(rd.warnings?.length)section.append(node('p',rd.warnings.join(' · '),'muted'));
    if(!team)section.append(check(reviewed?'Reabrir rodada':'Conferir rodada',()=>review(rd),reviewed||E.roundDone(rd)));
    if(rd!==r&&['rr','rr2'].includes(t.format)&&!reviewed)for(const g of rows.filter(g=>g.black))section.append(button('Corrigir · '+g.label+' · '+g.white+' × '+g.black,()=>correction(rd,g)));

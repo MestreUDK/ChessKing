@@ -206,10 +206,9 @@ function roundFilterKey(){return cfg.url+':'+selection.id+':'+selection.role;}
 function filterRounds(){
  if(!selection||!current||tab!=='rounds')return;const state=roundFilters.get(roundFilterKey())??{query:'',pending:false};
  let visible=0,total=0;for(const card of $('view').querySelectorAll('[data-game]')){const g=current.projection.games.find(g=>draftKey(current.projection.round,g)===card.dataset.game);if(!g)continue;
-  const match=ChessManagerEditor.matches({name:'Mesa '+g.table+' '+g.white+' '+(g.black??'')},state.query);
-  const unfinished=!!g.black&&(!g.result||current.projection.knockout&&g.result==='½-½'&&!g.advance);
+  
   // Never hide an unconfirmed draft, including one with a conflicting server result.
-  card.hidden=!drafts.has(card.dataset.game)&&(!match||state.pending&&!unfinished);total++;if(!card.hidden)visible++;
+  card.hidden=!ChessManagerRound.visible(g,{query:state.query,pendingOnly:state.pending,knockout:current.projection.knockout,draft:drafts.has(card.dataset.game)});total++;if(!card.hidden)visible++;
  }const count=$('live-round-count');if(count)count.textContent=visible+' de '+total;
 }
 function mountRoundFilter(v){
@@ -220,18 +219,18 @@ function mountRoundFilter(v){
  search.oninput=()=>{state.query=search.value;filterRounds();};check.onchange=()=>{state.pending=check.checked;filterRounds();};
 }
 function renderGame(g,p,admin,viewRevision){
- const card=node('div',undefined,'game live-game'),top=node('div',g.black?'Mesa '+g.table:'Folga','game-top'),players=node('div',undefined,'opponents');players.append(node('div',g.white),node('span','×'),node('div',g.black||'Folga'));card.dataset.game=draftKey(p.round,g);
- const label=node('p',g.result||'Pendente','muted');label.dataset.confirmed='1';card.append(top,players,label);
+ const raw=admin&&current.kind==='individual'?current.payload?.events?.[0]?.rounds?.at(-1)?.games?.[g.game]:null;
+ const display={...g,...(raw&&!g.black?{byePoints:raw.byePoints,byeKind:raw.byeKind}:{}),stage:raw?.stage};
+ const {box:card}=ChessManagerRound.card(document,display,{knockout:p.knockout});card.dataset.game=draftKey(p.round,g);
  if(g.black&&!p.reviewed&&(admin||ChessLiveArbitration.has(current,g.result==null?'result':'correct'))){
-  const actions=node('div',undefined,'live-actions'),s=node('select'),none=node('option','Selecione o resultado');none.value='';s.append(none);
-  for(const r of Object.keys(ChessEngine.RESULTS).filter(x=>x!=='BYE'&&(!p.knockout||x!=='0F-0F'))){const o=node('option',r);o.value=r;s.append(o);}
-  const k=draftKey(p.round,g),d=drafts.get(k);s.setAttribute('aria-label','Resultado mesa '+g.table);s.value=d?.value??(g.result||'');
-  const save=button('Salvar',()=>{if(!s.value||s.value===g.result)return;if(g.result&&!confirm('Corrigir o resultado confirmado?'))return;return command({type:'result',round:p.round,game:g.game,...(g.board!==undefined?{board:g.board}:{}),result:s.value,...(g.result?{confirm:true}:{})},drafts.get(k)?.revision??viewRevision);},'primary');
-  const hint=node('small',undefined,'manager-help');
-  function refresh(){const dirty=!!s.value&&s.value!==g.result;save.disabled=!dirty;hint.textContent=dirty?'Seleção ainda não salva.':'';}
-  s.onpointerdown=()=>{heldKey=k;selectHold=Date.now()+60000;};s.onblur=()=>{selectHold=0;heldKey=null;};
-  s.onchange=()=>{selectHold=0;if(s.value&&s.value!==g.result)drafts.set(k,{value:s.value,revision:drafts.get(k)?.revision??viewRevision});else drafts.delete(k);refresh();filterRounds();};
-  actions.append(s,save,hint);refresh();if(d&&d.revision!==viewRevision)actions.append(button('Limpar seleção',()=>{drafts.delete(k);render();}));card.append(actions);
+  const k=draftKey(p.round,g),d=drafts.get(k);
+  const control=ChessManagerRound.resultControl(document,g,{knockout:p.knockout,value:d?.value??(g.result||''),onHold:()=>{heldKey=k;selectHold=Date.now()+60000;},onRelease:()=>{selectHold=0;heldKey=null;},onChange:value=>{if(value&&value!==g.result)drafts.set(k,{value,revision:drafts.get(k)?.revision??viewRevision});else drafts.delete(k);filterRounds();},onSave:value=>{if(g.result&&!confirm('Corrigir o resultado confirmado?'))return;return run(()=>command({type:'result',round:p.round,game:g.game,...(g.board!==undefined?{board:g.board}:{}),result:value,...(g.result?{confirm:true}:{})},drafts.get(k)?.revision??viewRevision));}});
+  card.append(control.row);if(d&&d.revision!==viewRevision)card.append(button('Limpar seleção',()=>{drafts.delete(k);render();}));
+ }
+ if(admin&&raw&&!p.reviewed){
+  const t=current.payload.events[0],scope=selection;
+  const ready=()=>{if(drafts.size||pending)throw Error('Salve ou descarte as seleções e resolva a fila antes de modificar a mesa.');if(selection!==scope||current.revision!==viewRevision)throw Error('A rodada mudou. Atualize antes de continuar.');};
+  ChessManagerRound.boardActions(card,g,{canClear:true,canSwap:t.format==='swiss',canBye:t.format==='swiss',clear:()=>run(()=>{ready();if(confirm('Apagar o resultado desta mesa?'))return command({type:'clearResult',round:p.round,game:g.game,confirm:true},viewRevision);}),swap:()=>run(()=>{ready();if(confirm('Inverter cores desta mesa? Confira o equilíbrio.'))return command({type:'swapColors',round:p.round,game:g.game},viewRevision);}),bye:()=>run(()=>{ready();managerDialog('Pontos da folga — '+g.white,'Salvar',body=>ChessManagerRound.mountBye(body,raw.byePoints),f=>({type:'editBye',round:p.round,game:g.game,points:Number(f.get('points'))}),scope,viewRevision);})});
  }
  if((admin||ChessLiveArbitration.has(current,'advance')&&(!g.advance||ChessLiveArbitration.has(current,'correct')))&&!p.reviewed&&g.advanceChoices?.length){for(const a of g.advanceChoices)card.append(button('Avança: '+a.name,()=>{if(g.advance&&!confirm('Alterar a decisão de avanço?'))return;return command({type:'advance',round:p.round,game:g.game,advance:a.id,confirm:!!g.advance},viewRevision);}));}
  return card;
@@ -248,7 +247,7 @@ function patchRounds(previous){
   const prior=old.games.find(x=>draftKey(old.round,x)===k);
   if(JSON.stringify(prior)===JSON.stringify(g))continue;
   if(card.contains(document.activeElement)||(heldKey===k&&Date.now()<selectHold)){
-   const label=card.querySelector('[data-confirmed]');if(label)label.textContent=g.result||'Pendente';
+   const label=card.querySelector('[data-confirmed]');if(label)label.textContent=ChessManagerRound.resultLabel(g,p.knockout);
    continue;
   }
   card.replaceWith(renderGame(g,p,admin,current.revision));
@@ -360,7 +359,7 @@ function render(){
  }else if(admin&&['settings','history'].includes(tab)){advanced(v,tab);
  }else if(tab==='players'&&admin){
   renderParticipants(v,current,viewRevision);
- }else if(tab==='rounds'){v.append(node('h2','Rodada '+p.round));if(p.finished&&p.exhausted)v.append(node('p','Torneio concluído: todos os confrontos sem repetição foram realizados.','muted'));if(!admin&&current.member){const m=current.member;v.append(node('p',m.name+' · '+(m.firstTable==null?'Todas as mesas':'Mesas '+m.firstTable+'–'+m.lastTable)+' · '+m.permissions.map(k=>ChessLiveArbitration.labels[k]).join(', '),'muted'));}if(admin||['generate','review','reopen'].some(has)){const actions=node('div',undefined,'live-actions');if(!p.finished&&has('generate'))actions.append(button('Gerar próxima rodada',()=>{if(drafts.size)throw Error('Salve ou descarte as seleções antes de gerar.');return command({type:'generate'},viewRevision);},'primary'));if(current.kind==='individual'&&p.round&&has(p.reviewed?'reopen':'review'))actions.append(button(p.reviewed?'Reabrir rodada':'Conferir rodada',()=>{if(drafts.size)throw Error('Salve ou descarte as seleções antes de conferir.');const reason=p.reviewed?prompt('Motivo da reabertura:'):null;if(p.reviewed&&!reason)return;return command({type:p.reviewed?'reopen':'review',round:p.round,...(reason?{reason}:{})},viewRevision);}));v.append(actions);}
+ }else if(tab==='rounds'){v.append(node('h2','Rodada '+p.round));if(p.finished&&p.exhausted)v.append(node('p','Torneio concluído: todos os confrontos sem repetição foram realizados.','muted'));if(!admin&&current.member){const m=current.member;v.append(node('p',m.name+' · '+(m.firstTable==null?'Todas as mesas':'Mesas '+m.firstTable+'–'+m.lastTable)+' · '+m.permissions.map(k=>ChessLiveArbitration.labels[k]).join(', '),'muted'));}if(admin||['generate','review','reopen'].some(has)){const actions=node('div',undefined,'live-actions');if(!p.finished&&has('generate')){const t=fullTournament(),individual=current.kind==='individual',partial=!admin&&current.member?.firstTable!=null,blocked=ChessManagerRound.generationBlock({finished:p.finished,enough:!t||(individual?t.players.filter(g=>g.active!==false).length>=2:t.teams.length>=2),complete:!p.round||partial||!p.games.some(g=>ChessManagerRound.pending(g,p.knockout)),reviewRequired:!!(t&&individual&&t.arbitration?.required&&t.rounds.some(r=>!ChessArbitration.reviewed(t,r)))});const gen=button('Gerar próxima rodada',()=>{if(drafts.size)throw Error('Salve ou descarte as seleções antes de gerar.');return command({type:'generate'},viewRevision);},'primary');gen.disabled=!!blocked;actions.append(gen);if(blocked)actions.append(node('p',blocked,'muted'));}if(current.kind==='individual'&&p.round&&has(p.reviewed?'reopen':'review'))actions.append(button(p.reviewed?'Reabrir rodada':'Conferir rodada',()=>{if(drafts.size)throw Error('Salve ou descarte as seleções antes de conferir.');const partial=!admin&&current.member?.firstTable!=null;const canReview=!p.reviewed&&(partial||p.games.length>0&&!p.games.some(g=>ChessManagerRound.pending(g,p.knockout)));managerDialog('Resultados — rodada '+p.round,p.reviewed?'Reabrir rodada':'Confirmar rodada',body=>ChessManagerRound.mountReview(body,p.games,{knockout:p.knockout,reviewed:p.reviewed,allowReview:canReview,allowReopen:p.reviewed,partial}),p.reviewed||canReview?f=>{if(p.reviewed){const reason=String(f.get('reason')||'').trim();if(!reason)throw Error('Informe o motivo da reabertura.');return {type:'reopen',round:p.round,reason};}if(!f.has('checked'))throw Error('Confirme a conferência.');return {type:'review',round:p.round};}:null,scope,viewRevision);}));v.append(actions);}
  if(drafts.size)v.append(button('Descartar seleções não salvas',()=>{if(confirm('Descartar todas as seleções locais de resultados?')){drafts.clear();render();}}));
  if(p.games.length){mountRoundFilter(v);for(const g of p.games)v.append(renderGame(g,p,admin,viewRevision));filterRounds();}else v.append(node('p','Nenhuma rodada gerada.','muted'));
  if(admin){const tools=node('div',undefined,'settings-group');tools.append(node('h3','Gerenciar rodadas'));advanced(tools,'rounds');v.append(tools);}

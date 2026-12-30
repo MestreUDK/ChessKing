@@ -2,19 +2,27 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 3.9.4 · Live experimental · Android Host experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 3.9.5 · Live experimental · Android Host experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. O modo Local funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. O Host opcional usa Node.js e SQLite na rede local. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
 
 ## Ambientes de trabalho
 
 - **Local:** abra o site ou `index.html`; armazenamento e recursos offline preservados.
-- **Host:** servidor opcional do mesmo repositório, com criação direta de torneios individuais e coletivos, cadastro, eventos, documentos, estatísticas, inscrições e colaboração. Distribuição portátil `ChessKing-v3.9.4-Windows-x64`, com Node.js e SQLite incorporados, acessível pela janela Desktop ou pelo navegador. Crie diretamente no Host ou importe uma competição preparada na Central de Conectividade. Consulte [Guia do Host](docs/HOST.md) e [migração](docs/HOST-INTEGRACAO.md).
+- **Host:** servidor opcional do mesmo repositório, com criação direta de torneios individuais e coletivos, cadastro, eventos, documentos, estatísticas, inscrições e colaboração. Distribuição portátil `ChessKing-v3.9.5-Windows-x64`, com Node.js e SQLite incorporados, acessível pela janela Desktop ou pelo navegador. Crie diretamente no Host ou importe uma competição preparada na Central de Conectividade. Consulte [Guia do Host](docs/HOST.md) e [migração](docs/HOST-INTEGRACAO.md).
 - **Live:** modo experimental na PWA HTTPS, Desktop e Android Host, com autenticação do organizador, torneios online, árbitro por convite, Realtime e concorrência protegida por partida. Requer migrações 001 a 008 e Edge Function atualizada; não contém credenciais.
 
 A v3.2.1 introduz o contrato de provedores compartilhado, já usado pelo editor Local e pelos painéis Host, árbitro e Display. Veja [protocolo](docs/PROTOCOLO.md).
 
 O modo Simples/Avançado é independente do ambiente de trabalho. A criação direta de torneios individuais e por equipes e os primeiros módulos avançados estão disponíveis. O Desktop e a edição Android Host oferecem o Gerenciador único para operação individual e colaboração; a PWA e a edição Android Cliente permanecem independentes. Não exponha o Host à internet; use rede privada confiável, pois o HTTP da LAN não é criptografado.
+
+## Novidades da v3.9.5 — Rodadas e conferência compartilhadas
+
+- Mesa, cores, resultado, seletor e botão Salvar usam o mesmo componente no Core, Host e Live (inclusive nos painéis convidados). O modo Local agora também exige salvamento explícito do resultado; outras seleções ficam em memória enquanto a mesma mesa e placar-base não mudarem.
+- Busca por mesa/jogador sem diferença de acentos; filtros preservam seleções ainda não salvas. W.O. duplo é excluído em eliminatórias, e empate com decisão pendente não é considerado concluído.
+- Limpar resultado, inverter cores e ajustar folga ficam na própria mesa, quando o organizador possui essa opção. As correções remotas continuam sujeitas às permissões, à revisão, à fila e aos comandos já existentes.
+- Conferir e reabrir mostram uma prévia compartilhada das mesas, com confirmação explícita ou motivo obrigatório. Árbitro com intervalo restrito recebe indicação de que a conferência protege toda a rodada.
+- Sem migração SQL, sem alteração de Edge Function ou configuração pública. [Roteiro de homologação](docs/EDITOR-UNICO-v3.9.5.md).
 
 ## Novidades da v3.9.4 — Editor comum: jogadores e inscrições
 
@@ -504,6 +512,7 @@ As propostas experimentais v2.2.0 e v2.2.1 com integração em nuvem foram desca
 | 3.9.2 | Aceite do mantenedor | Catálogo comum e vínculo público na compilação. |
 | 3.9.3 | Em homologação | Catálogo único de entrada, etiquetas de conexão, métricas e classificação online alinhadas. |
 | 3.9.4 | Em homologação | Editor individual compartilhado: participantes, inscrições, perfis e alinhamento de rodadas no Live. |
+| 3.9.5 | Em homologação | Rodadas, controles de resultados e conferência compartilhados. |
 | 3.9.x | Planejada | Auditoria de paridade e consolidação de interface. |
 | 4.0.0 | Planejada | Consolidação do ecossistema. |
 

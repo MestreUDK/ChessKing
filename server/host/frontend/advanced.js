@@ -162,7 +162,7 @@ function availabilityEditor(s,send){
 function renderManualActions(box,s,send){
  if(s.canManual)box.append(btn('Montar próxima rodada manual',()=>manualPairEditor(s,send,false),true));
  if(s.canReplacePairing)box.append(btn('Editar confrontos pendentes',()=>manualPairEditor(s,send,true),true));
- if(s.kind==='individual'&&s.settings.format==='swiss'&&!s.reviewed&&s.round)for(const [i,g] of s.pairing.entries())if(!g.black)box.append(btn('Pontos da folga: '+(s.players.find(p=>p.id===g.white)?.name??'Jogador'),()=>{const ed=editor('Pontos da folga','Salvar',(f,d)=>{send({type:'editBye',round:s.round,game:i,points:Number(f.get('points'))});d.close();});ed.content.append(fieldControl('Pontos',selectControl('points',[[0,'0'],[.5,'½'],[1,'1']],String(g.byePoints))));ed.show();},true));
+
 }
 function manualPairEditor(s,send,replace){
  const team=s.kind==='team',roster=team?s.teams:replace?s.players.filter(p=>s.pairing.some(g=>g.byeKind!=='requested'&&(g.white===p.id||g.black===p.id))):s.players.filter(p=>p.active!==false&&p.nextBye===undefined);

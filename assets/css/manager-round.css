@@ -1,0 +1,19 @@
+/* Shared round controls for all organizers and invited arbiters. */
+.manager-game{min-width:0}
+.manager-game .game-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.manager-game-state{font-size:.8em;font-weight:500}
+.manager-opponents{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;margin:10px 0}
+.manager-opponents>div{display:grid;gap:3px;overflow-wrap:anywhere;min-width:0}
+.manager-opponents>div:only-child{grid-column:1/-1}
+.manager-confirmed{font-weight:600;margin:8px 0}
+.manager-result-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.manager-result-actions select{flex:1;min-width:min(100%,200px);max-width:100%}
+.manager-result-actions small{flex-basis:100%;font-size:.8em;opacity:.8}
+.manager-result-actions button{margin:0}
+.review-table{overflow:auto;max-width:100%}
+@media(max-width:460px){.manager-opponents{gap:6px}.manager-result-actions select{min-width:0}.manager-opponents strong{font-size:.94em}}
+
+.manager-round-tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.manager-round-tools button{margin:0}
+.manager-field:has(input[type=checkbox]){display:flex;gap:8px;align-items:center}
+.manager-field input[type=checkbox]{width:auto;min-height:0}
+.manager-field textarea{width:100%;box-sizing:border-box}

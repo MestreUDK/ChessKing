@@ -47,5 +47,5 @@ test('all organizer pages load the same widgets and offline cache includes them'
  const read=f=>fs.readFileSync(path.join(__dirname,'../..',f),'utf8');
  for(const f of ['index.html','live.html','server/host/frontend/index.html','sw.js']){assert.match(read(f),/modules\/connectivity\/manager-editor\.js/);assert.match(read(f),/assets\/css\/manager-editor\.css/);}
  for(const f of ['core/app.js','server/host/frontend/tournaments.js','modules/live/page.js'])for(const name of ['mountPlayer','mountBulk','mountRoster','mountProfile'])assert(read(f).includes('ChessManagerEditor.'+name));
- const live=read('modules/live/page.js');assert(live.includes('current?.revision!==base'));assert(live.includes("s.value=d?.value??(g.result||'')"));assert(live.includes('drafts.has(card.dataset.game)'));
+ const live=read('modules/live/page.js');assert(live.includes('current?.revision!==base'));assert(live.includes("value:d?.value??(g.result||'')"));assert(live.includes('drafts.has(card.dataset.game)'));
 });
