@@ -100,6 +100,9 @@ function createServer(store,{admin=true,lanPort=null,lanAddress=null,adminSecret
    throw new HostError('Acesso não autorizado nesta porta.',403);}
 
   if(method==='GET'&&p==='/api/v1/config')return send(res,200,{csrf,lanEnabled:!!lanPort,lan:lanPort?lanIps().map(ip=>`http://${ip}:${lanPort}`):[],...(adminSecret!==null?{mobile:true}:{})});
+  // Read-only catalogue metadata for the shared navigation. Keep payloads and
+  // administrative details out of the Live page's local listing.
+  if(method==='GET'&&p==='/api/v1/catalog/entries')return send(res,200,store.list().map(({id,name,kind,state,archivedAt,finished,round})=>({id,name,kind,state,archivedAt,finished,round})));
   if(method==='GET'&&p==='/api/v1/catalog')return send(res,200,store.catalog());
   if(method==='GET'&&p==='/api/v1/catalog/backup-status')return send(res,200,store.backupStatus());
   if(method==='GET'&&p==='/api/v1/catalog/data')return send(res,200,store.catalogData());
