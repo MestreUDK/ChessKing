@@ -110,6 +110,8 @@ function bindPermissionSelectAll(master,checks){
 const projectionViews=new WeakMap();
 const gameKey=(s,g)=>JSON.stringify([s.round,g.game,g.board??-1]);
 const hasResultDraft=node=>Array.from(node.querySelectorAll('select[data-saved]')).some(x=>!x.dataset.queued&&!!x.value&&x.value!==x.dataset.saved);
+// Queue state is a nonempty dataset value, not merely the presence of an attribute.
+const hasQueuedResult=node=>Array.from(node.querySelectorAll('select[data-saved]')).some(x=>!!x.dataset.queued);
 function discardResultDrafts(node){for(const x of node.querySelectorAll('select[data-saved]')){if(x.dataset.queued)continue;x.value=x.dataset.saved;x.dispatchEvent(new Event('change'));}}
 function renderProjection(node,s,edit,canEdit=()=>true,canAdvance=()=>true,standingsTarget=null){
  const identity=JSON.stringify([s.id??s.member?.id??'viewer',s.kind]);
@@ -118,7 +120,7 @@ function renderProjection(node,s,edit,canEdit=()=>true,canAdvance=()=>true,stand
   v={identity,title:el('h2'),info:el('p'),warning:el('div'),games:el('div'),standings:el('div'),entries:new Map()};projectionViews.set(node,v);
   v.warning.setAttribute('role','status');v.warning.hidden=true;
   node.replaceChildren(v.title,v.info,el('h3','Última rodada'),v.warning,v.games);
-  if(standingsTarget){v.search=el('input');v.search.type='search';v.search.placeholder='Buscar mesa ou jogador';v.search.setAttribute('aria-label','Buscar partidas');v.pending=el('input');v.pending.type='checkbox';const label=el('label',' Somente pendentes');label.prepend(v.pending);const row=el('div',undefined,'row');row.append(v.search,label);node.insertBefore(row,v.games);v.filter=()=>{for(const e of v.entries.values())e.box.hidden=!ChessManagerRound.visible(e.game,{query:v.search.value,pendingOnly:v.pending.checked,knockout:e.knockout,draft:hasResultDraft(e.box)||!!e.box.querySelector('select[data-queued]:not([data-queued=])')});};v.search.oninput=v.pending.onchange=v.filter;}
+  if(standingsTarget){v.search=el('input');v.search.type='search';v.search.placeholder='Buscar mesa ou jogador';v.search.setAttribute('aria-label','Buscar partidas');v.pending=el('input');v.pending.type='checkbox';const label=el('label',' Somente pendentes');label.prepend(v.pending);const row=el('div',undefined,'row');row.append(v.search,label);node.insertBefore(row,v.games);v.count=el('small',undefined,'manager-help');v.count.setAttribute('aria-live','polite');row.append(v.count);v.filter=()=>{let shown=0;for(const e of v.entries.values()){e.box.hidden=!ChessManagerRound.visible(e.game,{query:v.search.value,pendingOnly:v.pending.checked,knockout:e.knockout,draft:hasResultDraft(e.box)||hasQueuedResult(e.box)});if(!e.box.hidden)shown++;}v.count.textContent=shown+' de '+v.entries.size+' partida(s)';};v.search.oninput=v.pending.onchange=v.filter;}
 if(standingsTarget){standingsTarget.replaceChildren(el('h2','Classificação'),v.standings);}else node.append(el('h3','Classificação'),v.standings);
  }
  v.title.textContent=s.name;v.info.textContent=`${s.kind==='team'?'Equipes':'Individual'} · ${s.format} · Rodada ${s.round||'—'} · Revisão ${s.revision}${s.finished?' · Competição concluída':''}${s.reviewed?' · Rodada conferida':''}`;
@@ -133,7 +135,7 @@ if(standingsTarget){standingsTarget.replaceChildren(el('h2','Classificação'),v
    const raw=s.kind==='individual'?s.pairing?.[g.game]:null,display={...g,...(raw&&!g.black?{byePoints:raw.byePoints,byeKind:raw.byeKind}:{}),stage:raw?.stage};const {box}=ChessManagerRound.card(document,display,{knockout:s.knockout});box.dataset.gameKey=key;const next={box,signature,edit,table:g.table,game:g,knockout:s.knockout};
    if(editable){const control=ChessManagerRound.resultControl(document,g,{knockout:s.knockout,onChange:()=>v.filter?.(),onSave:value=>{if(g.result&&!confirm('Corrigir o resultado já registrado?'))return;next.edit({type:'result',round:s.round,game:g.game,board:g.board,result:value,confirm:!!g.result,gameRevision:g.gameRevision});}});box.append(control.row);}
    if(edit&&s.kind==='individual'&&s.state==='active'&&s.settings&&!s.reviewed){
-    const ready=()=>{if(hasResultDraft(node)){msg($('status'),'Salve ou descarte as seleções antes de modificar a mesa.',true);return false;}return true;};
+    const ready=()=>{if(hasResultDraft(node)){msg($('message')||$('status'),'Salve ou descarte as seleções antes de modificar a mesa.',true);return false;}return true;};
     ChessManagerRound.boardActions(box,g,{canClear:true,canSwap:s.settings.format==='swiss',canBye:s.settings.format==='swiss'&&!!raw,clear:()=>{if(ready()&&confirm('Apagar o resultado desta mesa?'))next.edit({type:'clearResult',round:s.round,game:g.game,confirm:true});},swap:()=>{if(ready()&&confirm('Inverter cores desta mesa? Confira o equilíbrio.'))next.edit({type:'swapColors',round:s.round,game:g.game});},bye:()=>{if(!ready())return;const ed=editor('Pontos da folga — '+g.white,'Salvar',(f,d)=>{next.edit({type:'editBye',round:s.round,game:g.game,points:Number(f.get('points'))});d.close();});ChessManagerRound.mountBye(ed.content,raw.byePoints);ed.show();}});
    }
    if(advance)for(const c of g.advanceChoices||[])box.append(btn('Avança: '+c.name,()=>{if(g.advance&&!confirm('Corrigir decisão de avanço?'))return;next.edit({type:'advance',round:s.round,game:g.game,advance:c.id,confirm:!!g.advance,gameRevision:g.gameRevision});},true));

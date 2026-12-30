@@ -41,7 +41,7 @@ function resultControl(doc,g,{knockout=false,value=g.result||'',onChange=()=>{},
  select.value=value;select.dataset.saved=g.result||'';
  const save=button(doc,'Salvar',()=>{if(!save.disabled)onSave(select.value);},'primary');
  function refresh(){const dirty=select.value!==select.dataset.saved;hint.textContent=select.dataset.queued?select.dataset.queued+' · Consulte a fila local.':dirty&&select.value?'Seleção ainda não salva.':'';select.disabled=!!select.dataset.queued;save.disabled=!!select.dataset.queued||!select.value||!dirty;}
- select.onpointerdown=onHold;select.onblur=onRelease;select.onchange=()=>{onRelease();onChange(select.value);refresh();};
+ select.onpointerdown=onHold;select.onblur=onRelease;select.onchange=()=>{refresh();onRelease();onChange(select.value);};
  row.append(select,save,hint);refresh();return {row,select,save,hint,refresh};
 }
 function boardActions(parent,g,{canClear=false,canSwap=false,canBye=false,clear,swap,bye}={}){
