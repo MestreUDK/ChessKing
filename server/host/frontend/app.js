@@ -5,6 +5,11 @@ const status=(s,e=false)=>msg($('message'),s,e);
 const workspace=setupWorkspace({initial:'sessions',detail:$('detail'),detailTabs:['players','rounds','standings','settings','exports','collab','members','incidents','journal']});
 const VIEW_KEY='chessking-manager-view-v1',PREF_KEY='chessking-interface-v1';
 let restoredView=null;try{restoredView=JSON.parse(sessionStorage.getItem(VIEW_KEY)||localStorage.getItem(VIEW_KEY)||'null');}catch{}
+const requestedTournament=ChessCatalog.requested(location.search);let requestedNew=new URLSearchParams(location.search).get('ckNew')==='1';
+if(requestedTournament&&ChessCatalog.uuid.test(requestedTournament.id))restoredView={id:requestedTournament.id,tab:'players'};
+if(requestedNew)restoredView=null;
+if(requestedTournament||requestedNew)history.replaceState(null,'',location.pathname);
+
 function rememberView(){try{const value=JSON.stringify({id:selected,tab:workspace.active()});sessionStorage.setItem(VIEW_KEY,value);localStorage.setItem(VIEW_KEY,value);}catch{}}
 let preferences=ChessInterface.normalize(null);try{preferences=ChessInterface.normalize(JSON.parse(localStorage.getItem(PREF_KEY)));}catch{}
 const optionalTabs={registry:'registry',meetings:'events',incidents:'arbitration',journal:'arbitration'};
@@ -221,7 +226,7 @@ function networkHint(){
  if(config?.mobile)return "Modo Local: dados no SQLite. Use Rede e ferramentas no Android para ativar a colaboração LAN.";
  return config.lanEnabled ? 'Nenhum endereço de rede local disponível. Verifique a conexão e recarregue o painel.' : 'Modo individual: o torneio está disponível sem internet. No Desktop, use ChessKing → Ativar rede local para colaborar; no servidor avulso, reinicie no modo 2.';
 }
-function initialize(){return run(async()=>{config=await api('/config');document.body.dataset.network=config.lanEnabled?'lan':'local';$('network-pill').textContent=config.lanEnabled?'Host · Rede local':'Dados locais · Offline';$('network').textContent=config.lan.length?'Rede local habilitada: '+config.lan.join(' · ')+' (convites individuais e visualização). HTTP sem criptografia.':networkHint();await refresh();queueReady=true;refreshCreationNotice();commands.refresh();sync.start();});}initialize();
+function initialize(){return run(async()=>{config=await api('/config');document.body.dataset.network=config.lanEnabled?'lan':'local';$('network-pill').textContent=config.lanEnabled?'Host · Rede local':'Dados locais · Offline';$('network').textContent=config.lan.length?'Rede local habilitada: '+config.lan.join(' · ')+' (convites individuais e visualização). HTTP sem criptografia.':networkHint();await refresh();queueReady=true;refreshCreationNotice();commands.refresh();sync.start();if(requestedNew){requestedNew=false;setTimeout(()=>openCreation(),0);}});}initialize();
 
 // Audit browsing uses a server-side cursor so older records stay accessible.
 let auditUI=null;
