@@ -58,7 +58,7 @@ function menu(){
  Menu.setApplicationMenu(Menu.buildFromTemplate([
   {label:'ChessKing',submenu:[
    {label:'Gerenciador de torneios (offline e rede)',enabled:!busy,accelerator:'Ctrl+1',click:safe(()=>openScreen('host'))},
-   {label:'ChessKing Live (internet)',enabled:!busy,accelerator:'Ctrl+3',click:safe(()=>openScreen('live'))},
+   {label:'Central de torneios (Local / Live)',enabled:!busy,accelerator:'Ctrl+3',click:safe(()=>openScreen('live'))},
    {label:'Local clássico — dados antigos',enabled:!busy,accelerator:'Ctrl+2',click:safe(()=>openScreen('local'))},
    {type:'separator'},
    {label:lan?'Desativar rede local':'Ativar rede local…',enabled:!busy,click:safe(()=>{if(!transition){transition=changeNetwork(!lan).finally(()=>{transition=null;});}return transition;})},
