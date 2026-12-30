@@ -1,5 +1,7 @@
 # ChessKing 3.9.2 — Central de torneios e configuração pública
 
+> A v3.9.3 torna a Central a entrada do aplicativo e junta os registros em uma lista. Consulte [gerenciador único](GERENCIADOR-UNICO-v3.9.3.md).
+
 ## Vínculo automático nos executáveis
 
 No GitHub, abra Settings → Secrets and variables → Actions → Variables.
