@@ -35,6 +35,11 @@ jobs:
             throw 'Versão inválida em package.json.'
           }
           "version=$version" >> $env:GITHUB_OUTPUT
+      - name: Incorporar configuração pública do ChessKing Live
+        env:
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: node scripts/configure-live.cjs
       - name: Testes integrados
         timeout-minutes: 12
         run: npm test

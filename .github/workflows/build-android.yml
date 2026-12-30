@@ -15,7 +15,22 @@ on:
 permissions:
   contents: read
 jobs:
+  live-config:
+    if: inputs.incluir_host
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.x'
+      - name: Verificar projeto público antes de compilar o runtime
+        env:
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: node scripts/configure-live.cjs
   runtime:
+    needs: live-config
     if: inputs.incluir_host
     runs-on: ubuntu-24.04
     timeout-minutes: 240
@@ -122,6 +137,12 @@ jobs:
           test -x "$sdk/build-tools/35.0.0/apksigner"
           test -x "$sdk/build-tools/35.0.0/aapt"
           printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$sdk" "$sdk" >> "$GITHUB_ENV"
+      - name: Incorporar configuração pública do ChessKing Live
+        if: inputs.incluir_host
+        env:
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: node scripts/configure-live.cjs
       - name: Testes compartilhados
         run: npm test
         timeout-minutes: 12
