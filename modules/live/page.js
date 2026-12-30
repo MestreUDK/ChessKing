@@ -26,11 +26,17 @@ function restorePending(){pending=queue?.list()[0]||null;nextRetry=0;}
 const configKey='chessking-live-config-v1';
 function notice(msg='',warn=false){$('status').textContent=msg;$('status').hidden=!msg;$('status').classList.toggle('warn',warn);}
 function update(){
- const user=api?.user();if(!user||user.is_anonymous){$('registry-panel').hidden=true;$('registry-panel').replaceChildren();} $('change-project').hidden=!api||!!user;$('setup').hidden=!!api;$('auth').hidden=!api||!!user;$('catalog').hidden=!user;$('refresh').hidden=!user;$('logout').hidden=!user;$('new').hidden=!user||user.is_anonymous;$('catalog-tools').hidden=!user||user.is_anonymous;
+ const user=api?.user();if(!user||user.is_anonymous){$('registry-panel').hidden=true;$('registry-panel').replaceChildren();} $('paste-invite').hidden=!!user&&!user.is_anonymous;$('change-project').hidden=!api||!!user;$('setup').hidden=!!api;$('auth').hidden=!api||!!user;$('catalog').hidden=!user;$('refresh').hidden=!user;$('logout').hidden=!user;$('new').hidden=!user||user.is_anonymous;$('catalog-tools').hidden=!user||user.is_anonymous;
  $('tournament').hidden=!current;$('back-catalog').hidden=!current;$('logout').textContent=user?.is_anonymous?'Desconectar árbitro':'Sair';$('connection').textContent=user?(user.is_anonymous?'Árbitro conectado · internet':'Organizador conectado · internet'):api?'Projeto: '+cfg.url+' · entre para continuar':'Conecte seu projeto Supabase.';
 }
 async function run(fn){if(busy)return;busy=true;try{await fn();}catch(e){notice(e.message||'Falha no Live.',true);}finally{busy=false;update();}}
 function openConfig(c){cfg=ChessLive.config(c.url,c.key);api=ChessLive.client(cfg,sessionStorage,fetch,{guestStorage:localStorage,locks:navigator.locks});try{localStorage.setItem(configKey,JSON.stringify(cfg));}catch{}}
+const native=ChessLivePlatform.native(location);
+const exitReady=()=>!busy&&!pending&&!drafts.size&&Date.now()>=selectHold&&!editing();
+globalThis.chesskingLiveReady=exitReady;
+if(native){$('return-local').href='/';$('return-local').onclick=e=>{if(!exitReady()){e.preventDefault();notice('Salve ou descarte as seleções e resolva a fila antes de voltar ao Gerenciador.',true);}};}
+async function copyText(value,message){try{await navigator.clipboard.writeText(value);notice(message);}catch{prompt('Copie o texto abaixo manualmente:',value);}}
+$('paste-invite').onclick=()=>run(async()=>{const raw=prompt('Cole o link completo de convite ChessKing Live:');if(!raw)return;if(pending||drafts.size||selection)throw Error('Volte ao catálogo e resolva as operações antes de trocar de convite.');const q=ChessLivePlatform.invite(raw),c=ChessLive.config(q.url,q.key);if(api?.user()&&(cfg.url!==c.url||cfg.key!==c.key))throw Error('Desconecte a identidade atual antes de trocar de projeto.');if(!api?.user())openConfig(c);await join(q.token);});
 let invitation=null;
 const invitationKey='chessking-live-invitation-v1';
 function keepInvite(c,token){try{sessionStorage.setItem(invitationKey,JSON.stringify({url:c.url,key:c.key,token}));}catch{}}
@@ -275,9 +281,9 @@ function render(){
    const bar=node('div',undefined,'live-actions'),editBox=node('div');bar.append(button('Editar privilégios',()=>{editBox.replaceChildren();const ed=ChessLiveArbitration.permissions(node,current.kind,i);editBox.append(ed.box,button('Salvar privilégios',async()=>{await api.api('invites',{id:scope.id,mode:'edit',inviteId:i.id,version:i.version,...ed.read()});await refreshInvites();notice('Privilégios atualizados.');},'primary'),button('Cancelar',()=>editBox.replaceChildren()));}),button('Revogar',async()=>{if(confirm('Revogar este acesso?')){await api.api('invites',{id:scope.id,mode:'revoke',inviteId:i.id});await refreshInvites();}}));row.append(bar,editBox);
   }listBox.append(row);
  }}
- f.onsubmit=e=>{e.preventDefault();run(async()=>{const x=await api.api('invites',{id:scope.id,mode:'create',name:n.value,...editor.read(),base:new URL('live.html',location.href).href});if(selection!==scope||tab!=='invites')return;
+ f.onsubmit=e=>{e.preventDefault();run(async()=>{const x=await api.api('invites',{id:scope.id,mode:'create',name:n.value,...editor.read(),base:ChessLivePlatform.shareBase(location,'live.html')});if(selection!==scope||tab!=='invites')return;
   const field=node('input',undefined,'live-invite'),code=node('input',undefined,'live-invite');field.type=code.type='password';field.readOnly=code.readOnly=true;field.value=x.link;code.value=x.code;field.setAttribute('aria-label','Link de convite');code.setAttribute('aria-label','Código curto');const qr=ChessLiveArbitration.qr(node,x.matrix);
-  out.replaceChildren(node('p','Guarde agora: link e código não são recuperáveis. O destinatário que usar apenas o código deve estar configurado no mesmo projeto Supabase.'),node('label','Link de convite'),field,node('label','Código CK (15 minutos)'),code,button('Mostrar / ocultar',()=>{const show=field.type==='password';field.type=code.type=show?'text':'password';qr.hidden=!show;}),button('Copiar link',async()=>{await navigator.clipboard.writeText(field.value);notice('Convite copiado.');}),button('Copiar código',async()=>{await navigator.clipboard.writeText(code.value);notice('Código copiado.');}),qr);n.value='';await refreshInvites();
+  out.replaceChildren(node('p','Guarde agora: link e código não são recuperáveis. O destinatário que usar apenas o código deve estar configurado no mesmo projeto Supabase.'),node('label','Link de convite'),field,node('label','Código CK (15 minutos)'),code,button('Mostrar / ocultar',()=>{const show=field.type==='password';field.type=code.type=show?'text':'password';qr.hidden=!show;}),button('Copiar link',async()=>{await copyText(field.value,'Convite copiado.');}),button('Copiar código',async()=>{await copyText(code.value,'Código copiado.');}),qr);n.value='';await refreshInvites();
  });};v.append(button('Atualizar convites',refreshInvites));refreshInvites().catch(e=>notice(e.message,true));
  }else if(tab==='data'&&admin){
   v.append(node('h2','Dados e backups'),node('p','Exporte a competição confirmada em JSON para recuperar no Local, Host ou Live. Convites, senhas e permissões não fazem parte do arquivo.','muted'));
@@ -307,13 +313,13 @@ function render(){
  async function status(){const x=await api.api('display-manage',{...scope,mode:'status'});if(selection!==scope||tab!=='display')return;state.textContent=x.enabled?'Compartilhamento ativo até '+new Date(x.expiresAt).toLocaleString('pt-BR'):'Compartilhamento desativado';}
  const create=button('Gerar link e QR Code',async()=>{
   if(!confirm('Publicar nomes e resultados por link? Um novo link invalida o anterior.'))return;
-  const base=new URL('live-display.html',location.href).href;
+  const base=ChessLivePlatform.shareBase(location,'live-display.html');
   const x=await api.api('display-manage',{...scope,mode:'create',base});if(selection!==scope||tab!=='display')return;
   const field=node('input',undefined,'live-invite');field.type='password';field.readOnly=true;field.value=x.link;field.setAttribute('aria-label','Link do Display');
   const qr=node('canvas',undefined,'display-qr');const n=x.matrix.length,scale=Math.max(3,Math.floor(320/(n+8)));qr.width=qr.height=(n+8)*scale;qr.hidden=true;qr.setAttribute('aria-label','QR Code do Display');
   const ctx=qr.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,qr.width,qr.height);ctx.fillStyle='#000';x.matrix.forEach((row,y)=>[...row].forEach((bit,col)=>{if(bit==='1')ctx.fillRect((col+4)*scale,(y+4)*scale,scale,scale);}));
-  const anchor=node('a','Abrir Display','button');anchor.href=x.link;anchor.target='_blank';anchor.rel='noopener noreferrer';
-  const buttons=node('div',undefined,'live-actions');buttons.append(button('Mostrar / ocultar link e QR',()=>{const show=field.type==='password';field.type=show?'text':'password';qr.hidden=!show;}),button('Copiar link',async()=>{await navigator.clipboard.writeText(x.link);notice('Link do Display copiado.');}),anchor);
+  const anchor=node('a','Abrir Display','button');anchor.href=native?'live-display.html'+new URL(x.link).hash:x.link;if(native){anchor.onclick=e=>{if(!exitReady()){e.preventDefault();notice('Resolva a fila antes de abrir o Display.',true);}};}else anchor.target='_blank';anchor.rel='noopener noreferrer';
+  const buttons=node('div',undefined,'live-actions');buttons.append(button('Mostrar / ocultar link e QR',()=>{const show=field.type==='password';field.type=show?'text':'password';qr.hidden=!show;}),button('Copiar link',async()=>{await copyText(x.link,'Link do Display copiado.');}),anchor);
   out.replaceChildren(node('p','Guarde o link agora. Ele não será recuperável depois de sair desta aba.','muted'),field,buttons,qr);await status();
  },'primary');
  actions.append(create,button('Revogar link',async()=>{if(confirm('Revogar o Display para todos os espectadores?')){await api.api('display-manage',{...scope,mode:'revoke'});out.replaceChildren();await status();notice('Compartilhamento revogado.');}}));

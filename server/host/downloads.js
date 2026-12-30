@@ -3,7 +3,7 @@
 // No filesystem paths, no execution, no session mutation. Tickets expire; a native consumer may invalidate them immediately.
 const {randomBytes}=require('node:crypto');
 const MAX_BYTES=8*1024*1024,MAX_BODY=MAX_BYTES*4/3+4096,TTL=60000,MAX_FILES=4;
-const TYPES={csv:'text/csv',html:'text/html',svg:'image/svg+xml',png:'image/png',trf:'text/plain'};
+const TYPES={csv:'text/csv',html:'text/html',svg:'image/svg+xml',png:'image/png',trf:'text/plain',txt:'text/plain',json:'application/json'};
 function createDownloads(now=Date.now){
  const map=new Map();let bytes=0;
  function remove(key){const item=map.get(key);if(item){map.delete(key);clearTimeout(item.timer);bytes-=item.data.length;}}

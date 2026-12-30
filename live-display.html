@@ -2,9 +2,9 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://*.supabase.co; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <link rel="icon" href="assets/icons/icon.svg"><link rel="stylesheet" href="assets/css/style.css"><link rel="stylesheet" href="assets/css/live.css"><title>ChessKing Display · Online</title></head>
-<body><header><div class="brand"><span class="mark">♞</span><div><strong>ChessKing</strong><small>DISPLAY · ONLINE</small></div></div><div class="header-actions"><button id="theme" aria-label="Alternar tema">◐</button><button id="fullscreen">Tela cheia</button></div></header>
+<body><header><div class="brand"><span class="mark">♞</span><div><strong>ChessKing</strong><small>DISPLAY · ONLINE</small></div></div><div class="header-actions"><a id="display-back" href="live.html" hidden>Voltar ao Live</a><button id="theme" aria-label="Alternar tema">◐</button><button id="fullscreen">Tela cheia</button></div></header>
 <main><div class="top"><div><p class="eyebrow">ACOMPANHAMENTO DE TORNEIO</p><h1 id="title">ChessKing Display</h1><p id="subtitle" class="muted"></p></div><button id="refresh">Atualizar</button></div>
 <p id="status" class="notice" role="status" aria-live="polite">Conectando…</p>
 <div id="content" hidden><div id="metrics" class="metrics"></div><nav id="tabs"><button id="rounds">Mesas</button><button id="rank">Classificação</button><button id="auto" aria-pressed="false">Alternar automaticamente</button></nav><section id="view" class="panel"></section></div>
 <footer>ChessKing · Prof.º Vinícius de Moraes © 2026</footer></main>
-<script src="modules/live/client.js"></script><script src="modules/live/display-page.js"></script></body></html>
+<script src="modules/live/client.js"></script><script src="modules/live/platform.js"></script><script src="modules/live/display-page.js"></script></body></html>

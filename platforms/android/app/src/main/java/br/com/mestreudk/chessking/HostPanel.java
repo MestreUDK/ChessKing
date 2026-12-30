@@ -45,6 +45,7 @@ final class HostPanel {
     private final Handler handler=new Handler(Looper.getMainLooper());
     private boolean busy;
     private volatile boolean destroyed;
+    private volatile boolean livePageActive;
     private LinearLayout panel;
     private WebView admin;
     private AlertDialog prompt;
@@ -70,14 +71,15 @@ final class HostPanel {
     private void networkMenu(){
         if(busy){notice("Aguarde a operação em andamento.");return;}
         if(admin==null){start(null);return;}
-        String[] options={activeIp==null?"Ativar Host na rede":"Desativar rede (continuar Local)","Conectar a outro Host","Imprimir / salvar PDF","Recarregar painel","Voltar ao início","Dados antigos"};
+        String[] options={activeIp==null?"Ativar Host na rede":"Desativar rede (continuar Local)","Conectar a outro Host","Imprimir / salvar PDF","Recarregar painel","Voltar ao início","Dados antigos","ChessKing Live (internet)"};
         prompt=new AlertDialog.Builder(activity).setTitle("Rede e ferramentas").setItems(options,(d,i)->{
             if(i==0){if(activeIp==null)chooseNetwork();else confirmChange(null);}
-            else if(i==1)activity.openRemoteHost();
+            else if(i==1)ready(activity::openRemoteHost);
             else if(i==2&&admin!=null&&page(admin.getUrl()))activity.printHost(admin);
             else if(i==4){if(admin!=null&&!MobileHostRuntime.ORIGIN.concat("/").equals(admin.getUrl()))ready(()->admin.loadUrl(MobileHostRuntime.ORIGIN+"/"));}
             else if(i==5)legacyMenu();
-            else if(i==3)new AlertDialog.Builder(activity).setTitle("Recarregar painel?").setMessage("Seleções ainda não salvas podem ser descartadas. As operações confirmadas permanecem no banco.").setNegativeButton("Cancelar",null).setPositiveButton("Recarregar",(dialog,w)->{if(!busy&&admin!=null)admin.loadUrl(MobileHostRuntime.ORIGIN+"/");}).show();
+            else if(i==6)ready(()->admin.loadUrl(MobileHostRuntime.ORIGIN+"/live/live.html"));
+            else if(i==3)new AlertDialog.Builder(activity).setTitle("Recarregar painel?").setMessage("Seleções ainda não salvas podem ser descartadas. As operações confirmadas permanecem no banco.").setNegativeButton("Cancelar",null).setPositiveButton("Recarregar",(dialog,w)->{if(!busy&&admin!=null)ready(()->admin.reload());}).show();
         }).setNegativeButton("Cancelar",null).create();prompt.show();
     }
     private void chooseNetwork(){
@@ -87,7 +89,7 @@ final class HostPanel {
     }
     private void ready(Runnable action){
         if(busy||admin==null){notice("Aguarde o Gerenciador ficar disponível.");return;}
-        admin.evaluateJavascript("location.pathname === '/' ? (typeof chesskingNetworkReady==='function' && chesskingNetworkReady()) : !document.querySelector('dialog[open]')",value->{
+        admin.evaluateJavascript("location.pathname === '/' ? (typeof chesskingNetworkReady==='function' && chesskingNetworkReady()) : location.pathname==='/live/live.html' ? (typeof chesskingLiveReady==='function' && chesskingLiveReady()) : !document.querySelector('dialog[open]')",value->{
             if(!destroyed&&"true".equals(value)&&!busy)action.run();
             else if(!destroyed)notice("Feche formulários, salve os resultados e confira a fila antes de continuar.");
         });
@@ -159,7 +161,19 @@ final class HostPanel {
     static boolean page(String raw){
         if(!origin(raw))return false;
         String path=Uri.parse(raw).getPath();
-        return "/".equals(path)||"/reports/documents.html".equals(path)||"/reports/statistics.html".equals(path)||"/reports/display.html".equals(path);
+        return livePage(raw)||"/".equals(path)||"/reports/documents.html".equals(path)||"/reports/statistics.html".equals(path)||"/reports/display.html".equals(path);
+    }
+    static boolean livePage(String raw){
+        if(!origin(raw))return false;
+        String p=Uri.parse(raw).getPath();
+        return "/live/live.html".equals(p)||"/live/live-display.html".equals(p)||"/live/documents.html".equals(p)||"/live/statistics.html".equals(p);
+    }
+    static boolean liveNetwork(String raw){
+        try{
+            URI u=new URI(raw);String h=u.getHost(),p=u.getPath();
+            return "https".equals(u.getScheme())&&h!=null&&h.matches("[a-z0-9-]+\\.supabase\\.co")&&u.getPort()==-1&&u.getRawUserInfo()==null&&
+                ("/auth/v1/token".equals(p)||"/auth/v1/signup".equals(p)||"/auth/v1/logout".equals(p)||"/functions/v1/chessking-live".equals(p)||"/rest/v1/ck_live_signal".equals(p));
+        }catch(Exception e){return false;}
     }
     static boolean download(String raw){
         if(!origin(raw))return false;
@@ -179,6 +193,7 @@ final class HostPanel {
             s.setSupportMultipleWindows(false);s.setJavaScriptCanOpenWindowsAutomatically(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setCacheMode(WebSettings.LOAD_NO_CACHE);
             cm.setAcceptThirdPartyCookies(admin,false);
             admin.setWebViewClient(new WebViewClient(){
+                @Override public void onPageStarted(WebView w,String url,android.graphics.Bitmap icon){livePageActive=livePage(url);super.onPageStarted(w,url,icon);}
                 @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){
                     String url=r.getUrl().toString();if(!r.isForMainFrame())return true;
                     if(origin(url)&&"/print".equals(r.getUrl().getPath())){if(!busy&&w==admin&&page(w.getUrl()))activity.printHost(w);return true;}
@@ -187,6 +202,7 @@ final class HostPanel {
                 }
                 @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){
                     if(origin(r.getUrl().toString())&&(!r.isForMainFrame()||page(r.getUrl().toString())||download(r.getUrl().toString())))return null;
+                    if(!r.isForMainFrame()&&livePageActive&&liveNetwork(r.getUrl().toString()))return null;
                     return new WebResourceResponse("text/plain","UTF-8",403,"Forbidden",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
                 }
                 @Override public void onReceivedSslError(WebView w,SslErrorHandler h,SslError e){h.cancel();}
@@ -233,7 +249,7 @@ final class HostPanel {
     }
     void back(){
         if(busy){notice("Aguarde a operação em andamento.");return;}
-        if(admin!=null&&page(admin.getUrl())&&!MobileHostRuntime.ORIGIN.concat("/").equals(admin.getUrl())){admin.loadUrl(MobileHostRuntime.ORIGIN+"/");return;}
+        if(admin!=null&&page(admin.getUrl())&&!MobileHostRuntime.ORIGIN.concat("/").equals(admin.getUrl())){String target=livePage(admin.getUrl())&&!admin.getUrl().startsWith(MobileHostRuntime.ORIGIN+"/live/live.html")?"/live/live.html":"/";ready(()->admin.loadUrl(MobileHostRuntime.ORIGIN+target));return;}
         if(admin==null&&!busy){new AlertDialog.Builder(activity).setTitle("Sair?").setNegativeButton("Cancelar",null).setPositiveButton("Sair",(d,w)->shutdown()).show();return;}
         ready(()->new AlertDialog.Builder(activity).setTitle("Sair do ChessKing?")
             .setMessage("Os dados gravados permanecem no SQLite. Se a rede estiver ativa, os participantes serão desconectados.")
@@ -248,6 +264,7 @@ final class HostPanel {
     }
     WebView managerView(){return admin;}
     private void closeAdmin(){
+        livePageActive=false;
         if(admin!=null){admin.stopLoading();panel.removeView(admin);admin.destroy();admin=null;}
         credential=null;
     }

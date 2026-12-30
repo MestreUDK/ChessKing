@@ -244,7 +244,7 @@ for(const id of ['exports','actions','members','incidents','journal','workspace-
 
 globalThis.chesskingNetworkReady=()=>{if(!queueReady||busy||backupBusy||catalogBusy||commands.inFlight()||draft()||commands.hasPending()||document.querySelector('dialog[open]'))return false;rememberView();return true;};
 setInterval(()=>{if(busy)return;if(!queueReady)initialize();else if(commands.autoNext())sync.refreshNow();},3000);
-document.addEventListener('click',e=>{if(!e.target.closest('a[href="/local/"]'))return;
+document.addEventListener('click',e=>{if(e.target.closest('a[href="/live/live.html"]')){if(!globalThis.chesskingNetworkReady()){e.preventDefault();status('Salve as seleções e confira a fila antes de abrir o Live.',true);}return;}if(!e.target.closest('a[href="/local/"]'))return;
  if(busy){e.preventDefault();status('Aguarde a operação em andamento antes de alternar.',true);return;}
  if(draft()&&!confirm('Há uma seleção de resultado ainda não salva. Deseja sair para o modo Local?'))e.preventDefault();
 });

@@ -1,6 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=String(text);if(cls)e.className=cls;return e;};
+$('display-back').hidden=!ChessLivePlatform.native(location);
 let client,watch,revision=-1,projection=null,timer=null,busy=false,closed=false,view='rounds',auto=null;
 function status(s){$('status').textContent=s;}
 function clear(s){projection=null;revision=-1;$('content').hidden=true;$('title').textContent='ChessKing Display';$('subtitle').textContent='';$('view').replaceChildren();$('metrics').replaceChildren();status(s);}

@@ -11,13 +11,15 @@ const project=path.resolve(__dirname,'../..');
 const localRoots=new Set(['index.html','live.html','live-display.html','display.html','documents.html','statistics.html','manifest.webmanifest','sw.js']);
 const localTypes={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png'};
 const localPolicy="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
+const livePolicy=localPolicy.replace("connect-src 'self'","connect-src 'self' https://*.supabase.co wss://*.supabase.co");
 function serveLocal(res,p,prefix='/local/'){
  const rel=p.slice(prefix.length)||'index.html',type=localTypes[path.extname(rel)];
+ if(prefix==='/live/'&&localRoots.has(rel)&&!['live.html','live-display.html','documents.html','statistics.html'].includes(rel))return false;
  if(prefix==='/reports/'&&localRoots.has(rel)&&!['documents.html','statistics.html','display.html'].includes(rel))return false;
  if(!type||!(localRoots.has(rel)||/^(core|modules|assets)\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+$/.test(rel)))return false;
  const target=path.join(project,rel);
  if(!fs.existsSync(target)||!fs.statSync(target).isFile())return false;
- send(res,200,fs.readFileSync(target),type,{'Content-Security-Policy':localPolicy});return true;
+ send(res,200,fs.readFileSync(target),type,{'Content-Security-Policy':prefix==='/live/'?livePolicy:localPolicy});return true;
 }
 function ips(){
  // Em ambientes restritos, preserve o loopback sem autorizar endereços desconhecidos.
@@ -69,6 +71,8 @@ function createServer(store,{admin=true,lanPort=null,lanAddress=null,adminSecret
   if(method==='GET'&&p==='/arbiter'&&!admin)return file(res,'arbiter.html','text/html; charset=utf-8');
   if(method==='GET'&&admin&&p==='/local')return send(res,302,'','text/plain',{Location:'/local/'});
   if(method==='GET'&&admin&&p.startsWith('/local/')&&serveLocal(res,p))return;
+  if(method==='GET'&&admin&&p==='/live/')return send(res,302,'','text/plain',{Location:'/live/live.html'});
+  if(method==='GET'&&admin&&p.startsWith('/live/')&&serveLocal(res,p,'/live/'))return;
   if(method==='GET'&&admin&&p==='/reports/index.html')return send(res,302,'','text/plain',{Location:'/'});
   if(method==='GET'&&admin&&p.startsWith('/reports/')&&serveLocal(res,p,'/reports/'))return;
   if(method==='GET'&&admin&&p==='/host-core/engine.js')return send(res,200,fs.readFileSync(path.join(project,'core/engine.js')),'text/javascript; charset=utf-8');

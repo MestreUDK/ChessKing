@@ -1,7 +1,7 @@
 'use strict';
-const {app,BrowserWindow,Menu,dialog,session,shell}=require('electron');
+const {app,BrowserWindow,Menu,dialog,session,shell,webContents}=require('electron');
 const fs=require('node:fs'),path=require('node:path');
-const {ORIGIN,isPage,isResource,isDownload,options}=require('./policy.cjs');
+const {ORIGIN,isPage,isResource,isDownload,isLivePage,options}=require('./policy.cjs');
 const {startServer}=require('./child.cjs');
 const {resolveStorage}=require('./storage.cjs');
 const smoke=process.argv.includes('--desktop-smoke');
@@ -27,7 +27,7 @@ function configureSession(){
  const s=session.defaultSession;
  s.setPermissionRequestHandler((wc,permission,callback,details)=>callback(permission==='clipboard-sanitized-write'&&isPage(details.requestingUrl||wc?.getURL())));
  s.setPermissionCheckHandler((wc,permission,origin)=>permission==='clipboard-sanitized-write'&&origin===ORIGIN&&isPage(wc?.getURL()));
- s.webRequest.onBeforeRequest((details,callback)=>callback({cancel:!isResource(details.url)}));
+ s.webRequest.onBeforeRequest((details,callback)=>{let source;try{source=(details.webContents||(details.webContentsId?webContents.fromId(details.webContentsId):null))?.getURL();}catch{}callback({cancel:!isResource(details.url,source)});});
  s.on('will-download',(event,item)=>{
   if(!isResource(item.getURL())){event.preventDefault();return;}
   // Retain Chromium's Save dialog; don't automatically overwrite existing files.
@@ -35,9 +35,17 @@ function configureSession(){
   item.setSaveDialogOptions({title:'Salvar arquivo — ChessKing',defaultPath:path.join(app.getPath('downloads'),path.basename(item.getFilename()))});
  });
 }
+async function readyToSwitch(){
+ if(!main||main.isDestroyed())return false;
+ const url=main.webContents.getURL();
+ if(isLivePage(url)&&new URL(url).pathname.endsWith('/live.html'))return main.webContents.executeJavaScript("typeof chesskingLiveReady==='function' && chesskingLiveReady()");
+ if(url===ORIGIN+'/')return main.webContents.executeJavaScript("typeof chesskingNetworkReady==='function' && chesskingNetworkReady()");
+ return main.webContents.executeJavaScript("!document.querySelector('dialog[open]')");
+}
 async function openScreen(which){
  if(busy||quitting||!main||main.isDestroyed())return;
- await main.loadURL(ORIGIN+(which==='local'?'/local/':'/'));focus();
+ if(!smoke&&!(await readyToSwitch())){showError('Salve os resultados, feche formulários e resolva a fila antes de alternar.');return;}
+ await main.loadURL(ORIGIN+(which==='local'?'/local/':which==='live'?'/live/live.html':'/'));focus();
 }
 async function pdf(){
  const w=BrowserWindow.getFocusedWindow();if(!w||!isPage(w.webContents.getURL())||busy)return;
@@ -50,6 +58,7 @@ function menu(){
  Menu.setApplicationMenu(Menu.buildFromTemplate([
   {label:'ChessKing',submenu:[
    {label:'Gerenciador de torneios (offline e rede)',enabled:!busy,accelerator:'Ctrl+1',click:safe(()=>openScreen('host'))},
+   {label:'ChessKing Live (internet)',enabled:!busy,accelerator:'Ctrl+3',click:safe(()=>openScreen('live'))},
    {label:'Local clássico — dados antigos',enabled:!busy,accelerator:'Ctrl+2',click:safe(()=>openScreen('local'))},
    {type:'separator'},
    {label:lan?'Desativar rede local':'Ativar rede local…',enabled:!busy,click:safe(()=>{if(!transition){transition=changeNetwork(!lan).finally(()=>{transition=null;});}return transition;})},
@@ -61,7 +70,7 @@ function menu(){
   {label:'Editar',submenu:[{role:'undo',label:'Desfazer'},{role:'redo',label:'Refazer'},{type:'separator'},{role:'cut',label:'Recortar'},{role:'copy',label:'Copiar'},{role:'paste',label:'Colar'},{role:'selectAll',label:'Selecionar tudo'}]},
   {label:'Visualizar',submenu:[{role:'reload',label:'Recarregar',enabled:!busy},{role:'resetZoom',label:'Tamanho original'},{role:'zoomIn',label:'Aumentar zoom'},{role:'zoomOut',label:'Diminuir zoom'},{role:'togglefullscreen',label:'Tela cheia'}]},
   {label:'Documento',submenu:[{label:'Imprimir…',accelerator:'Ctrl+P',enabled:!busy,click:()=>{const w=BrowserWindow.getFocusedWindow();if(w&&isPage(w.webContents.getURL()))w.webContents.print({},(ok,error)=>{if(!ok&&error!=='Print job canceled')showError(error||'Impressão não concluída.');});}},{label:'Salvar página em PDF…',enabled:!busy,click:safe(pdf)}]},
-  {label:'Ajuda',submenu:[{label:'Sobre o ChessKing',click:()=>dialog.showMessageBox({type:'info',title:'Sobre',message:'ChessKing '+version,detail:(storage.installed?'Edição instalada':'Edição portátil')+' • Desktop Windows • Local e Host\nProf.º Vinícius de Moraes\nO modo Live ainda não está disponível.'})}]}
+  {label:'Ajuda',submenu:[{label:'Sobre o ChessKing',click:()=>dialog.showMessageBox({type:'info',title:'Sobre',message:'ChessKing '+version,detail:(storage.installed?'Edição instalada':'Edição portátil')+' • Desktop Windows • Local, Host e Live experimental\nProf.º Vinícius de Moraes'})}]}
  ]));
 }
 async function launch(enabled){
@@ -75,7 +84,7 @@ async function launch(enabled){
 }
 async function changeNetwork(enabled,confirmed=false){
  if(busy||quitting||enabled===lan)return;
- const ready=async()=>new URL(main.webContents.getURL()).pathname!=='/'?await main.webContents.executeJavaScript("!document.querySelector('dialog[open]')"):await main.webContents.executeJavaScript("typeof chesskingNetworkReady==='function' && chesskingNetworkReady()");
+ const ready=readyToSwitch;
  if(!confirmed&&!(await ready())){showError('Salve as seleções, feche os formulários e confira a fila antes de alterar a rede.');return;}
  if(!confirmed){const {response}=await dialog.showMessageBox(main,{type:'warning',title:'Rede local ChessKing',buttons:['Cancelar',enabled?'Ativar rede':'Desativar rede'],defaultId:0,cancelId:0,message:enabled?'Ativar colaboração na rede privada?':'Encerrar o acesso pela rede?',detail:'O torneio e a base SQLite permanecem os mesmos. Avise os árbitros antes de continuar. O servidor será reiniciado; convites e dados persistem. Use somente redes privadas confiáveis. O HTTP não é criptografado. Não encaminhe portas para a internet.'});if(response!==1)return;}
  if(!confirmed&&!(await ready())){showError('Uma edição começou. Termine a operação antes de alterar a rede.');return;}
@@ -112,6 +121,9 @@ async function runSmoke(){
  await main.webContents.executeJavaScript("localStorage.setItem('desktop-smoke','ok')");
  await openScreen('host');
  check('Painel Host',await main.webContents.executeJavaScript("!!document.querySelector('#new-tournament')"));
+ await openScreen('live');
+ check('Live integrado',await main.webContents.executeJavaScript("!!document.querySelector('#config-form') && typeof ChessLivePlatform!=='undefined' && typeof require==='undefined'"));
+ await openScreen('host');
  const downloaded=new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Download não concluído')),12000);session.defaultSession.once('will-download',(_e,item)=>{item.once('done',(_ev,state)=>{clearTimeout(timer);state==='completed'?resolve():reject(Error('Download '+state));});});});
  await main.webContents.executeJavaScript("const a=document.createElement('a');a.href='/api/v1/catalog/backup';a.click();true",true);
  await downloaded;

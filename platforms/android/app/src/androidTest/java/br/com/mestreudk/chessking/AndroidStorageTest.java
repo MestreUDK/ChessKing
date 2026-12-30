@@ -76,8 +76,37 @@ public class AndroidStorageTest {
    fail("Gerenciador Local não carregou");
   }
  }
+ @Test public void hostEditionLoadsBundledLiveWithoutNetworkOrBridge() throws Exception {
+  Context c=InstrumentationRegistry.getInstrumentation().getTargetContext();
+  org.junit.Assume.assumeTrue("APK cliente sem runtime",new MobileHostRuntime(c).available());
+  try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
+   boolean opened=false;
+   for(int i=0;i<80;i++){
+    AtomicReference<String> result=new AtomicReference<>();CountDownLatch latch=new CountDownLatch(1);
+    final boolean navigating=opened;
+    scenario.onActivity(a->{WebView w=a.managerView();if(w==null){latch.countDown();return;}
+     w.evaluateJavascript(navigating?"Boolean(document.getElementById('config-form') && window.ChessLivePlatform && typeof ChessKingNative==='undefined')":"Boolean(document.getElementById('open-live') && typeof chesskingNetworkReady==='function' && chesskingNetworkReady())",r->{result.set(r);latch.countDown();});});
+    assertTrue(latch.await(4,TimeUnit.SECONDS));
+    if("true".equals(result.get())){
+     if(opened)return;
+     scenario.onActivity(a->a.managerView().loadUrl(MobileHostRuntime.ORIGIN+"/live/live.html"));opened=true;
+    }
+    Thread.sleep(250);
+   }
+   fail("Live nativo não carregou");
+  }
+ }
  @Test public void organizerNavigationIsRestrictedToLoopback(){
   assertTrue(HostPanel.page("http://127.0.0.1:8080/"));
+  assertTrue(HostPanel.page("http://127.0.0.1:8080/live/live.html"));
+  assertTrue(HostPanel.page("http://127.0.0.1:8080/live/statistics.html?live=1"));
+  assertTrue(HostPanel.liveNetwork("https://example.supabase.co/auth/v1/token?grant_type=password"));
+  assertTrue(HostPanel.liveNetwork("https://example.supabase.co/functions/v1/chessking-live"));
+  assertFalse(HostPanel.liveNetwork("https://example.supabase.co.evil.org/functions/v1/chessking-live"));
+  assertFalse(HostPanel.liveNetwork("https://example.supabase.co:444/auth/v1/token"));
+  assertFalse(HostPanel.liveNetwork("http://example.supabase.co/auth/v1/token"));
+  assertFalse(HostPanel.liveNetwork("https://example.supabase.co/rest/v1/private"));
+  assertFalse(HostPanel.page("https://example.supabase.co/auth/v1/token"));
   assertTrue(HostPanel.page("http://127.0.0.1:8080/reports/documents.html?event=1"));
   assertFalse(HostPanel.page("http://192.168.1.10:8080/"));
   assertFalse(HostPanel.page("http://127.0.0.1:8081/"));

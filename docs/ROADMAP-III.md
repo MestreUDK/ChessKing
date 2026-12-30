@@ -68,7 +68,8 @@ Inventário, divergências, critérios visuais e portão de aceite: [Paridade e 
 | 3.8.0 | Catálogo arquivado reversível, exportação e recuperação por cópia, participantes e equipes — aprovado |
 | 3.8.1 | Ajustes de torneio, folgas, emparceiramento manual, revisão de rodadas, correção e histórico individual/coletivo — aprovado |
 | 3.8.2 | Arbitragem completa: privilégios granulares, seleção coletiva, ocorrências, auditoria, convites e códigos curtos protegidos — aprovado |
-| 3.8.3 | Premiações, documentos, relatórios, TRF, estatísticas, cadastro permanente e multicategorias; arquivamento sem exclusão automática e verificação manual de disponibilidade — implementado; homologação pendente |
+| 3.8.3 | Premiações, documentos, relatórios, TRF, estatísticas, cadastro permanente e multicategorias; arquivamento sem exclusão automática e verificação manual de disponibilidade — aprovado para prosseguir |
+| 3.9.0 | Adaptador Live nativo no Windows e APK Host Android; mesma UI Web, downloads, convites públicos e segurança de navegação; homologação física pendente |
 | 3.9.x | Auditoria de paridade, interface unificada nos três ambientes, adaptador Live para Windows/Android e homologação física |
 | 4.0.0 | Consolidação Web, Windows, Android, Local, Host, Live e Display |
 

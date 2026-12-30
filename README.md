@@ -2,19 +2,25 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 3.8.3 · Live experimental · Android Host experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 3.9.0 · Live experimental · Android Host experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. O modo Local funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. O Host opcional usa Node.js e SQLite na rede local. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
 
 ## Ambientes de trabalho
 
 - **Local:** abra o site ou `index.html`; armazenamento e recursos offline preservados.
-- **Host:** servidor opcional do mesmo repositório, com criação direta de torneios individuais e coletivos, cadastro, eventos, documentos, estatísticas, inscrições e colaboração. Distribuição portátil `ChessKing-v3.8.3-Windows-x64`, com Node.js e SQLite incorporados, acessível pela janela Desktop ou pelo navegador. Crie diretamente no Host ou importe uma competição preparada na Central de Conectividade. Consulte [Guia do Host](docs/HOST.md) e [migração](docs/HOST-INTEGRACAO.md).
-- **Live:** modo experimental na PWA HTTPS, com autenticação do organizador, torneios online, árbitro por convite, Realtime e concorrência protegida por partida. Requer migrações 001 a 006 e Edge Function atualizada; não contém credenciais.
+- **Host:** servidor opcional do mesmo repositório, com criação direta de torneios individuais e coletivos, cadastro, eventos, documentos, estatísticas, inscrições e colaboração. Distribuição portátil `ChessKing-v3.9.0-Windows-x64`, com Node.js e SQLite incorporados, acessível pela janela Desktop ou pelo navegador. Crie diretamente no Host ou importe uma competição preparada na Central de Conectividade. Consulte [Guia do Host](docs/HOST.md) e [migração](docs/HOST-INTEGRACAO.md).
+- **Live:** modo experimental na PWA HTTPS, Desktop e Android Host, com autenticação do organizador, torneios online, árbitro por convite, Realtime e concorrência protegida por partida. Requer migrações 001 a 008 e Edge Function atualizada; não contém credenciais.
 
 A v3.2.1 introduz o contrato de provedores compartilhado, já usado pelo editor Local e pelos painéis Host, árbitro e Display. Veja [protocolo](docs/PROTOCOLO.md).
 
 O modo Simples/Avançado é independente do ambiente de trabalho. A criação direta de torneios individuais e por equipes e os primeiros módulos avançados estão disponíveis. O Desktop e a edição Android Host oferecem o Gerenciador único para operação individual e colaboração; a PWA e a edição Android Cliente permanecem independentes. Não exponha o Host à internet; use rede privada confiável, pois o HTTP da LAN não é criptografado.
+
+## Novidades da v3.9.0 — Live integrado ao Desktop e Android Host
+
+- Botão Live no Gerenciador SQLite, acesso pelo menu nativo e retorno ao Local/Host sem trocar a autoridade dos torneios.
+- Mesma interface web e mesmo protocolo/schema 008; conexão HTTPS e Realtime limitados ao Live, links públicos de convite e Display, importação, exportação e impressão nativas.
+- Sem nova migração SQL ou implantação da Edge Function. Builds Windows e Android somente manuais; homologação física pendente. Consulte [guia de integração](docs/LIVE-NATIVO.md).
 
 ## Novidades da v3.8.3 — relatórios e cadastro permanente Live
 
@@ -458,11 +464,12 @@ As propostas experimentais v2.2.0 e v2.2.1 com integração em nuvem foram desca
 | 3.8.0 | Aprovada | Backups, arquivo, importação por cópia e participantes. |
 | 3.8.1 | Aprovada | Ajustes, rodadas, folgas, histórico e correções. |
 | 3.8.2 | Aprovada | Arbitragem granular, ocorrências, auditoria e convites. |
-| 3.8.3 | Em homologação | Paridade funcional Live e retenção/disponibilidade. |
-| 3.9.x | Planejada | Paridade de interface e integração nativa. |
+| 3.8.3 | Aprovada para prosseguir | Paridade funcional Live e retenção/disponibilidade. |
+| 3.9.0 | Em homologação | Integração nativa Live no Desktop e Android Host. |
+| 3.9.x | Planejada | Auditoria de paridade e consolidação de interface. |
 | 4.0.0 | Planejada | Consolidação do ecossistema. |
 
-**Central de Conectividade:** no Avançado (opcional no Simples), prepare um envio de uma competição individual ou coletiva para o Host. O retorno de um pacote compatível substitui somente a competição original, após conferir identidade, revisão e registro local do envio. Alterações locais conflitantes são recusadas. O registro de envio fica no navegador, fora do backup comum; mantenha um backup JSON v10 separado. O arquivo não é assinado e deve vir de origem confiável. O Host já oferece sessões colaborativas, convites e Display pela LAN no painel próprio. O Core ainda usa transferência manual; o Live está disponível experimentalmente na PWA.
+**Central de Conectividade:** no Avançado (opcional no Simples), prepare um envio de uma competição individual ou coletiva para o Host. O retorno de um pacote compatível substitui somente a competição original, após conferir identidade, revisão e registro local do envio. Alterações locais conflitantes são recusadas. O registro de envio fica no navegador, fora do backup comum; mantenha um backup JSON v10 separado. O arquivo não é assinado e deve vir de origem confiável. O Host já oferece sessões colaborativas, convites e Display pela LAN no painel próprio. O Core ainda usa transferência manual; o Live está disponível experimentalmente na PWA, Desktop e Android Host.
 
 O Core permanece offline e independente. Consulte [ROADMAP-II.md](docs/ROADMAP-II.md), [ROADMAP-III.md](docs/ROADMAP-III.md), [GUIA.md](docs/GUIA.md) e [PROTOCOLO.md](docs/PROTOCOLO.md). O ChessKing é uma ferramenta de organização e arbitragem, não um aplicativo para jogar xadrez; cronômetro integrado não está previsto.
 

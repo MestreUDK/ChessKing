@@ -215,5 +215,6 @@ $('openHost').onclick=()=>{if(location.pathname.startsWith('/local/')&&location.
 $('local-host-hint').hidden=!(location.hostname==='127.0.0.1'&&location.pathname.startsWith('/local/'));
 
 // Live experimental apenas na PWA HTTPS; os shells nativos permanecem no Host.
-$('openLive').hidden=location.protocol!=='https:'||location.pathname.startsWith('/local/')||!!globalThis.ChessKingNative;
-$('openLive').onclick=()=>{if(!$('openLive').hidden)location.href='live.html';};
+const nativeLiveEntry=location.hostname==='127.0.0.1'&&location.pathname.startsWith('/local/');
+$('openLive').hidden=!nativeLiveEntry&&(location.protocol!=='https:'||!!globalThis.ChessKingNative);
+$('openLive').onclick=()=>{if(!$('openLive').hidden)location.href=nativeLiveEntry?'/live/live.html':'live.html';};
