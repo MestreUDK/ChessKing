@@ -12,8 +12,7 @@
  .host-organizer main,.host-organizer section {width:100%!important;max-width:none!important;margin:0!important;padding:0!important;box-shadow:none!important;border:0!important;background:#fff!important}
  .host-organizer header {display:flex!important;border-bottom:1px solid #bbb!important;padding:0 0 8px!important}
  .host-organizer [hidden] {display:none!important}
- .host-organizer #standings tr[hidden] {display:table-row!important}
- .host-organizer #standings tr td button.profile-link,.host-organizer #standings tr td button {display:inline!important;border:0!important;background:transparent!important;color:#000!important;padding:0!important}
+ .host-organizer #standings tr td button.profile-link,.host-organizer #standings tr td button,.host-organizer .manager-report-table td.name button {display:inline!important;border:0!important;background:transparent!important;color:#000!important;padding:0!important}
  .host-organizer #content .game[hidden] {display:block!important}
  .host-organizer .game,.host-organizer .metric {break-inside:avoid;box-shadow:none!important}
  .host-organizer:has(dialog[open]) > :not(dialog[open]) {display:none!important}

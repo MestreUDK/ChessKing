@@ -2,6 +2,7 @@
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('../../core/engine.js'),require('../players/registry.js'),require('../players/categories.js'),require('../teams/teams.js'));else root.ChessStatistics=factory(root.ChessEngine,root.ChessRegistry,root.ChessCategories,root.ChessTeams);})(globalThis,function(E,R,C,T){
 'use strict';
 const key=(...parts)=>JSON.stringify(parts),empty=()=>({played:0,wins:0,draws:0,losses:0,points:0});
+function initialScope(db,id,kind=null){if(!id)return 'all';if(kind!=='team'&&db.events.some(t=>t.id===id))return key('event',id);if(kind!=='individual'&&(db.teamEvents||[]).some(t=>t.id===id))return key('team',id);return 'all';}
 function add(s,n){s.played++;s.points+=n;s[n===1?'wins':n===.5?'draws':'losses']++;}
 const rate=s=>s.played?s.points/s.played*100:null;
 const clamp=n=>Math.max(1,Math.min(4000,Math.round(n)));
@@ -25,4 +26,4 @@ function build(db,scope='all'){
 }
 function headToHead(a,b){const s=empty(),games=a&&b&&a.id!==b.id?a.games.filter(g=>g.opponent===b.id):[];for(const g of games)add(s,g.points);return {...s,games};}
 function opponents(p,model){const map=new Map();for(const g of p.games){if(!map.has(g.opponent))map.set(g.opponent,{id:g.opponent,...empty()});add(map.get(g.opponent),g.points);}const names=new Map(model.players.map(x=>[x.id,x.name]));return [...map.values()].map(x=>({...x,name:names.get(x.id)||'—'})).sort((a,b)=>b.played-a.played||a.name.localeCompare(b.name,'pt-BR'));}
-return {build,key,rate,headToHead,opponents};});
+return {build,key,initialScope,rate,headToHead,opponents};});

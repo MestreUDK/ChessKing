@@ -8,5 +8,6 @@ function metrics(t,kind){
 }
 function cards(m,kind){return [[kind==='team'?'Equipes':'Jogadores ativos',m.participants],['Rodadas concluídas',m.roundLimit===null?String(m.completedRounds):m.completedRounds+'/'+m.roundLimit],['Partidas concluídas',m.completedGames],['Pendentes',m.pending]];}
 function ranking(t,kind){return kind==='team'?T.rankingRows(t):N.rankingRows(t);}
-return {metrics,cards,ranking};
+function publicRanking(projection,kind){return kind==='team'?[['Pos.','Equipe','PC','PT'],...projection.standings.map(p=>[p.position,p.name,p.points,p.boards])]:[['Pos.','Jogador','Pontos'],...projection.standings.map(p=>[p.position,p.name,p.points])];}
+return {metrics,cards,ranking,publicRanking};
 });

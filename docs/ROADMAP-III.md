@@ -77,8 +77,10 @@ Inventário, divergências, critérios visuais e portão de aceite: [Paridade e 
 | 3.9.5 | Segunda fase do editor único: mesas, resultados, ações de mesa e conferência compartilhados, preservando os provedores |
 | 3.9.6 | Terceira fase do editor único: criação, ajustes e equipes compartilhados; próxima fase: classificação e documentos |
 | 3.9.7 | Correção da renderização de rodadas, controles de resultados e filtro de pendências; sem mudança de protocolo |
-| 3.9.8 | Classificação, premiações, tabela cruzada, individual por tabuleiro e quadro visual compartilhados; homologação pendente |
-| 3.9.x | Auditoria de paridade, interface unificada nos três ambientes, adaptador Live para Windows/Android e homologação física |
+| 3.9.8 | Classificação, premiações, tabela cruzada, individual por tabuleiro e quadro visual compartilhados; mantenedor autorizou avançar |
+| 3.9.9 | Auditoria de paridade, cadastro permanente compartilhado, ajustes de navegação e relatórios; homologação pendente |
+| 3.9.10 (proposta) | Eventos multicategorias no Live e paridade residual de metadados; exige avaliar migração aditiva e autorização de conta |
+| 3.9.x | Homologação física e regressões de PWA, Android e Windows; corrigir lacunas documentadas antes da versão oficial |
 | 4.0.0 | Consolidação Web, Windows, Android, Local, Host, Live e Display |
 
 O projeto Supabase está reservado pelo mantenedor. A migração da v3.6.0 está no repositório; deve ser aplicada e homologada antes de expor sessões Live. Consulte [configuração](LIVE-SUPABASE.md). Auth do organizador apenas no Live é uma proposta; árbitros por convite e autenticação técnica sem conta tradicional, espectadores somente leitura. Validar políticas RLS, autorização e regras em funções servidoras; não incorporar chaves privilegiadas ao cliente. Medir limites Free, considerar pausa e monitorar disponibilidade sem prometer impedir pausas. Não expor o Host LAN diretamente à internet.
