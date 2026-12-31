@@ -75,39 +75,9 @@ function hostBackupControls(box){
 function renderData(){const box=$('data-content');box.replaceChildren(el('h2','Dados e relatórios'),el('p','Os relatórios consultam as competições confirmadas no SQLite. Atualize a página de relatório para buscar novos resultados.'),catalogLink('Abrir estatísticas avançadas','/reports/statistics.html'),el('p','Backup de competições, cadastro e eventos, compatível com o modo Local. Não inclui credenciais, histórico de operações nem fila de colaboração.'),el('p',config?.mobile?'Guarde backups JSON fora do aparelho. A exportação não inclui credenciais e auditoria do Host.':'Para recuperação completa do Host, encerre o servidor e copie a pasta data inteira.'));hostBackupControls(box);renderBackupImport(box);if(config?.mobile){box.append(el('p','No Android, use Dados antigos na barra superior para migrar o armazenamento anterior.'));return;}const legacy=el('a','Abrir Local clássico — consultar dados anteriores');legacy.href='/local/';box.append(el('p','O Local clássico mantém seus dados separados. Use a importação acima para migrar para o Gerenciador sem substituir os dados existentes.'),legacy);}
 async function refreshAdvanced(){const tab=workspace.active();try{if(tab==='data'){renderData();return;}if(!['registry','meetings'].includes(tab))return;const c=await loadCatalog();if(workspace.active()!==tab)return;if(tab==='registry')renderRegistry(c);else renderMeetings(c);}catch(e){status(e.message,true);}}
 function setupAdvanced(){for(const id of ['registry','meetings','data'])$('tab-'+id).addEventListener('click',refreshAdvanced);$('workspace-tabs').addEventListener('keydown',()=>setTimeout(refreshAdvanced,0));}
-let awardSession=null,awardFilter='all',awardWinners=false;
-function renderAwards(parent,s,send){
- parent.querySelector('#award-summary')?.remove();const box=el('div');box.id='award-summary';parent.append(box);
- if(awardSession!==s.id){awardSession=s.id;awardFilter='all';awardWinners=false;}
- const groups=s.awardReport??[];if(awardFilter!=='all'&&!groups.some(g=>g.id===awardFilter))awardFilter='all';
- box.append(el('h3','Premiação por grupos'),el('p',(s.finished?'Resultado final':'Prévia — torneio em andamento')+' · '+(s.exclusiveAwards?'Prêmios exclusivos por ordem dos grupos':'Prêmios acumuláveis')),el('p','Jogadores inativos não recebem prêmio. Resolva empates absolutos segundo o regulamento antes da homologação.'));
- if(s.state==='active')box.append(btn('Configurar premiação',()=>awardEditor(s,send),true),btn('Colunas dos relatórios',()=>$('tab-settings').click(),true));
- if(!groups.length){box.append(el('p','Nenhum grupo de premiação configurado.'));return;}
- const filters=el('div',undefined,'row'),pick=selectControl('awardGroup',[['all','Todos os grupos'],...groups.map(g=>[g.id,g.name])],awardFilter),only=inputControl('awardWinners','checkbox'),label=el('label',' Somente premiados'),area=el('div');only.checked=awardWinners;label.prepend(only);filters.append(fieldControl('Grupo',pick),label);box.append(filters,area);
- const cols=s.settings?.reportColumns??[],headers=cols.flatMap(k=>k==='ties'?s.settings.tieOrder.map(x=>ChessEngine.CRITERIA[x].label):[ChessCategories.COLUMNS[k]]),values=p=>cols.flatMap(k=>k==='ties'?p.ties:[p[k]??'—']);
- box.append(btn('Exportar premiação CSV',()=>eventCSV([['Grupo','Posição','Jogador','Pontos','Prêmio',...headers],...groups.filter(g=>pick.value==='all'||g.id===pick.value).flatMap(g=>g.rows.filter(p=>!only.checked||p.award!=null).map(p=>[g.name,p.position,p.name,p.points,p.award??'',...values(p)]))],'ChessKing-Premiacao.csv'),true));
- function draw(){awardFilter=pick.value;awardWinners=only.checked;area.replaceChildren();for(const g of groups.filter(g=>awardFilter==='all'||g.id===awardFilter)){const rows=g.rows.filter(p=>!awardWinners||p.award!=null);area.append(el('h4',g.name),el('p',g.rows.length+' participantes · '+g.rows.filter(p=>p.award!=null).length+' premiados'));if(!rows.length){area.append(el('p','Nenhum participante neste filtro.'));continue;}const grid=table(['Posição no grupo','Jogador','Pontos','Prêmio',...headers],rows.map(p=>[p.position,p.name,p.points,p.award==null?'—':p.award+'º',...values(p)]));grid.querySelectorAll('tbody tr').forEach((tr,i)=>{if(rows[i].award!=null)tr.classList.add('award-winner');});area.append(grid);}}
- pick.onchange=only.onchange=draw;draw();
-}
-function awardEditor(s,send){
- const rows=[];
- const ed=editor('Grupos de premiação','Salvar configuração',(f,d)=>{
-  const groups=Array.from(area.children).map(node=>rows.find(r=>r.node===node)).map(r=>{const type=r.type.value,g={id:r.id,name:r.name.value.trim(),type,top:Number(r.top.value)};if(['category','school','club'].includes(type))g.value=r.value.value.trim();if(type==='age'){g.min=Number(r.min.value);g.max=Number(r.max.value);}ChessCategories.validateGroup(g);return g;});
-  send({type:'awardSettings',groups,exclusive:exclusive.checked});d.close();
- });
- const exclusive=inputControl('exclusive','checkbox');exclusive.checked=s.exclusiveAwards;
- ed.content.append(fieldControl('Uma premiação por jogador (ordem dos grupos)',exclusive));
- const area=el('div');
- function add(g={id:crypto.randomUUID(),name:'',type:'all',top:3}){
-  if(rows.filter(r=>r.node.isConnected).length>=100)return;
-  const node=el('div',undefined,'game'),name=inputControl('name','text',g.name),type=selectControl('type',Object.entries(ChessCategories.TYPES),g.type),top=inputControl('top','number',g.top),value=inputControl('value','text',g.value),min=inputControl('min','number',g.min??0),max=inputControl('max','number',g.max??120);
-  name.required=true;name.maxLength=80;top.min=0;top.max=200;min.min=max.min=0;min.max=max.max=120;value.maxLength=80;
-  const vr=fieldControl('Valor exato do grupo',value),ar=fieldControl('Idade mínima',min),br=fieldControl('Idade máxima',max);
-  function toggle(){vr.hidden=!['category','school','club'].includes(type.value);ar.hidden=br.hidden=type.value!=='age';value.disabled=vr.hidden;min.disabled=max.disabled=ar.hidden;}
-  type.onchange=toggle;toggle();node.append(fieldControl('Nome do grupo',name),fieldControl('Critério',type),fieldControl('Número de premiados',top),vr,ar,br,btn('↑ Subir',()=>{if(node.previousElementSibling)area.insertBefore(node,node.previousElementSibling);},true),btn('↓ Descer',()=>{if(node.nextElementSibling)area.insertBefore(node.nextElementSibling,node);},true),btn('Remover grupo',()=>node.remove(),true));area.append(node);rows.push({node,id:g.id,name,type,top,value,min,max});
- }
- ed.content.append(area,btn('+ Grupo',()=>add(),true));for(const g of s.awards??[])add(g);ed.show();
-}
+function renderAwards(parent,s,send){ChessManagerReports.mountAwards(parent,ChessManagerReports.projectedAwards(s),{key:'host-awards:'+s.id,onConfigure:s.state==='active'?()=>awardEditor(s,send):null,onColumns:s.state==='active'?()=>awardColumnsEditor(s,send):null,onCsv:rows=>eventCSV(rows,'ChessKing-premiacao.csv'),onPrint:()=>printSection(),profile:p=>showPlayerProfile(s,p.id)});}
+function awardEditor(s,send){let read;const ed=editor('Grupos de premiação','Salvar configuração',async(f,d)=>{await send({type:'awardSettings',...read()});d.close();});read=ChessManagerReports.mountAwardEditor(ed.content,{groups:s.awards??[],exclusive:s.exclusiveAwards,players:s.players??[]});ed.show();}
+function awardColumnsEditor(s,send){let read;const ed=editor('Colunas dos relatórios','Salvar',async(f,d)=>{await send({type:'reportSettings',columns:read()});d.close();});read=ChessManagerReports.mountColumns(ed.content,s.settings.reportColumns);ed.show();}
 const BACKUP_PENDING='chessking-host-backup-pending-v1';
 let backupBusy=false;
 function backupPending(){const raw=localStorage.getItem(BACKUP_PENDING);return raw?JSON.parse(raw):null;}

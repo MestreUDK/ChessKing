@@ -127,7 +127,7 @@ function renderSettings(s,send){
   const ed=editor('Metadados de intercâmbio','Salvar',(f,d)=>{const metadata=ChessExchange.metadata(Object.fromEntries(f));send({type:'exchangeSettings',metadata});d.close();});
   for(const [key,label] of [['city','Cidade'],['federation','Federação (BRA)'],['start','Início'],['end','Fim'],['arbiter','Árbitro'],['time','Ritmo']])ed.content.append(fieldControl(label,inputControl(key,['start','end'].includes(key)?'date':'text',q.exchange[key])));ed.show();
  },true),btn('Colunas dos relatórios',()=>{
-  const ed=editor('Colunas dos relatórios','Salvar',(f,d)=>{send({type:'reportSettings',columns:f.getAll('columns')});d.close();});for(const [key,label] of Object.entries(ChessCategories.COLUMNS)){const control=inputControl('columns','checkbox',key);control.checked=q.reportColumns.includes(key);ed.content.append(fieldControl(label,control));}ed.show();
+  awardColumnsEditor(s,send);
  },true));
 }
 function reportLink(s,label){const a=el('a',label,'button');a.href='/reports/display.html?'+(s.kind==='team'?'team':'event')+'='+encodeURIComponent(s.id);a.target='_blank';a.rel='noopener';return a;}

@@ -1,24 +1,6 @@
 /* Live complementary admin UI — shared category, exchange and report engines. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.ChessLiveComplement=api;})(globalThis,function(){
 'use strict';
-function awardRows(t,C,E){const cols=C.columns(t),ties=E.tieOrder(t),headers=cols.flatMap(k=>k==='ties'?ties.map(x=>E.CRITERIA[x].label):[C.COLUMNS[k]]);
- const rows=C.report(t).flatMap(g=>g.rows.map(p=>[g.name,p.position,p.name,p.points,p.award??'',...cols.flatMap(k=>k==='ties'?ties.map(x=>p[x]??''): [k==='status'?(p.active===false?'Inativo':'Ativo'):p[k]??''])]));return [['Grupo','Posição','Jogador','Pontos','Prêmio',...headers],...rows];}
-function mountAwards(v,t,ui){const {node,button,table,send}=ui,C=ChessCategories,E=ChessEngine;
- const make=(type,val)=>{const e=node('input');e.type=type;if(type==='checkbox')e.checked=!!val;else e.value=val??'';return e;};
- const label=(host,name,e)=>{const l=node('label',undefined,'field');l.append(node('span',name),e);host.append(l);return e;};
- const opt=(items,value)=>{const e=node('select');for(const [k,n] of items){const o=node('option',n);o.value=k;e.append(o);}e.value=value;return e;};
- v.append(node('h2','Premiação e categorias'),node('p',E.finished(t)?'Resultado final · confira empates absolutos antes da emissão.':'Prévia provisória · os prêmios podem mudar até a conclusão.','muted'));
- const rows=awardRows(t,C,E);v.append(table(rows[0],rows.slice(1)),button('Exportar premiação CSV',()=>ChessDownload.save(ChessInterface.csv(rows),'ChessKing-premiacao.csv','text/csv')));
- const editor=node('div',undefined,'settings-group'),groups=node('div'),form=node('form');form.onsubmit=e=>e.preventDefault();v.append(editor);editor.append(node('h3','Configurar grupos'),form);const exclusive=label(form,'Uma premiação por jogador (ordem dos grupos)',make('checkbox',t.exclusiveAwards));form.append(groups);
- function group(g={id:crypto.randomUUID(),type:'all',name:'',top:3}){
-  const card=node('div',undefined,'settings-group'),grid=node('div',undefined,'form-grid');card.append(grid);const n=label(grid,'Nome',make('text',g.name));n.maxLength=80;n.required=true;const ty=label(grid,'Tipo',opt(Object.entries(C.TYPES),g.type));const top=label(grid,'Número de prêmios',make('number',g.top));top.min=0;top.max=200;top.required=true;const val=label(grid,'Valor exato',make('text',g.value));val.maxLength=80;const min=label(grid,'Idade mínima',make('number',g.min??0)),max=label(grid,'Idade máxima',make('number',g.max??18));min.min=max.min=0;min.max=max.max=120;
-  function show(){val.disabled=!['school','category','club'].includes(ty.value);min.disabled=max.disabled=ty.value!=='age';val.parentElement.hidden=val.disabled;min.parentElement.hidden=max.parentElement.hidden=min.disabled;}ty.onchange=show;show();
-  card.read=()=>{const x={id:g.id,name:n.value.trim(),type:ty.value,top:Number(top.value)};if(!val.disabled)x.value=val.value.trim();if(!min.disabled){x.min=Number(min.value);x.max=Number(max.value);}C.validateGroup(x);return x;};
-  const actions=node('div',undefined,'live-actions');actions.append(button('Mover para cima',()=>{if(card.previousElementSibling)groups.insertBefore(card,card.previousElementSibling);}),button('Mover para baixo',()=>{if(card.nextElementSibling)groups.insertBefore(card.nextElementSibling,card);}),button('Remover',()=>card.remove()));card.append(actions);groups.append(card);
- }
- for(const g of C.groups(t))group(g);form.append(button('Adicionar grupo',()=>{if(groups.children.length>=100)throw Error('Limite de 100 grupos.');group();}),button('Salvar configuração dos grupos',()=>{if(!form.reportValidity())return;return send({type:'awardSettings',groups:[...groups.children].map(x=>x.read()),exclusive:exclusive.checked});},'primary'));
- const columns=node('div',undefined,'settings-group');columns.append(node('h3','Colunas dos relatórios'));const checks=[];for(const [k,n] of Object.entries(C.COLUMNS)){const e=make('checkbox',C.columns(t).includes(k));label(columns,n,e);checks.push([k,e]);}columns.append(button('Salvar colunas',()=>send({type:'reportSettings',columns:checks.filter(([,e])=>e.checked).map(([k])=>k)}),'primary'));v.append(columns);
-}
 function registryPanel(v,ui){
  const {node,button,api,active}=ui;let rows=[],editing=null;
  const list=node('div'),editor=node('div',undefined,'settings-group'),search=node('input');search.type='search';search.placeholder='Buscar por nome ou clube';search.setAttribute('aria-label','Buscar cadastro');v.replaceChildren(node('h2','Cadastro permanente Live'),node('p','Cadastro privado da conta organizadora. O Elo base é estimado/local, não rating FIDE. Arquivar não altera torneios anteriores.','muted'),editor,search,button('Exportar cadastro JSON',()=>ChessDownload.save(JSON.stringify({format:'ChessKing-Live-registry',version:1,records:rows.map(({version,...p})=>p)},null,2),'ChessKing-cadastro-live.json','application/json')),list);
@@ -27,5 +9,5 @@ function registryPanel(v,ui){
  function draw(){if(!active())return;list.replaceChildren();const q=search.value.toLocaleLowerCase('pt-BR').trim();const visible=rows.filter(p=>(p.name+' '+p.club).toLocaleLowerCase('pt-BR').includes(q));list.append(node('p',visible.length+' cadastro(s) · '+rows.length+' total','muted'));for(const p of visible.slice(0,150)){const row=node('div',undefined,'live-row');row.append(node('span',p.name+' · '+(p.club||'Sem clube')+' · '+(p.baseElo??'Sem Elo')+(p.archived?' · Arquivado':'')),button('Editar',()=>edit(p)),button(p.archived?'Reativar':'Arquivar',async()=>{await api.api('registry',{mode:'save',version:p.version,record:{...p,archived:!p.archived}});if(active()){edit(null);await load();}}));list.append(row);}if(visible.length>150)list.append(node('p','Exibindo 150 registros. Refine a busca.','muted'));}
  async function load(){rows=(await api.api('registry',{mode:'list'})).items;draw();}search.oninput=draw;edit(null);return load();
 }
-return {awardRows,mountAwards,registryPanel};
+return {registryPanel};
 });

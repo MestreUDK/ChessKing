@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),{randomUUID}=require('node:crypto');
-const {service}=require('../../server/live/foundation.cjs'),{createHandler}=require('../../server/live/experimental.cjs'),O=require('../../modules/connectivity/operations.js'),R=require('../../modules/live/reports-source.js'),UI=require('../../modules/live/complement.js');
+const {service}=require('../../server/live/foundation.cjs'),{createHandler}=require('../../server/live/experimental.cjs'),O=require('../../modules/connectivity/operations.js'),R=require('../../modules/live/reports-source.js'),UI=require('../../modules/connectivity/manager-reports.js');
 const actor=randomUUID(),sid=randomUUID(),rid=randomUUID(),guest=randomUUID();
 const settings={name:'Copa Live',format:'swiss',mode:'manual',color:'white',limit:2};
 const cmd=(revision,command)=>({revision,operationId:randomUUID().replaceAll('-',''),command});
@@ -45,5 +45,5 @@ test('reports use owner snapshots only and reject foreign events, enforce bounde
  const d=await R.dataset(api);assert.equal(d.events.length,1);assert.equal(d.events[0].id,sid);
  await assert.rejects(R.dataset(api,guest),/indisponível/);
  await assert.rejects(R.dataset({api:async()=>Array.from({length:51},()=>({id:randomUUID(),role:'admin'}))}),/50 torneios/);
- const rows=UI.awardRows(t,require('../../modules/players/categories.js'),require('../../core/engine.js'));assert.equal(rows[0][0],'Grupo');
+ const rows=UI.awardRows(UI.awardModel(t));assert.equal(rows[0][2],'Grupo');
 });

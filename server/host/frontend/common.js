@@ -113,7 +113,7 @@ const hasResultDraft=node=>Array.from(node.querySelectorAll('select[data-saved]'
 // Queue state is a nonempty dataset value, not merely the presence of an attribute.
 const hasQueuedResult=node=>Array.from(node.querySelectorAll('select[data-saved]')).some(x=>!!x.dataset.queued);
 function discardResultDrafts(node){for(const x of node.querySelectorAll('select[data-saved]')){if(x.dataset.queued)continue;x.value=x.dataset.saved;x.dispatchEvent(new Event('change'));}}
-function renderProjection(node,s,edit,canEdit=()=>true,canAdvance=()=>true,standingsTarget=null){
+function renderProjection(node,s,edit,canEdit=()=>true,canAdvance=()=>true,standingsTarget=null,rankingOptions={}){
  const identity=JSON.stringify([s.id??s.member?.id??'viewer',s.kind]);
  let v=projectionViews.get(node);
  if(!v||v.identity!==identity||!node.contains(v.games)){
@@ -148,7 +148,7 @@ if(standingsTarget){standingsTarget.replaceChildren(el('h2','Classificação'),v
  if(!s.games.length){if(!v.empty){v.empty=el('p','Nenhuma rodada gerada.');v.games.append(v.empty);}}else if(v.empty){v.empty.remove();v.empty=null;}
  if(lost.length){v.warning.hidden=false;v.warning.replaceChildren(...lost.map(text=>el('p',text,'error')),btn('Dispensar aviso',()=>{v.warning.hidden=true;v.warning.replaceChildren();},true));}
  if(v.filter)v.filter();
- if(s.rankDetails&&s.settings){const keys=s.settings.tieOrder;v.standings.replaceChildren(table(['Pos.','Jogador','Turma / clube','Elo','Pontos',...keys.map(k=>ChessEngine.CRITERIA[k].label),...(!keys.includes('wins')?['Vitórias']:[]),'Empates','Derrotas','BYE','Delta Elo',...(s.settings.format==='ko'||s.settings.format==='deko'?['Situação']:[])],s.rankDetails.map(p=>[p.position,p.name,p.club,p.elo,p.points,...p.values,...(!keys.includes('wins')?[p.wins]:[]),p.draws,p.losses,p.byes,p.delta,...(s.settings.format==='ko'||s.settings.format==='deko'?[p.status]:[])])));}else if(s.teamRankDetails)v.standings.replaceChildren(table(['Pos.','Equipe','PC','PT','V','E','D','BH','Folgas'],s.teamRankDetails.map(p=>[p.position,p.name,p.mp,p.bp,p.wins,p.draws,p.losses,p.bh,p.byes])));else v.standings.replaceChildren(table(s.kind==='team'?['Pos.','Equipe','PC','PT']:['Pos.','Jogador','Pontos'],s.standings.map(p=>s.kind==='team'?[p.position,p.name,p.points,p.boards]:[p.position,p.name,p.points])));
+ if((s.rankDetails&&s.settings||s.teamRankDetails)&&typeof ChessManagerReports!=='undefined')ChessManagerReports.mountRanking(v.standings,ChessManagerReports.projectionRanking(s),rankingOptions);else v.standings.replaceChildren(table(s.kind==='team'?['Pos.','Equipe','PC','PT']:['Pos.','Jogador','Pontos'],s.standings.map(p=>s.kind==='team'?[p.position,p.name,p.points,p.boards]:[p.position,p.name,p.points])));
 }
 
 // Shared review presentation; only the authenticated provider callback can mutate a round.

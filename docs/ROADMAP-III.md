@@ -77,7 +77,7 @@ Inventário, divergências, critérios visuais e portão de aceite: [Paridade e 
 | 3.9.5 | Segunda fase do editor único: mesas, resultados, ações de mesa e conferência compartilhados, preservando os provedores |
 | 3.9.6 | Terceira fase do editor único: criação, ajustes e equipes compartilhados; próxima fase: classificação e documentos |
 | 3.9.7 | Correção da renderização de rodadas, controles de resultados e filtro de pendências; sem mudança de protocolo |
-| 3.9.8 (proposta) | Classificação, premiações e relatórios compartilhados; após homologação da correção |
+| 3.9.8 | Classificação, premiações, tabela cruzada, individual por tabuleiro e quadro visual compartilhados; homologação pendente |
 | 3.9.x | Auditoria de paridade, interface unificada nos três ambientes, adaptador Live para Windows/Android e homologação física |
 | 4.0.0 | Consolidação Web, Windows, Android, Local, Host, Live e Display |
 

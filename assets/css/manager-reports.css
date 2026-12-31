@@ -1,0 +1,11 @@
+.manager-report-table{overflow-x:auto;max-width:100%;margin-block:.5rem 1rem}
+.manager-report-table table{width:100%;white-space:nowrap}
+.manager-report-table tr[hidden]{display:none!important}
+.manager-report-table td.name button{white-space:normal;text-align:left;padding:.3rem .5rem}
+.manager-report-filters{display:flex;align-items:center;flex-wrap:wrap;gap:.75rem;margin:.75rem 0}
+.manager-report-filters input[type=search]{flex:1;min-width:12rem;max-width:100%}
+.manager-report-filters label,.manager-report-check{display:flex;align-items:center;gap:.5rem}
+.manager-report-filters input[type=checkbox],.manager-report-check input[type=checkbox]{width:auto;min-width:0}
+.manager-award-editor{margin-block:1rem;padding:1rem;border:1px solid var(--line,#44645a);border-radius:.65rem}
+.manager-award-editor [hidden]{display:none!important}
+@media print{.manager-report-filters,.manager-report-table button{display:none!important}.manager-report-table td.name button{display:inline!important;border:0;padding:0;background:none;color:inherit}.manager-report-table{overflow:visible}}
