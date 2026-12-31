@@ -1,0 +1,30 @@
+begin;
+set local role service_role;
+do $$
+declare a uuid:='00000000-0000-4000-8000-000000000001'; b uuid:='00000000-0000-4000-8000-000000000002'; g uuid:='00000000-0000-4000-8000-000000000003';
+ s uuid:='00000000-0000-4000-8000-000000000100'; t uuid:='00000000-0000-4000-8000-000000000101'; foreign_id uuid:='00000000-0000-4000-8000-000000000102'; m uuid:='00000000-0000-4000-8000-000000000103'; p jsonb; x jsonb;
+begin
+ perform public.ck_live_create(a,s,'individual','{}','{"events":[{"name":"A"}]}');
+ perform public.ck_live_create(a,t,'team','{}','{"teamEvents":[{"name":"B"}]}');
+ perform public.ck_live_create(b,foreign_id,'individual','{}','{"events":[{"name":"C"}]}');
+ p:=jsonb_build_object('name','Festival','refs',jsonb_build_array(jsonb_build_object('id',s,'kind','individual','start',1),jsonb_build_object('id',t,'kind','team','start',20)));
+ x:=public.ck_live_v10_meetings(a,'save',m,null,p);
+ if x->>'version' is distinct from '0' or x->'refs' is distinct from p->'refs' then raise exception 'create failed';end if;
+ if public.ck_live_v10_meetings(a,'save',m,null,p) is distinct from x then raise exception 'replay failed';end if;
+ if public.ck_live_v10_meetings(b,'list') is distinct from '[]'::jsonb then raise exception 'cross tenant leak';end if;
+ begin perform public.ck_live_v10_meetings(g,'list');raise exception 'guest list';exception when insufficient_privilege then null;end;
+ begin perform public.ck_live_v10_meetings(b,'delete',m,0);raise exception 'cross deletion';exception when insufficient_privilege then null;end;
+ begin perform public.ck_live_v10_meetings(a,'save',m,0,jsonb_set(p,'{refs,0,id}',to_jsonb(foreign_id)));raise exception 'foreign link';exception when insufficient_privilege then null;end;
+ begin perform public.ck_live_v10_meetings(a,'save',m,0,jsonb_set(p,'{refs,0,kind}','"team"'));raise exception 'wrong kind';exception when insufficient_privilege then null;end;
+ x:=public.ck_live_v10_meetings(a,'save',m,0,jsonb_set(p,'{refs,1,start}','30'));
+ if x->>'version' is distinct from '1' or x#>>'{refs,1,start}' is distinct from '30' then raise exception 'update failed';end if;
+ begin perform public.ck_live_v10_meetings(a,'save',m,0,p);raise exception 'stale update';exception when serialization_failure then null;end;
+ perform public.ck_live_v6_archive(a,s,true);
+ begin perform public.ck_live_v9_delete(a,s,0);raise exception 'linked tournament deleted';exception when foreign_key_violation then null;end;
+ begin perform public.ck_live_v10_meetings(a,'delete',m,0);raise exception 'stale deletion';exception when serialization_failure then null;end;
+ perform public.ck_live_v10_meetings(a,'delete',m,1);
+ if public.ck_live_v10_meetings(a,'list') is distinct from '[]'::jsonb then raise exception 'group survives';end if;
+ perform public.ck_live_read_for_owner(a,s);perform public.ck_live_read_for_owner(a,t);
+ perform public.ck_live_v9_delete(a,s,0);
+end $$;
+rollback;

@@ -761,6 +761,36 @@ return {exportTRF,parseTRF,importEvent,metadata};
 });
 
 },{"../../core/engine.js":"core/engine.js"}],
+"modules/live/meetings.js": [function(module,exports,require){
+/* Organizer-owned groups, separate from tournament authority. */
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.ChessLiveMeetings=api;})(globalThis,function(){
+'use strict';
+const UUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+const validId=id=>typeof id==='string'&&UUID.test(id);
+function record(input){
+ if(!input||!validId(input.id)||typeof input.name!=='string'||!input.name.trim()||input.name.trim().length>100||!Array.isArray(input.refs)||input.refs.length>50)throw Error('Evento inválido (até 50 competições).');
+ const seen=new Set(),refs=input.refs.map(r=>{
+  if(!r||!validId(r.id)||seen.has(r.id)||!['individual','team'].includes(r.kind)||!Number.isSafeInteger(r.start)||r.start<1||r.start>1000000)throw Error('Vínculo ou numeração de mesas inválida.');
+  seen.add(r.id);return {id:r.id,kind:r.kind,start:r.start};
+ });
+ return {id:input.id,name:input.name.trim(),refs};
+}
+function version(v){if(v!==null&&(!Number.isSafeInteger(v)||v<0))throw Error('Versão do evento inválida.');return v;}
+async function load(api,g){const db={events:[],teamEvents:[],registry:[],meetings:[]};let bytes=0;
+ for(const r of record(g).refs){
+  const x=await api.api('read',{id:r.id,role:'admin'});
+  if(x.id!==r.id||x.kind!==r.kind||!x.payload||!Array.isArray(x.payload.events)||!Array.isArray(x.payload.teamEvents))throw Error('Competição indisponível. Atualize o evento.');
+  bytes+=new TextEncoder().encode(JSON.stringify(x.payload)).length;if(bytes>32*1024*1024)throw Error('Evento acima de 32 MiB. Reduza o número de competições.');
+  const items=r.kind==='team'?x.payload.teamEvents:x.payload.events;
+  if(items.length!==1||items[0].id!==r.id)throw Error('Identidade da competição inválida.');
+  db[r.kind==='team'?'teamEvents':'events'].push(items[0]);
+ }
+ return db;
+}
+return {record,version,validId,load};
+});
+
+},{}],
 "modules/players/categories.js": [function(module,exports,require){
 /* ChessKing — categorias e relatórios de premiação (classificação geral preservada). */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('../../core/engine.js'));else root.ChessCategories=factory(root.ChessEngine);})(globalThis,function(E){
@@ -915,6 +945,7 @@ const {service}=require('./foundation.cjs');
 const O=require('../../modules/connectivity/operations.js');
 const D=require('./display.cjs');
 const A=require('./arbitration.cjs');
+const M=require('../../modules/live/meetings.js');
 const P=require('../../modules/connectivity/providers.js');
 const {randomUUID,randomBytes,createHash}=require('node:crypto');
 const MAX=96*1024,IMPORT_MAX=2*1024*1024+65536;
@@ -938,7 +969,7 @@ function createHandler({url,publicKey,serviceKey,fetcher=fetch}){
  const call=async(path,key,token,body)=>{
   let r;try{r=await fetcher(url+path,{method:body===undefined?'GET':'POST',headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)}),redirect:'error',signal:AbortSignal.timeout(15000)});}catch{throw new ApiError(503,'Serviço Live indisponível.');}
   let data;try{data=await r.json();}catch{throw new ApiError(503,'Resposta Live indisponível.');}
-  if(!r.ok){const code=data?.code;throw new ApiError(code==='42501'||r.status===403?403:code==='23505'||code==='40001'?409:r.status===401?401:r.status===429?429:r.status>=500?503:400,code==='40001'?'Revisão desatualizada. Atualize e confira antes de salvar.':code==='23505'?'Operação ou vínculo já utilizado.':r.status===429?'Muitas tentativas. Aguarde.':r.status===401?'Sessão expirada. Entre novamente.':code==='42501'||r.status===403?'Acesso indisponível.':'Operação recusada pelo serviço Live.');}
+  if(!r.ok){const code=data?.code;throw new ApiError(code==='42501'||r.status===403?403:code==='23505'||code==='40001'?409:r.status===401?401:r.status===429?429:r.status>=500?503:400,code==='40001'?'Revisão desatualizada. Atualize e confira antes de salvar.':code==='23503'?'Desvincule o torneio dos eventos multicategorias antes de excluir.':code==='23505'?'Operação ou vínculo já utilizado.':r.status===429?'Muitas tentativas. Aguarde.':r.status===401?'Sessão expirada. Entre novamente.':code==='42501'||r.status===403?'Acesso indisponível.':'Operação recusada pelo serviço Live.');}
   return data;
  };
  const rpc=(name,args)=>call('/rest/v1/rpc/'+name,serviceKey,serviceKey,args);
@@ -947,7 +978,7 @@ function createHandler({url,publicKey,serviceKey,fetcher=fetch}){
   if(req.method!=='POST')return json({error:'Método inválido.'},405);
   try{
    const body=await readBody(req);
-   if(body.action==='health'){const status=await rpc('ck_live_v9_status',{});check(status?.schema===9&&status.collaboration===true,'Migração 009 não confirmada.',503);return json({protocol:1,schema:9,phase:'deletion'});}
+   if(body.action==='health'){const status=await rpc('ck_live_v10_status',{});check(status?.schema===10&&status.meetings===true&&status.collaboration===true,'Migração 010 não confirmada.',503);return json({protocol:1,schema:10,phase:'meetings'});}
    if(body.action==='display-read'){
     check(typeof body.watch==='string'&&TOKEN.test(body.watch),'Link indisponível.',403);
     check(body.since===undefined||Number.isSafeInteger(body.since)&&body.since>=0,'Revisão inválida.');
@@ -972,6 +1003,14 @@ function createHandler({url,publicKey,serviceKey,fetcher=fetch}){
     return json(await rpc('ck_live_v5_display_manage',a));
    }
    if(body.action==='list')return json(await rpc('ck_live_v6_list',{p_actor:actor}));
+   if(body.action==='meetings'){
+    owner();const a={p_actor:actor,p_action:body.mode};
+    if(body.mode==='list')return json({items:await rpc('ck_live_v10_meetings',a)});
+    check(['save','delete'].includes(body.mode),'Ação de evento inválida.');
+    const v=M.version(body.version);if(body.mode==='delete'){check(v!==null,'Versão obrigatória.');return json(await rpc('ck_live_v10_meetings',{...a,p_id:id(body.id),p_version:v}));}
+    const record=M.record(body.record);
+    return json(await rpc('ck_live_v10_meetings',{...a,p_id:record.id,p_version:v,p_record:record}));
+   }
    if(body.action==='registry'){
     owner();
     if(body.mode==='list')return json({items:await rpc('ck_live_v8_registry',{p_actor:actor,p_action:'list'})});
@@ -1060,7 +1099,7 @@ function createHandler({url,publicKey,serviceKey,fetcher=fetch}){
 }
 module.exports={createHandler};
 
-},{"./foundation.cjs":"server/live/foundation.cjs","../../modules/connectivity/operations.js":"modules/connectivity/operations.js","./display.cjs":"server/live/display.cjs","./arbitration.cjs":"server/live/arbitration.cjs","../../modules/connectivity/providers.js":"modules/connectivity/providers.js","node:crypto":"node:crypto"}],
+},{"./foundation.cjs":"server/live/foundation.cjs","../../modules/connectivity/operations.js":"modules/connectivity/operations.js","./display.cjs":"server/live/display.cjs","./arbitration.cjs":"server/live/arbitration.cjs","../../modules/live/meetings.js":"modules/live/meetings.js","../../modules/connectivity/providers.js":"modules/connectivity/providers.js","node:crypto":"node:crypto"}],
 "server/live/foundation.cjs": [function(module,exports,require){
 'use strict';
 // Trusted-server orchestration, NOT an HTTP endpoint. The dependency rpc must

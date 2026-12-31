@@ -2,7 +2,7 @@
 
 [**Acessar o ChessKing**](https://mestreudk.github.io/ChessKing/)
 
-**Versão 3.9.9 · Live experimental · Android Host experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
+**Versão 3.9.10 · Live experimental · Android Host experimental, PWA offline, Desktop e Host opcional · Desenvolvido por Prof.º Vinícius de Moraes © 2026**
 
 O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pensado para o organizador que precisa inscrever participantes, gerar confrontos, registrar resultados e acompanhar a classificação pelo celular ou computador. O modo Local funciona diretamente no navegador, sem contas, backend, banco remoto ou dependências externas. O Host opcional usa Node.js e SQLite na rede local. Após o primeiro carregamento e armazenamento dos recursos da PWA, pode funcionar offline.
 
@@ -10,11 +10,18 @@ O ChessKing é um gerenciador de torneios escolares, amistosos e de clubes, pens
 
 - **Local:** abra o site ou `index.html`; armazenamento e recursos offline preservados.
 - **Host:** servidor opcional do mesmo repositório, com criação direta de torneios individuais e coletivos, cadastro, eventos, documentos, estatísticas, inscrições e colaboração. Distribuição portátil `ChessKing-v3.9.9-Windows-x64`, com Node.js e SQLite incorporados, acessível pela janela Desktop ou pelo navegador. Crie diretamente no Host ou importe uma competição preparada na Central de Conectividade. Consulte [Guia do Host](docs/HOST.md) e [migração](docs/HOST-INTEGRACAO.md).
-- **Live:** modo experimental na PWA HTTPS, Desktop e Android Host, com autenticação do organizador, torneios online, árbitro por convite, Realtime e concorrência protegida por partida. Requer migrações 001 a 008 e Edge Function atualizada; não contém credenciais.
+- **Live:** modo experimental na PWA HTTPS, Desktop e Android Host, com autenticação do organizador, torneios online, árbitro por convite, Realtime e concorrência protegida por partida. Requer migrações 001 a 010 e Edge Function atualizada; não contém credenciais.
 
 A v3.2.1 introduz o contrato de provedores compartilhado, já usado pelo editor Local e pelos painéis Host, árbitro e Display. Veja [protocolo](docs/PROTOCOLO.md).
 
 O modo Simples/Avançado é independente do ambiente de trabalho. A criação direta de torneios individuais e por equipes e os primeiros módulos avançados estão disponíveis. O Desktop e a edição Android Host oferecem o Gerenciador único para operação individual e colaboração; a PWA e a edição Android Cliente permanecem independentes. Não exponha o Host à internet; use rede privada confiável, pois o HTTP da LAN não é criptografado.
+
+## Novidades da v3.9.10 — Eventos multicategorias no ChessKing Live
+
+- Eventos privados persistidos no Supabase, com edição de nome, vínculos e numeração geral, incluindo competições individuais e coletivas da própria conta.
+- Mapa das últimas rodadas, distribuição de mesas, detecção de sobreposições, alertas de jogadores repetidos e CSV de mesas/premiações com o motor comum.
+- Controle de versão e isolamento por conta. Excluir um agrupamento preserva torneios; para excluir um torneio arquivado, desvincule-o primeiro.
+- Requer migração SQL 010 e nova publicação manual da Edge Function. [Instruções e homologação](docs/LIVE-MEETINGS.md).
 
 ## Novidades da v3.9.9 — Auditoria de paridade e cadastro permanente
 
@@ -545,7 +552,8 @@ As propostas experimentais v2.2.0 e v2.2.1 com integração em nuvem foram desca
 | 3.9.4 | Em homologação | Editor individual compartilhado: participantes, inscrições, perfis e alinhamento de rodadas no Live. |
 | 3.9.5 | Em homologação | Rodadas, controles de resultados e conferência compartilhados. |
 | 3.9.6 | Em homologação | Criação, ajustes de regras, cadastro e escalação coletivos compartilhados. |
-| 3.9.9 | Em homologação | Cadastro comum, auditoria de paridade, navegação e relatórios. |
+| 3.9.9 | Aprovada pelo mantenedor (Android e geração Windows) | Cadastro comum, auditoria de paridade, navegação e relatórios. |
+| 3.9.10 | Em homologação | Eventos multicategorias Live e mapa global de mesas. |
 | 3.9.8 | Validada pelo mantenedor | Classificação, cruzada, quadro visual, equipes e premiações compartilhados. |
 | 3.9.7 | Validada pelo mantenedor | Correção dos controles de resultados e filtro de pendências. |
 | 3.9.x | Planejada | Auditoria de paridade e consolidação de interface. |

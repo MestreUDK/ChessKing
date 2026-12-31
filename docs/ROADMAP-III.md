@@ -78,8 +78,9 @@ Inventário, divergências, critérios visuais e portão de aceite: [Paridade e 
 | 3.9.6 | Terceira fase do editor único: criação, ajustes e equipes compartilhados; próxima fase: classificação e documentos |
 | 3.9.7 | Correção da renderização de rodadas, controles de resultados e filtro de pendências; sem mudança de protocolo |
 | 3.9.8 | Classificação, premiações, tabela cruzada, individual por tabuleiro e quadro visual compartilhados; mantenedor autorizou avançar |
-| 3.9.9 | Auditoria de paridade, cadastro permanente compartilhado, ajustes de navegação e relatórios; homologação pendente |
-| 3.9.10 (proposta) | Eventos multicategorias no Live e paridade residual de metadados; exige avaliar migração aditiva e autorização de conta |
+| 3.9.9 | Auditoria de paridade, cadastro permanente compartilhado, ajustes de navegação e relatórios; APK e compilação Windows aprovados pelo mantenedor |
+| 3.9.10 | Eventos multicategorias Live, mapa global, CSV, isolamento por conta e migração 010; homologação pendente |
+| 3.9.11 (proposta) | Paridade residual: metadados em lote, Elo de novas inscrições, backup integral da conta e recuperação de agrupamentos; avaliar contratos antes de implementar |
 | 3.9.x | Homologação física e regressões de PWA, Android e Windows; corrigir lacunas documentadas antes da versão oficial |
 | 4.0.0 | Consolidação Web, Windows, Android, Local, Host, Live e Display |
 

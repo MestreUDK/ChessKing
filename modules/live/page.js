@@ -7,7 +7,7 @@ const PREF_KEY='chessking-interface-v1';
 let interfacePrefs=ChessInterface.normalize(null);try{interfacePrefs=ChessInterface.normalize(JSON.parse(localStorage.getItem(PREF_KEY)));}catch{}
 const LIVE_EXTRAS={awards:'Premiações',arbitration:'Arbitragem',display:'Modo Telão / Display'};
 let showArchived=false,importAttempt=null,localRows=[],onlineRows=[],localError="",localLoading=false,onlineError="",onlineLoading=false,onlinePrincipal=null;
-function editing(){return !!$('live-manager-dialog')?.open||!!$('live-advanced-dialog')?.open||Date.now()<selectHold||!!$('view').contains(document.activeElement)&&['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)||[...$('view').querySelectorAll('form input[type=text],form textarea')].some(e=>e.value.trim());}
+function editing(){return !!$('meetings-panel').querySelector('[data-meeting-editor]')|| !!$('live-manager-dialog')?.open||!!$('live-advanced-dialog')?.open||Date.now()<selectHold||!!$('view').contains(document.activeElement)&&['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)||[...$('view').querySelectorAll('form input[type=text],form textarea')].some(e=>e.value.trim());}
 function syncLabel(text){$('sync-state').hidden=!selection;$('sync-state').textContent=text+(pending?' · Fila local: '+(queue?.list().length||1):'');}
 function stopSync(){stopWatch?.();stopWatch=null;loop?.stop();loop=null;syncMode='fallback';$('sync-state').hidden=true;}
 function startSync(){
@@ -30,8 +30,10 @@ const configKey='chessking-live-config-v1';
 let fixedProject=null;try{fixedProject=ChessLive.boundProject(globalThis.ChessLiveProject);}catch(e){notice('Configuração pública inválida. Contate o mantenedor.',true);}
 function resolveProject(c){return ChessLive.resolveProject(fixedProject,c);}
 function notice(msg='',warn=false){$('status').textContent=msg;$('status').hidden=!msg;$('status').classList.toggle('warn',warn);}
+let meetingsPrincipal=null;
+function closeMeetings(){ $('meetings-panel').hidden=true;$('meetings-panel').replaceChildren();meetingsPrincipal=null; }
 function update(){
- const user=api?.user();if(!user||user.is_anonymous){$('registry-panel').hidden=true;$('registry-panel').replaceChildren();} $('paste-invite').hidden=!!user&&!user.is_anonymous;$('change-project').hidden=!!fixedProject||!api||!!user;$('setup').hidden=!!api;$('auth').hidden=!api||!!user;$('catalog').hidden=!!current;$('catalog-heading').hidden=!!current;$('refresh').hidden=false;$('logout').hidden=!user;$('new').hidden=!!user?.is_anonymous||!!invitation;$('catalog-tools').hidden=!user||user.is_anonymous;
+ const user=api?.user();if(!user||user.is_anonymous||meetingsPrincipal!==user.id)closeMeetings();if(!user||user.is_anonymous){$('registry-panel').hidden=true;$('registry-panel').replaceChildren();} $('paste-invite').hidden=!!user&&!user.is_anonymous;$('change-project').hidden=!!fixedProject||!api||!!user;$('setup').hidden=!!api;$('auth').hidden=!api||!!user;$('catalog').hidden=!!current;$('catalog-heading').hidden=!!current;$('refresh').hidden=false;$('logout').hidden=!user;$('new').hidden=!!user?.is_anonymous||!!invitation;$('catalog-tools').hidden=!user||user.is_anonymous;
  $('tournament').hidden=!current;$('back-catalog').hidden=!current;$('logout').textContent=user?.is_anonymous?'Desconectar árbitro':'Sair';$('connection').textContent=user?(user.is_anonymous?'Árbitro conectado · internet':'Organizador conectado · internet'):api?(fixedProject?'ChessKing Live · entre para continuar':'Projeto: '+cfg.url+' · entre para continuar'):'Local disponível · Live requer configuração.';
  const guest=!!user?.is_anonymous||!!invitation;
  $('return-local').hidden=guest;$('local-status').hidden=guest;$('live-access').hidden=!!user;
@@ -77,7 +79,7 @@ async function join(token){
  await open(result);await list();notice('Convite aceito. Você pode voltar aos torneios sem desconectar este árbitro.');
 }
 $('join').onsubmit=e=>{e.preventDefault();run(()=>join($('invite').value.trim()));};
-$('logout').onclick=()=>run(async()=>{if($('live-manager-dialog')?.open||$('live-advanced-dialog')?.open)throw Error('Feche o formulário antes de sair.');if(pending&&!confirm('Há operação sem confirmação. Sair mesmo assim?'))return;if(api.user()?.is_anonymous&&!confirm('Desconectar este árbitro deste navegador? O convite já utilizado não poderá ser recuperado em outra identidade. Para voltar depois, use Voltar aos torneios.'))return;closeManagerDialog();ChessLiveAdvanced.close();stopSync();await api.signOut();clearInvite();current=null;selection=null;pending=null;queue=null;drafts.clear();creation=null;importAttempt=null;showArchived=false;$('sessions').replaceChildren();onlineRows=[];onlineError='';onlinePrincipal=null;$('catalog-mode').value='all';await refreshLocal();notice('Sessão encerrada.');});
+$('logout').onclick=()=>run(async()=>{if($('meetings-panel').querySelector('[data-meeting-editor]')||$('live-manager-dialog')?.open||$('live-advanced-dialog')?.open)throw Error('Feche o formulário antes de sair.');if(pending&&!confirm('Há operação sem confirmação. Sair mesmo assim?'))return;if(api.user()?.is_anonymous&&!confirm('Desconectar este árbitro deste navegador? O convite já utilizado não poderá ser recuperado em outra identidade. Para voltar depois, use Voltar aos torneios.'))return;closeManagerDialog();ChessLiveAdvanced.close();stopSync();await api.signOut();clearInvite();current=null;selection=null;pending=null;queue=null;drafts.clear();creation=null;importAttempt=null;showArchived=false;$('sessions').replaceChildren();onlineRows=[];onlineError='';onlinePrincipal=null;$('catalog-mode').value='all';await refreshLocal();notice('Sessão encerrada.');});
 $('change-project').onclick=()=>run(async()=>{if(api?.user()||pending)throw Error('Saia da sessão antes de trocar o projeto.');stopSync();api=null;current=null;selection=null;invitation=null;clearInvite();try{localStorage.removeItem(configKey);}catch{}notice('Informe o novo projeto.');});
 $('back-catalog').onclick=()=>run(async()=>{if(pending||drafts.size||Date.now()<selectHold||editing())throw Error('Salve ou descarte as seleções e resolva a fila antes de voltar.');closeManagerDialog();ChessLiveAdvanced.close();stopSync();current=null;selection=null;queue=null;drafts.clear();await list();});
 $('refresh').onclick=()=>run(async()=>{await refreshLocal();if(api?.user())await list();if(selection)await read();notice('Dados atualizados.');});
@@ -139,7 +141,8 @@ async function list(){
 }
 function reportPage(page,id=null){if(pending||drafts.size||Date.now()<selectHold)throw Error('Salve ou descarte as seleções e operações pendentes antes de abrir relatórios.');const q=new URLSearchParams({live:'1'});if(id){q.set('event',id);if(current?.kind)q.set('kind',current.kind);}location.href=page+'?'+q;}
 $('stats-open').onclick=()=>run(()=>reportPage('statistics.html'));
-$('registry-open').onclick=()=>run(async()=>{const v=$('registry-panel');if(!v.hidden){v.hidden=true;v.replaceChildren();return;}v.hidden=false;const principal=api.user().id,connected=api;await ChessLiveComplement.registryPanel(v,{node,button,run,api:connected,active:()=>api===connected&&api.user()?.id===principal&&!v.hidden});});
+$('meetings-open').onclick=()=>run(async()=>{const v=$('meetings-panel');if(!v.hidden){if(v.querySelector('[data-meeting-editor]')&&!confirm('Descartar edição do evento?'))return;closeMeetings();return;}const principal=api.user()?.id,connected=api;if(!principal||api.user().is_anonymous)throw Error('Entre como organizador.');$('registry-panel').hidden=true;$('registry-panel').replaceChildren();meetingsPrincipal=principal;v.hidden=false;await ChessLiveMeetingsUI.mount(v,{node,button,run,api:connected,active:()=>api===connected&&api.user()?.id===principal&&!v.hidden,open:id=>open({id,role:'admin'})});});
+$('registry-open').onclick=()=>run(async()=>{if($('meetings-panel').querySelector('[data-meeting-editor]'))throw Error('Salve ou cancele o evento primeiro.');closeMeetings();const v=$('registry-panel');if(!v.hidden){v.hidden=true;v.replaceChildren();return;}v.hidden=false;const principal=api.user().id,connected=api;await ChessLiveComplement.registryPanel(v,{node,button,run,api:connected,active:()=>api===connected&&api.user()?.id===principal&&!v.hidden});});
 $('archive-filter').onclick=()=>{showArchived=!showArchived;filterCatalog();};
 $('import-copy').onclick=()=>{if(!busy&&!pending)$('backup-file').click();else notice('Resolva a operação pendente primeiro.',true);};
 $('backup-file').onchange=e=>{const file=e.target.files[0];e.target.value='';if(!file)return;run(async()=>{
@@ -157,6 +160,7 @@ $('backup-file').onchange=e=>{const file=e.target.files[0];e.target.value='';if(
  showArchived=false;await list();await open({id:x.id,role:'admin'});importAttempt=null;notice('Cópia importada. Convites e Display precisam ser criados novamente.');
  });};
 async function open(s){
+ if($('meetings-panel').querySelector('[data-meeting-editor]'))throw Error('Salve ou cancele a edição do evento primeiro.');closeMeetings();
  $('registry-panel').hidden=true;$('registry-panel').replaceChildren();
  if(pending)throw Error('Confirme ou descarte a operação pendente antes de trocar de torneio.');
  closeManagerDialog();ChessLiveAdvanced.close();stopSync();current=null;drafts.clear();selectHold=0;selection={id:s.id,role:s.role};tab=s.role==='admin'?'players':'rounds';
